@@ -69,3 +69,25 @@ Regras de segurança: só participantes veem os lances e o chat de uma partida; 
 | `XG.onGameEnd`, `XG.getState()` | fim de jogo e estado atual |
 
 © Cadernex Labs
+
+## Campeonatos com inscrição por Pix (Woovi)
+
+Divisão do pote: **50% para o campeão, 50% para o app** (coluna `prize_pct`, padrão 50).
+
+1. Tabelas: rode `supabase/campeonato.sql` no SQL Editor do projeto Chx.
+2. Funções (já publicadas): `xg-campeonato` (inscrição, status e premiação) e `xg-campeonato-webhook`.
+3. Segredos (Supabase → Edge Functions → Secrets): `WOOVI_APP_ID` (já existe) e `XG_ADMIN_KEY` (crie uma senha longa).
+4. Na Woovi, cadastre o webhook do evento *Cobrança paga* (`OPENPIX:CHARGE_COMPLETED`):
+   `https://pwmnczoiybktyxavjbjl.supabase.co/functions/v1/xg-campeonato-webhook`
+5. Criar campeonato (SQL Editor):
+   ```sql
+   insert into public.xg_tournaments (name, description, entry_fee_cents, max_players, time_control, starts_at)
+   values ('Copa Cadernex', 'Eliminatória online, partidas de 10 min.', 1000, 16, 10, '2026-12-20 20:00-03');
+   ```
+6. Pagar o campeão (pega o id da inscrição em `xg_tournament_entries`):
+   ```bash
+   curl -X POST https://pwmnczoiybktyxavjbjl.supabase.co/functions/v1/xg-campeonato \
+     -H "Content-Type: application/json" -H "x-admin-key: SUA_XG_ADMIN_KEY" \
+     -d '{"action":"premiar","tournamentId":"ID_DO_CAMPEONATO","winnerEntryId":"ID_DA_INSCRICAO"}'
+   ```
+   A função calcula 50% do pote e cria o Pix para a chave do campeão; ele só é enviado depois que você aprovar no painel da Woovi.

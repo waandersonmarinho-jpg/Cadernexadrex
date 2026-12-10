@@ -32,6 +32,7 @@ async function start() {
     session = r.data.session;
   }
   const me = session.user.id;
+  window.XG_SB = sb; window.dispatchEvent(new Event('xg-sb')); // compartilha o cliente com campeonato.js
   XG.enableOnline();
 
   let game = null, channel = null, ply = 0;

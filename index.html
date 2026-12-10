@@ -60,6 +60,7 @@ button{cursor:pointer}
   <button role="menuitem" data-act="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Resetar câmera</button>
   <button role="menuitem" data-act="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Exércitos e opções</button>
   <button role="menuitem" data-act="online" id="onlineItem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>Jogar online (convidar)</button>
+  <button role="menuitem" data-act="torneio" id="tourItem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>Campeonatos (Pix)</button>
   <button role="menuitem" data-act="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Nova partida</button>
  </div>
 </header>
@@ -675,7 +676,7 @@ menuBtn.onclick=e=>{e.stopPropagation();const open=menuEl.hidden;menuEl.hidden=!
 document.addEventListener('click',e=>{if(!menuEl.hidden&&!e.target.closest('#menu,#menuBtn'))closeMenu()});
 const audioLbl=()=>{$('#audioLbl').textContent='Áudio: '+(snd?'ligado':'desligado')};audioLbl();
 menuEl.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;closeMenu();ac();
- ({resign,draw:offerDraw,undo,audio:()=>{snd=snd?0:1;audioLbl();savePrefs()},cam:resetCam,settings:()=>openSheet('setSheet'),online:()=>{if(typeof XG.onOnlineRequest=='function')XG.onOnlineRequest()},new:()=>{XG.localSide=null;newGame()}})[b.dataset.act]()};
+ ({resign,draw:offerDraw,undo,audio:()=>{snd=snd?0:1;audioLbl();savePrefs()},cam:resetCam,settings:()=>openSheet('setSheet'),online:()=>{if(typeof XG.onOnlineRequest=='function')XG.onOnlineRequest()},torneio:()=>{if(typeof XG.onTournamentRequest=='function')XG.onTournamentRequest()},new:()=>{XG.localSide=null;newGame()}})[b.dataset.act]()};
 
 /* =====================================================================
    MÓDULO: RELÓGIO DE XADREZ
@@ -856,6 +857,8 @@ Object.assign(XG,{
  loadMoves(list){for(const mv of list||[]){const f=FILES.indexOf(mv.from[0])+(8-+mv.from[1])*8,t=FILES.indexOf(mv.to[0])+(8-+mv.to[1])*8;const m=legal(S).find(x=>x.f==f&&x.to==t);if(!m)break;hist.push(S);const san=toSAN(S,m);S=apply(S,m);S.san=san}
   if(list&&list.length&&CLK.on)CLK.started=true;sel=-1;render();status()},
  enableOnline(){const it=$('#onlineItem');if(it)it.hidden=false},
+ enableTournaments(){const it=$('#tourItem');if(it)it.hidden=false},
+ nations(){return Object.fromEntries(Object.entries(NAT).map(([k,v])=>[k,{n:v.n,f:v.f}]))},
  ask:(...a)=>ask(...a),toast:t=>toast(t),sys:t=>sys(t),
  getState(){return{turn:S.t,moves:sanList(),clock:{w:CLK.w,b:CLK.b},over:!!over,result:G&&G.res||null,nations:{w:natW.value,b:natB.value}}}
 });
@@ -891,5 +894,6 @@ if(PREF.z)setZ(PREF.z,true);
 <!-- multiplayer online (Supabase): só funciona com config.js preenchido -->
 <script src="config.js" onerror="void 0"></script>
 <script type="module" src="multiplayer.js"></script>
+<script type="module" src="campeonato.js"></script>
 </body>
 </html>
