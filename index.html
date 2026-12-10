@@ -885,7 +885,7 @@ async function strike(aEl,vEl,from,vSq,to,victim){const fx=from&7,fy=from>>3,vx=
  aEl.style.transition='transform .09s ease-in';posP(aEl,sx+dx*.22,sy+dy*.22);lean(`translateX(-50%) rotate(${12*dir}deg)`);SFX.swing();await wait(90);
  const vR=vI.getBoundingClientRect();impactFx(vR.left+vR.width/2,vR.top+vR.height*.42,vR.width/50);SFX.impact();buzz(40);
  vI.style.transition='filter .05s';vI.style.filter='brightness(2.3) sepia(1) saturate(4) hue-rotate(-25deg)';await wait(50);
- shatter(vSq,victim,vR);vEl.remove();stg.classList.remove('shk');void stg.offsetWidth;stg.classList.add('shk');if(fl)fl.boost=0;
+ shatter(vSq,victim,vR);vEl.remove();if(!lite){stg.classList.remove('shk');void stg.offsetWidth;stg.classList.add('shk')}if(fl)fl.boost=0;
  aEl.style.transition='transform .22s ease-out';aEl.style.transform=`translate(${(to&7)*100}%,${(to>>3)*100}%)`;lean('');
  if(sw&&!wp){sw.style.transition='';sw.style.setProperty('--sa','-14deg')}await wait(200);
  if(sw){flameOff(sw,fl);if(!wp){sw.style.removeProperty('--sa');sw.style.removeProperty('--sd')}}
@@ -904,7 +904,7 @@ DRAW.bolt=(p,k)=>{const f=p.life;if(!(f<4||(f>=6&&f<10)||f>=12))return;if(f>=12)
  const P2=p.pts;cx.lineJoin=cx.lineCap='round';
  for(const[w,c]of p.w>2?[[p.w*5,'rgba(140,150,255,.2)'],[p.w*2.4,'rgba(190,200,255,.5)'],[p.w,'#ffffff']]:[[p.w*3,'rgba(160,170,255,.25)'],[p.w,'#eef0ff']]){
   cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();cx.moveTo(P2[0],P2[1]);for(let i=2;i<P2.length;i+=2)cx.lineTo(P2[i],P2[i+1]);cx.stroke()}};
-const flashEl=document.createElement('div');flashEl.className='raio-flash';document.body.appendChild(flashEl);
+DRAW.flash=(p,k)=>{const f=p.life;cx.globalAlpha=f<2?.5:f<4?.06:f<6?.32:Math.max(0,k*.35);cx.fillStyle='#dfe3ff';cx.fillRect(0,0,innerWidth,innerHeight)};
 function sfxThunder(){if(playFile('thunder'))return;nz(.1,{type:'highpass',f1:1900,vol:.55,at:.002});nz(.28,{f1:1100,f2:260,q:.7,vol:.5,at:.004});
  nz(1.3,{type:'lowpass',f1:420,f2:110,vol:.6,at:.08,delay:.12});nz(1.3,{type:'lowpass',f1:260,f2:70,vol:.45,at:.25,delay:.9});tone(58,30,1.4,'sine',.35)}
 function lightning(){if(!S||document.hidden)return;
@@ -916,11 +916,11 @@ function lightning(){if(!S||document.hidden)return;
  for(let b=0;b<nb;b++){const j=2*(2+Math.floor(Math.random()*(main.length/2-6))),bx=main[j],by=main[j+1],ang=Math.atan2(y1-y0,x1-x0)+R(-1.1,1.1),len=Math.hypot(x1-x0,y1-y0)*R(.12,.3);
   add({x:0,y:0,d:'bolt',pts:boltPath(bx,by,bx+Math.cos(ang)*len,by+Math.sin(ang)*len,lite?7:10,2.8),w:Math.max(1.3,1.8*u),max:22,add:1,fade:0})}
  add({x:x0,y:20,d:'glow',fi:1,sz:120*u,max:16});
- flashEl.classList.remove('on');void flashEl.offsetWidth;flashEl.classList.add('on');
+ if(!lightning.fl||performance.now()-lightning.fl>300){lightning.fl=performance.now();add({x:0,y:0,d:'flash',max:lite?10:16,add:0,fade:0})}
  setTimeout(()=>{impactFx(x1,y1,u*1.8);add({x:x1,y:y1,d:'ring',c:'#b8c4ff',sz:4*u,R:60*u,w:5*u,max:18});
   const pc=S.b[i],el=pc&&els.get(pc.id),im=el&&el.querySelector('img');
-  if(im){im.style.transition='filter .08s';im.style.filter='brightness(3) saturate(0) drop-shadow(0 0 8px #aab6ff)';setTimeout(()=>{im.style.filter='';setTimeout(()=>im.style.transition='',200)},260)}
-  stg.classList.remove('shk');void stg.offsetWidth;stg.classList.add('shk');buzz(60)},60);
+  if(im&&!lite){im.style.transition='filter .08s';im.style.filter='brightness(2.6) saturate(0)';setTimeout(()=>{im.style.filter='';setTimeout(()=>im.style.transition='',200)},260)}
+  buzz(60)},60);
  sfxThunder()}
 /* tempestade: 4 raios seguidos, em casas diferentes, a cada 30 s */
 function storm(){if(!S||document.hidden)return;[0,420,900,1350].forEach(t=>setTimeout(lightning,t))}
@@ -1092,7 +1092,7 @@ function drawFlag(f,t){const c=f.el,g=c.getContext('2d'),W=c.width,H=c.height,sd
   const sh=fh*(1-Math.abs(Math.cos(ph))*u*.05);g.drawImage(im,sx,0,iw/n+1,ih,dx,y0+dy+(fh-sh)/2,sw+.8,sh);
   const sh2=Math.cos(ph)*Math.min(1,u*3);g.fillStyle=sh2<0?`rgba(0,0,0,${(-sh2*.38).toFixed(3)})`:`rgba(255,255,255,${(sh2*.2).toFixed(3)})`;g.fillRect(dx,y0+dy+(fh-sh)/2,sw+.8,sh)}}
 let fT=0,fLast=0;
-function flagLoop(ts){requestAnimationFrame(flagLoop);if(document.hidden)return;const step=lite?66:33;if(ts-fLast<step)return;fLast=ts;fT=ts/1000;for(const f of FL)drawFlag(f,fT)}
+function flagLoop(ts){requestAnimationFrame(flagLoop);if(document.hidden)return;const step=lite?100:50;if(ts-fLast<step)return;fLast=ts;fT=ts/1000;for(const f of FL)drawFlag(f,fT)}
 flagImgs();requestAnimationFrame(flagLoop);
 
 /* mantém o ponto de vista no topo do tabuleiro quando o palco cresce para ocupar a tela */
