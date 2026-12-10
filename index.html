@@ -591,7 +591,7 @@ function hud(){const bot=facingBlack()?'b':'w',top=bot=='w'?'b':'w',mat=material
   const k=natOf(side),who=mode.value=='cpu'?(side==ME?'Você':'Computador'):(side=='w'?'Jogador 1':'Jogador 2');
   el.querySelector('.pname b').textContent=NAT[k].n;el.querySelector('.pname span').textContent=(side=='w'?'Brancas':'Pretas')+' · '+who;
   const opp=side=='w'?'b':'w',adv=side=='w'?mat.diff:-mat.diff;
-  el.querySelector('.pcap').innerHTML=mat.lost[opp].map(t=>`<img src="pieces/${opp}${t}.png?v=9" alt="">`).join('')+(adv>0?`<span class="adv">+${adv}</span>`:'');
+  const cap=mat.lost[opp].map(t=>`<img src="pieces/${opp}${t}.png?v=9" alt="">`).join('')+(adv>0?`<span class="adv">+${adv}</span>`:''),pc=el.querySelector('.pcap');if(pc._h!==cap){pc._h=cap;pc.innerHTML=cap}
   el.classList.toggle('on',!over&&S.t==side);el.setAttribute('aria-label',(side=='w'?'Brancas':'Pretas')+': '+NAT[k].n)}
  clockUI()}
 function clockUI(){for(const c of document.querySelectorAll('.clock')){const s=c.dataset.side;c.classList.toggle('off',!CLK.on);if(!CLK.on)continue;
@@ -1070,7 +1070,8 @@ stg.addEventListener('click',e=>{if(e.target.closest('.zr,.lob,.pick'))return;ac
 let ang=0,dragged=0,down=0,x0=0,a0=0,rafA=0,pendA=0,z0=1,d0=1,pinch=0,rafZ=0,px=0,px0=0;const pts=new Map();const ZMIN=.7,ZMAX=2.4;let y0=0,t0=50,axis=0;
 function setA(a,anim){ang=a;pendA=a;stg.classList.toggle('drag',!anim);
  if(anim){cancelAnimationFrame(rafA);rafA=0;stg.style.setProperty('--A',a+'deg')}else if(!rafA)rafA=requestAnimationFrame(()=>{rafA=0;stg.style.setProperty('--A',pendA+'deg')});
- if(S)hud()}
+ if(S){const f=facingBlack();if(f!==lastFace){lastFace=f;hud()}}}
+let lastFace=null;
 function faceTo(t){const tg=t=='w'?0:180;setA(tg+360*Math.round((ang-tg)/360),true)}
 /* tamanho padrão: no celular o tabuleiro abre ~3 cm maior (≈165 px CSS); arraste para os lados para ver as colunas das bordas */
 const ZDEF=()=>{const w=stg.clientWidth||360;return w<600?Math.min(1.6,1+165/w):1};
@@ -1132,7 +1133,8 @@ $('#newg').onclick=()=>{closeSheets();leaveOnline();newGame()};
    INÍCIO DE PARTIDA: o tabuleiro gira sozinho enquanto o jogador escolhe o lado
    ===================================================================== */
 let spinRaf=0,spinT=0;
-function spin(ts){if(!INTRO){spinRaf=0;return}const dt=spinT?Math.min(50,ts-spinT):16;spinT=ts;setA(ang+dt*.045,false);spinRaf=requestAnimationFrame(spin)}
+/* atualiza a ~30 Hz: girar recalcula o estilo de todas as peças, então metade dos quadros basta */
+function spin(ts){if(!INTRO){spinRaf=0;return}if(spinT&&ts-spinT<30){spinRaf=requestAnimationFrame(spin);return}const dt=spinT?Math.min(70,ts-spinT):16;spinT=ts;ang+=dt*.045;pendA=ang;if(!stg.classList.contains('drag'))stg.classList.add('drag');stg.style.setProperty('--A',ang.toFixed(1)+'deg');spinRaf=requestAnimationFrame(spin)}
 function intro(){leaveIntro(true);INTRO=1;sel=-1;const p=$('#pick');
  const opt=(sd)=>{const k=sd=='w'?natW.value:natB.value;return `<button type="button" class="pk" data-s="${sd}">${flag(k)}<b>${NAT[k].n}</b><span>${sd=='w'?'Brancas · começa':'Pretas'}</span></button>`};
  p.innerHTML=`<h3>${mode.value=='cpu'?'Escolha seu exército':'Quem fica embaixo?'}</h3><div class="pkr">${opt('w')}${opt('b')}</div><button type="button" class="pka" data-s="r">Sortear lado</button>`;
