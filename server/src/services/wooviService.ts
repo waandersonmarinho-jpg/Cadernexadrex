@@ -181,16 +181,11 @@ export async function aprovarPagamento(correlationID: string) {
 }
 
 /* ----------------------------------------------------------------- estorno */
-/** devolução integral da inscrição. Confira o endpoint de reembolso na sua
- *  conta Woovi (Pix → Devoluções) — a API pede o endToEndId da transação. */
-export async function estornar(p: { correlationID: string; endToEndId: string; valorCentavos: number; comentario: string }) {
-  return chamar("/api/v1/refund", {
+/** devolução integral da inscrição: reembolso da própria cobrança
+ *  (POST /api/v1/charge/:id/refund — escopo CHARGE_REFUND_POST na Woovi) */
+export async function estornar(p: { cobrancaCorrelationID: string; correlationID: string; valorCentavos: number; comentario: string }) {
+  return chamar(`/api/v1/charge/${encodeURIComponent(p.cobrancaCorrelationID)}/refund`, {
     method: "POST",
-    body: {
-      correlationID: p.correlationID,
-      transactionEndToEndId: p.endToEndId,
-      value: p.valorCentavos,
-      comment: p.comentario.slice(0, 140),
-    },
+    body: { correlationID: p.correlationID, value: p.valorCentavos, comment: p.comentario.slice(0, 140) },
   });
 }

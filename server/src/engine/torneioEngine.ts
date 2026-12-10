@@ -381,8 +381,7 @@ export class TorneioEngine {
       throw e;
     }
     try {
-      if (!tx.endToEndId) throw new Error("endToEndId ausente");
-      const r = await woovi.estornar({ correlationID, endToEndId: tx.endToEndId, valorCentavos: tx.valorCentavos, comentario: `Estorno: ${motivo}` });
+      const r = await woovi.estornar({ cobrancaCorrelationID: tx.correlationId, correlationID, valorCentavos: tx.valorCentavos, comentario: `Estorno: ${motivo}` });
       await this.db.transacaoWoovi.update({ where: { correlationId: correlationID }, data: { status: "SOLICITADO", respostaWoovi: r as any } });
     } catch (e) {
       console.error("[estorno] falhou — fazer manualmente no painel da Woovi", correlationID, e);
