@@ -138,9 +138,9 @@ button{cursor:pointer}
 .pz.sel .st::after{animation-delay:-.9s}
 @keyframes rise{0%{opacity:0;transform:translateY(0) scale(1.15)}15%{opacity:1}100%{opacity:0;transform:translateY(-480%) scale(.7)}}
 .pz.cast img{transform:translateX(-50%) scale(1.14) translateY(-6%);filter:drop-shadow(0 0 10px var(--nc))}
-.sw{position:absolute;left:calc(50% - var(--ox)*var(--sd,1));bottom:var(--oy);height:var(--sh);aspect-ratio:1/5;transform:translateX(-50%) rotate(calc(var(--sa,-14deg)*var(--sd,1)));transform-origin:50% 84%;transition:transform .22s cubic-bezier(.3,.7,.3,1),left .16s;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+.sw{position:absolute;left:calc(50% - var(--ox)*var(--sd,1));bottom:var(--oy);height:var(--sh);aspect-ratio:1/5;transform:translateX(-50%) rotate(calc(var(--sa,-14deg)*var(--sd,1)));transform-origin:50% 84%;transition:transform .22s cubic-bezier(.3,.7,.3,1);pointer-events:none;contain:layout style}
 .sw svg{display:block;width:100%;height:100%;overflow:visible}.sw b{position:absolute;left:50%;width:0;height:0}.sw .swt{top:3%}.sw .swg{top:72%}
-.sw.on{--bl:url(#swHot);filter:drop-shadow(0 0 4px #ff8a1a) drop-shadow(0 0 10px rgba(255,80,0,.75))}.lite .sw,.lite .sw.on{filter:none}
+.sw.on{--bl:url(#swHot);filter:drop-shadow(0 0 6px #ff7a1a)}.lite .sw.on{filter:none}
 .pz.crack img{animation:crk .24s linear;filter:brightness(1.7) drop-shadow(0 0 12px #ff6a2a)}
 @keyframes crk{0%,100%{transform:translateX(-50%)}25%{transform:translateX(-54%) rotate(-5deg)}50%{transform:translateX(-46%) rotate(5deg)}75%{transform:translateX(-53%) rotate(-3deg)}}
 /* xeque: brilho vermelho pulsante na base do rei */
@@ -652,49 +652,65 @@ function sfxPower(f){({bolt:()=>{noise(.35,6000,.5);tone(900,120,.3)},wave:()=>n
  sand:()=>{noise(.9,2500,.35);tone(300,600,.6,'sine',.1)},hammer:()=>setTimeout(()=>{noise(.7,500,1);tone(90,30,.5,'sine',.5)},260),fire:()=>noise(.9,1800,.6),chakra:()=>tone(400,1600,.6,'sine',.15)})[f]()}
 
 /* =====================================================================
-   MÓDULO: TRILHA "PSYTRANCE MEDIEVAL" — composição original, gerada ao vivo
-   com Web Audio (sem arquivos). 145 BPM em Ré frígio dominante:
-   bumbo a cada tempo, baixo rolante em semicolcheias (bumbo-baixo-baixo-baixo),
-   chimbal no contratempo, lead ácido com eco pontilhado, drone de
-   "viela de roda" (ré + lá) e, nas pausas, flauta e pandeiro de feira.
-   Ciclo de 32 compassos: abertura → pista → pausa medieval → pista.
-   Agendamento com antecedência (lookahead) e nós curtos: leve no celular.
+   MÓDULO: TRILHA "PSYTRANCE MEDIEVAL" — composição original (Web Audio, sem arquivos)
+   145 BPM em Ré frígio dominante: bumbo a cada tempo, baixo rolante
+   (bumbo-baixo-baixo-baixo), chimbal no contratempo, lead ácido com eco,
+   drone de "viela de roda" (ré + lá) e, nas pausas, flauta e pandeiro.
+   DESEMPENHO: o ciclo de 32 compassos é sintetizado UMA vez, compasso por
+   compasso (OfflineAudioContext, em segundo plano) e depois tocado em loop
+   como um único som pronto — quase zero de processador durante o jogo.
    ===================================================================== */
-const MUS={on:PREF.mu===0?0:1,playing:0,bpm:145,step:0,next:0,timer:0,bus:null,send:null,drone:null};
+const MUS={on:PREF.mu===0?0:1,playing:0,bpm:145,bus:null,send:null,drone:null,nb:null,buf:null,src:null,pos:0,t0:0,rendering:null};
+let MC=null;
 const HZ=n=>440*Math.pow(2,(n-69)/12);
 const SCALE=[0,1,4,5,7,8,10];/* Ré frígio dominante: Ré Mi♭ Fá♯ Sol Lá Si♭ Dó */
 const deg=(d,o)=>50+(o||0)*12+Math.floor(d/7)*12+SCALE[((d%7)+7)%7];
 const ACID=[0,null,7,0,1,0,null,4,0,null,3,2,1,null,0,null, 0,null,7,8,7,4,null,3,2,null,1,2,4,null,1,0];
 const FLUTE=[4,null,3,2,1,2,3,null,4,5,4,3,2,null,null,null, 2,null,1,0,1,2,1,null,0,-1,0,1,0,null,null,null];
-function musBus(){const a=AC;if(MUS.bus)return;const comp=a.createDynamicsCompressor(),g=a.createGain();g.gain.value=.42;comp.threshold.value=-14;comp.ratio.value=4;g.connect(comp).connect(a.destination);
+function musBus(){const a=MC,g=a.createGain();g.gain.value=.42;g.connect(a.destination);
  const d=a.createDelay(1),fb=a.createGain(),lp=a.createBiquadFilter(),wet=a.createGain();d.delayTime.value=60/MUS.bpm*.75;fb.gain.value=.38;lp.type='lowpass';lp.frequency.value=2600;wet.gain.value=.32;
  d.connect(lp).connect(fb).connect(d);lp.connect(wet).connect(g);MUS.bus=g;MUS.send=d}
-function vca(t,peak,att,dur){const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);return g}
-function osc(type,f,t,dur){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.start(t);o.stop(t+dur+.02);return o}
+function vca(t,peak,att,dur){const g=MC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);return g}
+function osc(type,f,t,dur){const o=MC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.start(t);o.stop(t+dur+.02);return o}
 function mKick(t){const o=osc('sine',160,t,.3);o.frequency.exponentialRampToValueAtTime(46,t+.11);o.connect(vca(t,.95,.002,.28)).connect(MUS.bus)}
-function mBass(t,n){const o=osc('sawtooth',HZ(n),t,.11),f=AC.createBiquadFilter();f.type='lowpass';f.Q.value=3;f.frequency.setValueAtTime(950,t);f.frequency.exponentialRampToValueAtTime(220,t+.08);o.connect(f).connect(vca(t,.32,.004,.1)).connect(MUS.bus)}
-function mNoise(t,type,fr,q,peak,dur){if(!NB)nz(.01,{vol:.0001});if(!NB)return;const s=AC.createBufferSource(),f=AC.createBiquadFilter();s.buffer=NB;f.type=type;f.frequency.value=fr;f.Q.value=q;s.connect(f).connect(vca(t,peak,.002,dur)).connect(MUS.bus);s.start(t,Math.random()*1.2,dur+.02)}
-function mAcid(t,n,cut){const o=osc('sawtooth',HZ(n),t,.16),f=AC.createBiquadFilter();f.type='lowpass';f.Q.value=13;f.frequency.setValueAtTime(cut*2.2,t);f.frequency.exponentialRampToValueAtTime(cut,t+.1);
+function mBass(t,n){const o=osc('sawtooth',HZ(n),t,.11),f=MC.createBiquadFilter();f.type='lowpass';f.Q.value=3;f.frequency.setValueAtTime(950,t);f.frequency.exponentialRampToValueAtTime(220,t+.08);o.connect(f).connect(vca(t,.32,.004,.1)).connect(MUS.bus)}
+function mNoise(t,type,fr,q,peak,dur){const s=MC.createBufferSource(),f=MC.createBiquadFilter();s.buffer=MUS.nb;f.type=type;f.frequency.value=fr;f.Q.value=q;s.connect(f).connect(vca(t,peak,.002,dur)).connect(MUS.bus);s.start(t,Math.random()*1.2,dur+.02)}
+function mAcid(t,n,cut){const o=osc('sawtooth',HZ(n),t,.16),f=MC.createBiquadFilter();f.type='lowpass';f.Q.value=13;f.frequency.setValueAtTime(cut*2.2,t);f.frequency.exponentialRampToValueAtTime(cut,t+.1);
  const g=vca(t,.11,.004,.15);o.connect(f).connect(g);g.connect(MUS.bus);g.connect(MUS.send)}
-function mFlute(t,n,dur){const o=osc('sine',HZ(n),t,dur),o2=osc('triangle',HZ(n+12),t,dur),lfo=osc('sine',5.6,t,dur),lg=AC.createGain();lg.gain.value=HZ(n)*.012;lfo.connect(lg).connect(o.frequency);
- const g=vca(t,.075,.05,dur),g2=AC.createGain();g2.gain.value=.12;o.connect(g);o2.connect(g2).connect(g);g.connect(MUS.bus);g.connect(MUS.send)}
-function droneOn(){const a=AC,f=a.createBiquadFilter(),g=a.createGain(),trem=a.createOscillator(),tg=a.createGain();f.type='lowpass';f.frequency.value=760;f.Q.value=1.2;g.gain.value=.05;
- const os=[[50,-5],[50,5],[57,-3],[38,0]].map(([n,c])=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=HZ(n);o.detune.value=c;o.connect(f);o.start();return o});
- trem.frequency.value=5.2;tg.gain.value=.014;trem.connect(tg).connect(g.gain);trem.start();f.connect(g).connect(MUS.bus);MUS.drone={os:[...os,trem],g}}
-function droneOff(){if(!MUS.drone)return;for(const o of MUS.drone.os)try{o.stop()}catch(e){}MUS.drone.g.disconnect();MUS.drone=null}
+function mFlute(t,n,dur){const o=osc('sine',HZ(n),t,dur),o2=osc('triangle',HZ(n+12),t,dur),lfo=osc('sine',5.6,t,dur),lg=MC.createGain();lg.gain.value=HZ(n)*.012;lfo.connect(lg).connect(o.frequency);
+ const g=vca(t,.075,.05,dur),g2=MC.createGain();g2.gain.value=.12;o.connect(g);o2.connect(g2).connect(g);g.connect(MUS.bus);g.connect(MUS.send)}
+const LOOP=()=>32*16*60/MUS.bpm/4,cyc=f=>Math.round(f*LOOP())/LOOP();
+function droneOn(){const a=MC,f=a.createBiquadFilter(),g=a.createGain(),trem=a.createOscillator(),tg=a.createGain();f.type='lowpass';f.frequency.value=760;f.Q.value=1.2;g.gain.value=.05;
+ for(const[n,c]of[[50,-5],[50,5],[57,-3],[38,0]]){const o=a.createOscillator();o.type='sawtooth';o.frequency.value=cyc(HZ(n)*Math.pow(2,c/1200));o.connect(f);o.start(0)}
+ trem.frequency.value=cyc(5.2);tg.gain.value=.014;trem.connect(tg).connect(g.gain);trem.start(0);f.connect(g).connect(MUS.bus);MUS.drone={g}}
 function musStep(s,t){const i=s%16,bar=Math.floor(s/16),b=bar%32,brk=b>=24&&b<28,intro=b<4,main=!brk&&!intro;
- if(MUS.drone&&i==0)MUS.drone.g.gain.setTargetAtTime(brk||intro?.075:.04,t,.4);
- if(main){if(i%4==0)mKick(t);else{const v=bar%4==3&&i>=12?(i<14?39:36):38;mBass(t,v)}
+ if(i==0&&MUS.drone)MUS.drone.g.gain.setTargetAtTime(brk||intro?.075:.04,t,.4);
+ if(main){if(i%4==0)mKick(t);else mBass(t,bar%4==3&&i>=12?(i<14?39:36):38);
   if(i%2==1)mNoise(t,'highpass',9000,.7,.035,.03);
-  if(b>=8||b>=28){const n=ACID[(bar%2)*16+i];if(n!=null){const lfo=.5+.5*Math.sin((s/16)/8*Math.PI*2);mAcid(t,deg(n,-1),380+lfo*1700)}}}
+  if(b>=8){const n=ACID[(bar%2)*16+i];if(n!=null){const lfo=.5+.5*Math.sin((s/16)/8*Math.PI*2);mAcid(t,deg(n,-1),380+lfo*1700)}}}
  if(i%4==2)mNoise(t,'highpass',7200,.8,brk?.05:.09,.07);
  if(!main){if(i%2==0){const n=FLUTE[(bar%4)*8+i/2];if(n!=null)mFlute(t,deg(n,1),60/MUS.bpm*.95)}
   if(i%4==2||i==15)mNoise(t,'bandpass',5200,2,.09,.09);if(i==0&&!intro)mNoise(t,'lowpass',180,1,.35,.25)}
  if(b==27&&i==0)mNoise(t,'bandpass',900,1.5,.12,60/MUS.bpm*4);
  if(b==28&&i==0)mNoise(t,'highpass',3000,.5,.16,1.4)}
-function musTick(){if(!MUS.playing||!AC)return;const sp=60/MUS.bpm/4;if(MUS.next<AC.currentTime-.2)MUS.next=AC.currentTime+.05;while(MUS.next<AC.currentTime+.16){musStep(MUS.step++,MUS.next);MUS.next+=sp}}
-function musStart(){if(MUS.playing||!MUS.on||!snd||document.hidden)return;const a=ac();if(!a||a.state!='running')return;musBus();droneOn();MUS.next=a.currentTime+.08;MUS.playing=1;MUS.timer=setInterval(musTick,30);musTick()}
-function musStop(){if(!MUS.playing)return;MUS.playing=0;clearInterval(MUS.timer);droneOff()}
+/* sintetiza a trilha em pedaços de 1 compasso (poucas notas por vez, cada pedaço em segundo plano)
+   e soma tudo num único som em loop; o rabo do eco de cada compasso entra no seguinte. O drone
+   (4 osciladores) é sintetizado à parte ao longo do loop inteiro. */
+async function musRender(){const SR=24000,sp=60/MUS.bpm/4,bar=sp*16,N=Math.round(SR*LOOP()),out=new Float32Array(N),tail=.7;
+ const mix=(d,o)=>{for(let i=0;i<d.length;i++)out[(o+i)%N]+=d[i]};
+ const noise=new Float32Array(SR*1.5|0);for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1;
+ for(let b=0;b<32;b++){const oc=new OfflineAudioContext(1,Math.ceil(SR*(bar+tail)),SR);MC=oc;MUS.nb=oc.createBuffer(1,noise.length,SR);MUS.nb.copyToChannel(noise,0);MUS.drone=null;
+  musBus();for(let k=0;k<16;k++)musStep(b*16+k,k*sp+.002);mix((await oc.startRendering()).getChannelData(0),Math.round(b*bar*SR));
+  if(!MUS.on){MC=null;return}}
+ const oc=new OfflineAudioContext(1,N,SR);MC=oc;musBus();droneOn();for(let b=0;b<32;b++){const x=b%32,v=(x>=24&&x<28)||x<4?.075:.04;MUS.drone.g.gain.setTargetAtTime(v,b*bar,.4)}
+ mix((await oc.startRendering()).getChannelData(0),0);
+ let pk=0;for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(out[i]));if(pk>.95)for(let i=0;i<N;i++)out[i]*=.95/pk;
+ const a=ac();MUS.buf=a.createBuffer(1,N,SR);MUS.buf.copyToChannel(out,0);MC=null;MUS.nb=null;MUS.bus=MUS.send=MUS.drone=null}
+async function musStart(){if(MUS.playing||!MUS.on||!snd||document.hidden)return;const a=ac();if(!a||a.state!='running')return;MUS.playing=1;
+ if(!MUS.buf){if(!MUS.rendering)MUS.rendering=musRender().catch(e=>console.warn('[música]',e)).finally(()=>{MUS.rendering=null});await MUS.rendering;if(!MUS.buf||!MUS.playing){MUS.playing=0;return}}
+ const s=a.createBufferSource(),g=a.createGain(),t=a.currentTime;s.buffer=MUS.buf;s.loop=true;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+.8);
+ s.connect(g).connect(a.destination);s.start(t,MUS.pos||0);MUS.src=s;MUS.t0=t-(MUS.pos||0)}
+function musStop(){if(!MUS.playing)return;MUS.playing=0;if(MUS.src&&AC){MUS.pos=(AC.currentTime-MUS.t0)%MUS.buf.duration;try{MUS.src.stop()}catch(e){}MUS.src.disconnect();MUS.src=null}}
 const musLbl=()=>{const e=$('#musLbl');if(e)e.textContent='Música: '+(MUS.on?'ligada':'desligada')};
 /* navegadores só liberam som depois de um toque: começa no primeiro toque na tela */
 addEventListener('pointerdown',()=>{if(MUS.on&&snd&&!MUS.playing){ac();setTimeout(musStart,60)}});
@@ -834,7 +850,7 @@ const posP=(el,x,y)=>{el.style.transform=`translate(${(x*100).toFixed(2)}%,${(y*
    ===================================================================== */
 function bladeAt(sw){const t=sw.querySelector('.swt').getBoundingClientRect(),g=sw.querySelector('.swg').getBoundingClientRect();return[g.left,g.top,t.left,t.top]}
 function flameOn(sw){const st={on:1,boost:0};
- const tick=()=>{if(!st.on||!sw.isConnected)return;const[gx,gy,tx,ty]=bladeAt(sw),u=Math.max(.4,Math.hypot(tx-gx,ty-gy)/60),n=lite?2:4;
+ let fr=0,bp=null;const tick=()=>{if(!st.on||!sw.isConnected)return;fr++;if(!bp||!lite||fr%2)bp=bladeAt(sw);const[gx,gy,tx,ty]=bp,u=Math.max(.4,Math.hypot(tx-gx,ty-gy)/60),n=lite?2:4;
   for(let k=0;k<n+(st.boost?(lite?2:5):0);k++){const t=k>=n?R(.8,1):Math.random();
    add({x:gx+(tx-gx)*t+R(-1,1)*u,y:gy+(ty-gy)*t,vx:R(-.4,.4)*u,vy:-R(.8,2.2)*u,dr:.95,d:'glow',sz:R(3.5,7)*u*(1-t*.3)*(k>=n?1.5:1),max:R(12,22)|0})}
   if(Math.random()<(lite?.2:.45))add({x:gx+(tx-gx)*R(.2,1),y:gy+(ty-gy)*R(.2,1),vx:R(-1,1)*u,vy:-R(1.5,3.2)*u,dr:.97,d:'dot',c:Math.random()<.6?'#ffd36a':'#ff7a1a',sz:R(.6,1.3)*u,max:R(22,38)|0});
