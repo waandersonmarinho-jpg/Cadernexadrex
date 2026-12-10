@@ -181,7 +181,8 @@ button{cursor:pointer}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 /* zoom discreto na lateral */
 .zr{position:absolute;right:max(8px,calc((var(--W) - 100vw)/2 + 8px));top:16%;z-index:6;display:flex;flex-direction:column;gap:6px}
-@media(min-width:760px){.zr{right:-54px}}
+@media(min-width:760px){.zr{right:-54px}.zr.tr{left:-54px}}
+.zr.tr{right:auto;left:max(8px,calc((var(--W) - 100vw)/2 + 8px))}
 .zr button{position:relative;overflow:hidden;width:38px;height:38px;display:grid;place-items:center;padding:0;border-radius:50%;border:1.5px solid #fff1b0;background:radial-gradient(circle at 32% 28%,#fffbe0 0,#ffe27a 22%,#e0a92c 55%,#9a6512 100%);color:#3a1d04;font:800 22px/1 "Alegreya Sans",sans-serif;text-shadow:0 1px 0 rgba(255,245,200,.8);box-shadow:0 0 0 1px #7a4f0c,0 3px 8px rgba(0,0,0,.55),0 0 14px rgba(255,205,80,.55),inset 0 -3px 5px rgba(120,70,0,.45);opacity:1;transition:transform .15s,box-shadow .2s}
 .zr button::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.85) 50%,transparent 60%);transform:translateX(-120%);animation:zrsh 3.8s ease-in-out infinite}
 .zr button:nth-child(2)::after{animation-delay:.25s}.zr button:nth-child(3)::after{animation-delay:.5s}
@@ -208,6 +209,10 @@ button{cursor:pointer}
  </div></div></div>
  <div class="banner" id="banner"></div>
  <div class="toast" id="toast" role="status" aria-live="assertive"></div>
+ <div class="zr tr" role="group" aria-label="Inclinar tabuleiro">
+  <button type="button" id="tup" aria-label="Inclinar tabuleiro para cima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  <button type="button" id="tdn" aria-label="Inclinar tabuleiro para baixo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+ </div>
  <div class="zr" role="group" aria-label="Zoom">
   <button type="button" id="zin" aria-label="Aproximar">+</button>
   <button type="button" id="zout" aria-label="Afastar">−</button>
@@ -1073,6 +1078,11 @@ const endP=e=>{pts.delete(e.pointerId);if(pinch&&pts.size<2){pinch=0;stg.classLi
  if(down){down=0;stg.classList.remove('drag');if(axis=='v')savePrefs();if(dragged)setTimeout(()=>dragged=0,0)}};
 ['pointerup','pointercancel','pointerleave'].forEach(t=>stg.addEventListener(t,endP));
 stg.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setZ(zoom*Math.exp(-e.deltaY*.01),false);clearTimeout(stg._zt);stg._zt=setTimeout(()=>{stg.classList.remove('drag');savePrefs()},200)},{passive:false});
+/* setas: inclinam o tabuleiro (segurar repete) */
+for(const[id,dv]of[['tup',6],['tdn',-6]]){const b=$('#'+id);let rep=0,dl=0;
+ const step=()=>setT(tilt+dv),stop=()=>{clearTimeout(dl);clearInterval(rep);if(dl||rep)savePrefs();dl=rep=0};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();step();dl=setTimeout(()=>{rep=setInterval(step,90)},350)});
+ ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,stop))}
 $('#zin').onclick=()=>{setZ(zoom+.15,true);savePrefs()};$('#zout').onclick=()=>{setZ(zoom-.15,true);savePrefs()};$('#zreset').onclick=resetCam;
 /* inclinação 3D: arrastar para CIMA deita o tabuleiro (abaixa), para BAIXO levanta.
    A base de pedra acompanha esticando/encolhendo na vertical, presa na borda de baixo do tabuleiro. */
