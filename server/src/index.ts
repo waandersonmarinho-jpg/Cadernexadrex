@@ -55,6 +55,12 @@ app.get("/torneios", async (_req, res, next) => {
 // corpo BRUTO: a assinatura é calculada sobre os bytes exatos enviados pela Woovi
 app.post("/webhooks/woovi", express.raw({ type: "*/*", limit: "256kb" }), async (req, res) => {
   const corpo = req.body as Buffer;
+  // camada extra opcional: o mesmo segredo cadastrado no campo "Authorization" do webhook na Woovi
+  const segredo = process.env.WOOVI_WEBHOOK_AUTH || "";
+  if (segredo) {
+    const x = Buffer.from(req.header("authorization") || ""), y = Buffer.from(segredo);
+    if (x.length !== y.length || !crypto.timingSafeEqual(x, y)) return res.status(401).json({ erro: "não autorizado" });
+  }
   const ok = await validarAssinatura(corpo, req.header("x-webhook-signature") ?? undefined);
   if (!ok) return res.status(401).json({ erro: "assinatura inválida" });
   let evento: any;
