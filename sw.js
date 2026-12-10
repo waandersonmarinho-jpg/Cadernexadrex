@@ -6,7 +6,7 @@
    - Supabase, CDN do online e campeonatos: nunca são guardados (sempre rede).
    Para forçar todos os aparelhos a baixar tudo de novo, mude VERSAO.
    ===================================================================== */
-const VERSAO = 'xg-v11';
+const VERSAO = 'xg-v12';
 const ESSENCIAIS = [
   '/', '/index.html', '/config.js', '/multiplayer.js', '/campeonato.js', '/manifest.webmanifest', '/termos.html',
   '/arena.jpg', '/pedestal.webp', '/g-light.jpg', '/g-dark.jpg', '/g-frame.jpg',
