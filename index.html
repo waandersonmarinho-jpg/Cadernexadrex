@@ -648,8 +648,9 @@ function chatMode(){const c=$('#chatSheet');c.classList.toggle('old',VIEW!==G);c
 /* escolher uma partida antiga abre o chat dela em modo leitura */
 $('#games').onchange=e=>{VIEW=GAMES.find(g=>String(g.id)==e.target.value)||G;chatMode();drawMsgs();if(VIEW!==G)openSheet('chatSheet');e.target.value=G?G.id:''};
 $('#chatf').addEventListener('submit',e=>{e.preventDefault();const i=$('#msg'),t=i.value.trim();if(!t||VIEW!==G)return;i.value='';
- const w=XG.localSide||(mode.value=='cpu'?'w':$('#who').value);say(w,t);
- if(typeof XG.onChatSend=='function')try{XG.onChatSend({gameId:G.id,side:w,text:t})}catch(err){}
+ const w=XG.localSide||(mode.value=='cpu'?'w':$('#who').value);if(!XG.serverChat)say(w,t);
+ if(XG.serverChat&&XG.tourney)try{XG.tourney.chat(t)}catch(err){}
+ else if(typeof XG.onChatSend=='function')try{XG.onChatSend({gameId:G.id,side:w,text:t})}catch(err){}
  if(mode.value=='cpu'&&!XG.localSide){const lo=t.toLowerCase();setTimeout(()=>say('b',/^(oi|olá|ola|e aí|eai|bom dia|boa tarde|boa noite)/.test(lo)?pick(TK.hi):/(gg|parab|boa jogada|bem jogado)/.test(lo)?'Obrigado. Mas a batalha continua.':pick(TK.re)),900+Math.random()*700)}});
 
 /* --- gavetas e diálogo --- */
@@ -687,7 +688,7 @@ const CLK={on:false,w:0,b:0,started:false,last:0};
 function resetClock(){const m=+tcSel.value;CLK.on=m>0;CLK.w=CLK.b=m*60000;CLK.started=false;CLK.last=performance.now();clockUI()}
 setInterval(()=>{const now=performance.now(),dt=now-CLK.last;CLK.last=now;
  if(!CLK.on||!CLK.started||over||!S||(busy&&!thinking)||document.hidden)return;
- const s=S.t;CLK[s]-=dt;if(CLK[s]<=0){CLK[s]=0;clockUI();const w=s=='w'?'b':'w';endGame(w,`Tempo esgotado! ${NAT[natOf(w)].n} vence pelo relógio.`);return}
+ const s=S.t;CLK[s]-=dt;if(CLK[s]<=0){CLK[s]=0;clockUI();if(XG.serverRules)return;const w=s=='w'?'b':'w';endGame(w,`Tempo esgotado! ${NAT[natOf(w)].n} vence pelo relógio.`);return}
  if(CLK[s]<10000&&Math.floor((CLK[s]+dt)/1000)!=Math.floor(CLK[s]/1000))SFX.tick();clockUI()},100);
 
 /* =====================================================================
@@ -698,17 +699,18 @@ function endGame(winner,text){if(over&&G&&G.res)return;over=1;sel=-1;if(G){G.res
  if(winner){showBanner(winner?'VITÓRIA':'EMPATE',NAT[natOf(winner)].n+' vence',glowOf(natOf(winner)),natOf(winner));if(mode.value=='cpu')setTimeout(()=>say('b',pick(winner=='b'?TK.win:TK.lose)),1400)}
  else showBanner('EMPATE','Honra aos dois exércitos','#f4dc8c');
  SFX.end(!!winner&&youWin);render();status();
- if(typeof XG.onGameEnd=='function')try{XG.onGameEnd({gameId:G&&G.id,winner,text})}catch(e){}}
-async function resign(){if(over)return;const side=mode.value=='cpu'?'w':S.t;
+ if(!XG.serverRules&&typeof XG.onGameEnd=='function')try{XG.onGameEnd({gameId:G&&G.id,winner,text})}catch(e){}}
+async function resign(){if(over)return;const side=XG.localSide||(mode.value=='cpu'?'w':S.t);
  const ok=await ask('Render-se?',`${side=='w'?'As brancas':'As pretas'} (${NAT[natOf(side)].n}) vão entregar a partida.`,[['Continuar lutando',false,1],['Render-se',true]]);
+ if(ok&&XG.serverRules){if(typeof XG.onResignRequest=='function')XG.onResignRequest();return}
  if(ok){const w=side=='w'?'b':'w';endGame(w,`${NAT[natOf(side)].n} se rendeu. ${NAT[natOf(w)].n} vence.`)}}
-async function offerDraw(){if(over)return;
+async function offerDraw(){if(over)return;if(XG.serverRules){toast('SEM EMPATE POR ACORDO NO CAMPEONATO');return}
  if(mode.value=='cpu'){sys('Brancas propõem empate.');const sc=-evalB(S.b);
   setTimeout(()=>{if(sc<=40&&hist.length>=10){say('b','Aceito. Que a paz seja breve.');endGame(null,'Empate por acordo.')}else say('b',pick(['Recuso. Ainda tenho fôlego para lutar.','Empate? Jamais. A batalha continua.','Não. Sinto cheiro de vitória.']))},800);return}
  const from=S.t,to=from=='w'?'b':'w';sys(`${from=='w'?'Brancas':'Pretas'} propõem empate.`);
  const ok=await ask('Proposta de empate',`${to=='w'?'Brancas':'Pretas'} (${NAT[natOf(to)].n}), vocês aceitam o empate?`,[['Recusar',false,1],['Aceitar',true]]);
  if(ok)endGame(null,'Empate por acordo.');else sys('Empate recusado.')}
-function undo(){if(busy||!hist.length)return;if(over&&G&&G.res&&!/Xeque-mate|afogamento|reis/.test(G.res))return;
+function undo(){if(busy||!hist.length||XG.serverRules)return;if(over&&G&&G.res&&!/Xeque-mate|afogamento|reis/.test(G.res))return;
  S=hist.pop();if(mode.value=='cpu'&&S.t=='b'&&hist.length)S=hist.pop();over=0;sel=-1;if(G)G.res='';sys('Lance desfeito.');render();status()}
 
 /* =====================================================================
@@ -749,7 +751,9 @@ async function duel(aEl,vEl,from,vSq){const fx=from&7,fy=from>>3,vx=vSq&7,vy=vSq
 /* executa um lance já validado (local, do computador ou remoto) */
 async function doMove(m,{remote=false}={}){busy=1;const prev=S;hist.push(S);const san=toSAN(prev,m),n=apply(S,m),victim=n.cap,att=prev.b[m.f];n.san=san;sel=-1;
  if(CLK.on&&!CLK.started&&prev.t=='w')CLK.started=true;CLK.last=performance.now();
- if(!remote&&typeof XG.onLocalMove=='function')try{XG.onLocalMove({gameId:G&&G.id,from:sqName(m.f),to:sqName(m.to),promotion:m.pro?'q':null,san,side:prev.t,clock:{w:CLK.w,b:CLK.b}})}catch(e){}
+ const T=XG.serverRules&&XG.tourney;
+ if(!remote&&T)try{T.move({from:sqName(m.f),to:sqName(m.to),promotion:m.pro?'q':null,side:prev.t})}catch(e){}
+ else if(!remote&&typeof XG.onLocalMove=='function')try{XG.onLocalMove({gameId:G&&G.id,from:sqName(m.f),to:sqName(m.to),promotion:m.pro?'q':null,san,side:prev.t,clock:{w:CLK.w,b:CLK.b}})}catch(e){}
  let vEl=null;if(victim){vEl=els.get(victim.id);els.delete(victim.id)}
  S=n;if(G){G.moves=sanList();saveGames()}render();sfxMove();
  if(victim){const aEl0=els.get(att.id);if(aEl0&&vEl)await duel(aEl0,vEl,m.f,n.capSq);else await wait(290);
@@ -857,6 +861,9 @@ Object.assign(XG,{
  loadMoves(list){for(const mv of list||[]){const f=FILES.indexOf(mv.from[0])+(8-+mv.from[1])*8,t=FILES.indexOf(mv.to[0])+(8-+mv.to[1])*8;const m=legal(S).find(x=>x.f==f&&x.to==t);if(!m)break;hist.push(S);const san=toSAN(S,m);S=apply(S,m);S.san=san}
   if(list&&list.length&&CLK.on)CLK.started=true;sel=-1;render();status()},
  enableOnline(){const it=$('#onlineItem');if(it)it.hidden=false},
+ /* campeonato: relógio e resultado vêm do servidor */
+ syncClock({w,b,running}){CLK.on=true;CLK.w=w;CLK.b=b;CLK.started=running!==false;CLK.last=performance.now();clockUI()},
+ forceEnd(winner,text){if(!over)endGame(winner||null,text)},
  enableTournaments(){const it=$('#tourItem');if(it)it.hidden=false},
  nations(){return Object.fromEntries(Object.entries(NAT).map(([k,v])=>[k,{n:v.n,f:v.f}]))},
  ask:(...a)=>ask(...a),toast:t=>toast(t),sys:t=>sys(t),

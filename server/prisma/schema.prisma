@@ -1,0 +1,234 @@
+// =====================================================================
+// Xadrez de Guerra · Campeonatos com premiação via Pix (Woovi)
+// Banco: PostgreSQL do Supabase (projeto Chx).
+// IMPORTANTE: use ?schema=xadrez na DATABASE_URL. Assim as tabelas ficam no
+// schema "xadrez", que a API pública do Supabase NÃO expõe (CPF, chaves Pix e
+// valores nunca ficam acessíveis pela chave pública do site).
+// =====================================================================
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum StatusTorneio {
+  ABERTO
+  EM_ANDAMENTO
+  FINALIZADO
+  CANCELADO
+}
+
+enum StatusInscricao {
+  AGUARDANDO_PAGAMENTO
+  CONFIRMADA
+  EXPIRADA
+  ESTORNADA
+  PAGADOR_DIVERGENTE // Pix pago por CPF diferente do inscrito → estornado
+}
+
+enum StatusPremio {
+  PROCESSANDO
+  ENVIADO
+  AGUARDANDO_APROVACAO_ADMIN
+  FALHOU
+}
+
+enum StatusPartida {
+  AGUARDANDO
+  EM_ANDAMENTO
+  FINALIZADA
+}
+
+enum TipoPartida {
+  NORMAL
+  DESEMPATE   // 2º jogo após empate, cores invertidas
+  ARMAGEDDON  // 3º jogo: brancas 3 min, pretas 2 min, empate = pretas vencem
+}
+
+enum TipoTransacao {
+  COBRANCA
+  PREMIO
+  ESTORNO
+}
+
+/// Usuário = conta do Supabase Auth (id) + identificação (KYC básico)
+model Usuario {
+  id              String    @id // auth.users.id do Supabase
+  nome            String    @db.VarChar(80)
+  apelido         String    @db.VarChar(30)
+  cpf             String    @unique @db.Char(11) // só dígitos
+  nascimento      DateTime  @db.Date
+  termosVersao    String    @db.VarChar(20)
+  termosAceitosEm DateTime
+  banidoAte       DateTime?
+  criadoEm        DateTime  @default(now())
+
+  inscricoes   Inscricao[]
+  mensagens    MensagemChat[]
+  bloqueios    Bloqueio[]     @relation("bloqueador")
+  bloqueadoPor Bloqueio[]     @relation("bloqueado")
+
+  @@map("usuarios")
+}
+
+model Torneio {
+  id               String         @id @default(cuid())
+  nome             String         @db.VarChar(80)
+  tamanho          Int // 8, 16 ou 32
+  minimoInscritos  Int // abaixo disso na data limite → cancelado com estorno
+  taxaCentavos     Int            @default(1000)
+  tempoMs          Int            @default(180000) // blitz 3 min
+  percentualPremio Int            @default(50)
+  status           StatusTorneio  @default(ABERTO)
+  inscricoesAte    DateTime
+  iniciadoEm       DateTime?
+  finalizadoEm     DateTime?
+  canceladoMotivo  String?
+  rodadaAtual      Int            @default(0)
+  totalRodadas     Int            @default(0)
+  bancaCentavos    Int            @default(0) // bruta: soma das inscrições confirmadas
+  taxasCentavos    Int            @default(0) // tarifas Woovi das cobranças (quando informadas)
+  campeaoId        String?
+  premioCentavos   Int?
+  premioStatus     StatusPremio?
+  criadoEm         DateTime       @default(now())
+
+  inscricoes  Inscricao[]
+  partidas    Partida[]
+  transacoes  TransacaoWoovi[]
+
+  @@index([status, inscricoesAte])
+  @@map("torneios")
+}
+
+model Inscricao {
+  id                String          @id @default(cuid())
+  torneioId         String
+  usuarioId         String
+  status            StatusInscricao @default(AGUARDANDO_PAGAMENTO)
+  nacao             String          @db.VarChar(4)
+  chavePix          String          @db.Char(11) // sempre o CPF do próprio titular
+  semente           Int?
+  eliminadoRodada   Int?
+  pagoEm            DateTime?
+  expiraEm          DateTime
+  criadoEm          DateTime        @default(now())
+
+  torneio   Torneio          @relation(fields: [torneioId], references: [id], onDelete: Cascade)
+  usuario   Usuario          @relation(fields: [usuarioId], references: [id])
+  transacoes TransacaoWoovi[]
+
+  @@unique([torneioId, usuarioId])
+  @@index([torneioId, status])
+  @@map("inscricoes")
+}
+
+model Partida {
+  id               String        @id @default(cuid())
+  torneioId        String
+  rodada           Int // 1 = primeira rodada; a final é a última
+  posicao          Int // posição na chave dentro da rodada
+  jogo             Int           @default(1)
+  tipo             TipoPartida   @default(NORMAL)
+  brancasId        String?
+  pretasId         String?
+  status           StatusPartida @default(AGUARDANDO)
+  resultado        String? // "1-0", "0-1", "1/2-1/2"
+  motivo           String? // XEQUE_MATE, TEMPO, WO_FOCO, WO_DESCONEXAO, WO_AUSENCIA, DESISTENCIA, EMPATE_*, BYE
+  vencedorId       String?
+  pgn              String        @default("")
+  lances           Json          @default("[]") // [{san, from, to, ms, relogioW, relogioB, em}]
+  relogioBrancasMs Int
+  relogioPretasMs  Int
+  ultimoLanceEm    DateTime?
+  iniciadaEm       DateTime?
+  finalizadaEm     DateTime?
+  criadoEm         DateTime      @default(now())
+
+  torneio   Torneio        @relation(fields: [torneioId], references: [id], onDelete: Cascade)
+  mensagens MensagemChat[]
+  denuncias Denuncia[]
+
+  @@index([torneioId, rodada, posicao])
+  @@index([status])
+  @@map("partidas")
+}
+
+model MensagemChat {
+  id             String   @id @default(cuid())
+  partidaId      String
+  autorId        String
+  texto          String   @db.VarChar(200)
+  bloqueada      Boolean  @default(false)
+  motivoBloqueio String?
+  criadoEm       DateTime @default(now())
+
+  partida Partida @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+  autor   Usuario @relation(fields: [autorId], references: [id])
+
+  @@index([partidaId, criadoEm])
+  @@map("mensagens_chat")
+}
+
+model TransacaoWoovi {
+  id             String        @id @default(cuid())
+  tipo           TipoTransacao
+  correlationId  String        @unique // idempotência: premio_<torneioId>, estorno_<inscricaoId>, <torneioId>_<usuarioId>_<n>
+  torneioId      String
+  inscricaoId    String?
+  usuarioId      String?
+  valorCentavos  Int
+  taxaCentavos   Int?
+  status         String // CRIANDO, ACTIVE, COMPLETED, EXPIRED, CREATED, APPROVED, FAILED...
+  brCode         String?
+  qrCodeImage    String?
+  linkPagamento  String?
+  endToEndId     String?
+  pagadorCpf     String?       @db.Char(11)
+  destinoChave   String?
+  respostaWoovi  Json?
+  criadoEm       DateTime      @default(now())
+  atualizadoEm   DateTime      @updatedAt
+
+  torneio   Torneio    @relation(fields: [torneioId], references: [id], onDelete: Cascade)
+  inscricao Inscricao? @relation(fields: [inscricaoId], references: [id])
+
+  @@index([torneioId, tipo])
+  @@map("transacoes_woovi")
+}
+
+/// Denúncia: guarda o PGN e o chat da partida no momento da denúncia
+model Denuncia {
+  id            String   @id @default(cuid())
+  partidaId     String
+  denuncianteId String
+  denunciadoId  String
+  motivo        String   @db.VarChar(40) // MOTOR_EXTERNO, OFENSA, GOLPE, SPAM, OUTRO
+  detalhe       String?  @db.VarChar(500)
+  pgn           String
+  chat          Json
+  status        String   @default("ABERTA")
+  criadoEm      DateTime @default(now())
+
+  partida Partida @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+
+  @@index([status, criadoEm])
+  @@map("denuncias")
+}
+
+/// Silenciar/Bloquear: o bloqueado deixa de ter mensagens entregues ao bloqueador
+model Bloqueio {
+  bloqueadorId String
+  bloqueadoId  String
+  criadoEm     DateTime @default(now())
+
+  bloqueador Usuario @relation("bloqueador", fields: [bloqueadorId], references: [id])
+  bloqueado  Usuario @relation("bloqueado", fields: [bloqueadoId], references: [id])
+
+  @@id([bloqueadorId, bloqueadoId])
+  @@map("bloqueios")
+}

@@ -70,24 +70,33 @@ Regras de segurança: só participantes veem os lances e o chat de uma partida; 
 
 © Cadernex Labs
 
-## Campeonatos com inscrição por Pix (Woovi)
+## Campeonatos com premiação via Pix (pasta `server/`)
 
-Divisão do pote: **50% para o campeão, 50% para o app** (coluna `prize_pct`, padrão 50).
+Servidor Node.js + TypeScript + Socket.io que controla inscrições, chaves, relógio, W.O., chat moderado e prêmios.
+**Não roda na Vercel** (precisa de conexão contínua): publique em Render, Railway ou Fly.io com o `server/Dockerfile`.
 
-1. Tabelas: rode `supabase/campeonato.sql` no SQL Editor do projeto Chx.
-2. Funções (já publicadas): `xg-campeonato` (inscrição, status e premiação) e `xg-campeonato-webhook`.
-3. Segredos (Supabase → Edge Functions → Secrets): `WOOVI_APP_ID` (já existe) e `XG_ADMIN_KEY` (crie uma senha longa).
-4. Na Woovi, cadastre o webhook do evento *Cobrança paga* (`OPENPIX:CHARGE_COMPLETED`):
-   `https://pwmnczoiybktyxavjbjl.supabase.co/functions/v1/xg-campeonato-webhook`
-5. Criar campeonato (SQL Editor):
-   ```sql
-   insert into public.xg_tournaments (name, description, entry_fee_cents, max_players, time_control, starts_at)
-   values ('Copa Cadernex', 'Eliminatória online, partidas de 10 min.', 1000, 16, 10, '2026-12-20 20:00-03');
-   ```
-6. Pagar o campeão (pega o id da inscrição em `xg_tournament_entries`):
+| Regra | Valor |
+|---|---|
+| Inscrição | R$ 10,00 por Pix (Woovi), pago de conta no CPF do jogador |
+| Chave | eliminatória de 8, 16 ou 32 (3, 4 ou 5 rodadas) |
+| Partida | blitz 3 min, relógio do servidor; empate → jogo 2 → Armageddon |
+| Banca | 50% campeão · 50% Cadernex Labs |
+| Prêmio | Pix na chave CPF do campeão; até R$ 200 automático, acima aguarda aprovação |
+| W.O. | fora da tela > 5 s · desconectado > 20 s · não entrou em 60 s |
+| Chat | filtro de ofensas, ameaças, links e golpes; 1 msg / 2 s; silenciar e denunciar |
+
+### Publicar
+1. `cd server && cp .env.example .env` e preencha (banco do Chx com `?schema=xadrez`, service role, AppID Woovi, chave pública do webhook, `ADMIN_TOKEN`).
+2. `npm install && npm run db:push && npm run build && npm start` (ou o Dockerfile).
+3. Na Woovi, cadastre o webhook `OPENPIX:CHARGE_COMPLETED` → `https://SEU-SERVIDOR/webhooks/woovi`.
+4. No `config.js` do site, preencha `torneioServer: 'https://SEU-SERVIDOR'`.
+5. Criar campeonato:
    ```bash
-   curl -X POST https://pwmnczoiybktyxavjbjl.supabase.co/functions/v1/xg-campeonato \
-     -H "Content-Type: application/json" -H "x-admin-key: SUA_XG_ADMIN_KEY" \
-     -d '{"action":"premiar","tournamentId":"ID_DO_CAMPEONATO","winnerEntryId":"ID_DA_INSCRICAO"}'
+   curl -X POST https://SEU-SERVIDOR/admin/torneios -H "x-admin-token: $ADMIN_TOKEN" -H "content-type: application/json" \
+     -d '{"nome":"Copa Cadernex Blitz","tamanho":16,"minimoInscritos":8,"inscricoesAte":"2026-12-20T20:00:00-03:00"}'
    ```
-   A função calcula 50% do pote e cria o Pix para a chave do campeão; ele só é enviado depois que você aprovar no painel da Woovi.
+6. Prêmio acima de R$ 200 (ou reenvio após falha): `POST /admin/torneios/ID/aprovar-premio` com o mesmo header.
+7. Denúncias abertas: `GET /admin/denuncias`.
+
+Versão Google Play: no build da loja use `lojaApp: true` no `config.js`. Os campeonatos pagos, e qualquer link para eles, somem do app.
+Termos de Uso e Regulamento: `termos.html` (minuta, revisar com advogado).
