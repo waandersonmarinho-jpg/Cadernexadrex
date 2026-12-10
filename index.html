@@ -429,14 +429,14 @@ const GLOW={bolt:'#ffe600',wave:'#2ec4ff',slash:'#ff7aa8',ice:'#9fe8ff',sand:'#f
 const palOf=k=>{const p=NAT[k].c.filter(x=>!/^#0{6}$/.test(x));return p.length?p:['#ffd36a']};
 const glowOf=k=>palOf(k).find(x=>x!='#ffffff')||GLOW[NAT[k].fx];
 const HT={P:.68,R:.93,N:1.1,B:.99,Q:1.01,K:1.06};
-const IM={};for(const c of'wb')for(const t of'PRNBQK'){const im=new Image();im.src='pieces/'+c+t+'.png?v=7';IM[c+t]=im}
+const IM={};for(const c of'wb')for(const t of'PRNBQK'){const im=new Image();im.src='pieces/'+c+t+'.png?v=8';IM[c+t]=im}
 /* arma pintada de cada peça (espada, foice, lança, martelo): pontos da guarda/cabo (g) e da ponta (t)
    em fração da imagem; o fogo da captura acende ao longo dessa linha. a = largura/altura da imagem */
 const WPN={w:{"P": {"a": 0.6325, "g": [0.265, 0.456], "t": [-0.002, 0.636]}, "B": {"a": 0.64, "g": [0.255, 0.102], "t": [0.01, 0.239]}, "Q": {"a": 0.5725, "g": [0.33, 0.501], "t": [0.942, 0.727]}, "N": {"a": 0.5746, "g": [0.271, 0.377], "t": [0.153, 0.001]}, "R": {"a": 0.7525, "g": [0.249, 0.308], "t": [0.021, 0.296]}, "K": {"a": 0.4725, "g": [0.485, 0.429], "t": [0.485, 0.878]}},
  b:{"K": {"a": 0.4775, "g": [0.507, 0.426], "t": [0.507, 0.832]}, "Q": {"a": 0.595, "g": [0.166, 0.209], "t": [0.007, 0.178]}, "N": {"a": 0.5959, "g": [0.282, 0.391], "t": [0.158, 0.0]}, "B": {"a": 0.6475, "g": [0.267, 0.085], "t": [0.007, 0.235]}, "R": {"a": 0.75, "g": [0.263, 0.398], "t": [0.021, 0.313]}, "P": {"a": 0.6025, "g": [0.256, 0.454], "t": [0.05, 0.589]}}};/* brancas: exército medieval · pretas: exército bárbaro */
 function swordHTML(k){const t=k[1],w=WPN[k[0]][t];if(!w)return'';return `<i class="wpn" style="height:${HT[t]*100}%;aspect-ratio:${w.a}"><b class="swg" style="left:${w.g[0]*100}%;top:${w.g[1]*100}%"></b><b class="swt" style="left:${w.t[0]*100}%;top:${w.t[1]*100}%"></b></i>`}
-function svg(k,nat){return `<div class="st"><img src="pieces/${k}.png?v=7" alt="" draggable="false" style="height:${HT[k[1]]*100}%">${swordHTML(k)}</div>`}
-const tiny=k=>`<img class="ti" src="pieces/${k}.png?v=7" alt="">`;
+function svg(k,nat){return `<div class="st"><img src="pieces/${k}.png?v=8" alt="" draggable="false" style="height:${HT[k[1]]*100}%">${swordHTML(k)}</div>`}
+const tiny=k=>`<img class="ti" src="pieces/${k}.png?v=8" alt="">`;
 
 /* ---------- regras ---------- */
 const V={P:100,N:320,B:330,R:500,Q:900,K:0};
@@ -591,7 +591,7 @@ function hud(){const bot=facingBlack()?'b':'w',top=bot=='w'?'b':'w',mat=material
   const k=natOf(side),who=mode.value=='cpu'?(side==ME?'Você':'Computador'):(side=='w'?'Jogador 1':'Jogador 2');
   el.querySelector('.pname b').textContent=NAT[k].n;el.querySelector('.pname span').textContent=(side=='w'?'Brancas':'Pretas')+' · '+who;
   const opp=side=='w'?'b':'w',adv=side=='w'?mat.diff:-mat.diff;
-  el.querySelector('.pcap').innerHTML=mat.lost[opp].map(t=>`<img src="pieces/${opp}${t}.png?v=7" alt="">`).join('')+(adv>0?`<span class="adv">+${adv}</span>`:'');
+  el.querySelector('.pcap').innerHTML=mat.lost[opp].map(t=>`<img src="pieces/${opp}${t}.png?v=8" alt="">`).join('')+(adv>0?`<span class="adv">+${adv}</span>`:'');
   el.classList.toggle('on',!over&&S.t==side);el.setAttribute('aria-label',(side=='w'?'Brancas':'Pretas')+': '+NAT[k].n)}
  clockUI()}
 function clockUI(){for(const c of document.querySelectorAll('.clock')){const s=c.dataset.side;c.classList.toggle('off',!CLK.on);if(!CLK.on)continue;

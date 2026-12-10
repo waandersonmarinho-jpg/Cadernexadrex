@@ -5,7 +5,7 @@ def lerp_pal(t,stops):
   t=np.clip(t,0,1);xs=[s[0] for s in stops];out=np.zeros(t.shape+(3,))
   for c in range(3): out[...,c]=np.interp(t,xs,[s[1][c] for s in stops])
   return out
-PAL=[(0,(9,11,17)),(0.28,(38,45,62)),(0.55,(86,99,128)),(0.8,(162,178,208)),(1,(242,247,255))]
+PAL=[(0,(10,11,15)),(0.26,(42,46,56)),(0.5,(98,104,116)),(0.72,(170,176,188)),(0.88,(214,219,228)),(1,(250,252,255))]
 def proc(src,dst):
   im=np.asarray(Image.open(src).convert('RGBA')).astype(np.float32)
   rgb=im[...,:3];a=im[...,3];H,W=a.shape;op=a>40
@@ -26,7 +26,7 @@ def proc(src,dst):
   # --- figura: obsidiana/grafite com brilho metálico ---
   Lf=L[fig];lo,hi=np.percentile(Lf,2),np.percentile(Lf,99.5)
   t=np.clip((L-lo)/(hi-lo+1e-6),0,1)
-  t=t**0.9
+  t=t**0.78
   blur=cv2.GaussianBlur(t,(0,0),2.2)
   spec=np.clip((t-blur)*3.2,0,1)          # brilho fino nas arestas/relevos
   t2=np.clip(t+spec*0.35,0,1)
