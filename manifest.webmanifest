@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Xadrez de Guerra · Cadernex Labs",
+  "short_name": "Xadrez de Guerra",
+  "description": "Xadrez 3D no Coliseu: exércitos medievais contra bárbaros, capturas com espada flamejante, raios, trilha psytrance medieval e partidas online.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/?app=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "portrait",
+  "background_color": "#110a06",
+  "theme_color": "#1a0e08",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Nova partida contra o computador", "short_name": "Nova partida", "url": "/?app=pwa", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

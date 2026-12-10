@@ -2,8 +2,18 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Xadrez de Guerra</title>
+<!-- PWA: app instalável -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a0e08">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Xadrez de Guerra">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="claude:search" content="Jogo de xadrez completo em modo agressivo da Cadernex Labs, com exércitos de mais de trinta nações com bandeiras reais, relógio de xadrez, histórico de lances e chat por partida. Tabuleiro 3D de granito com moldura dourada e peças de guerreiros de armadura em ferro e mármore. Antes de cada captura as peças duelam, a derrotada estoura em estilhaços e a atacante lança o poder da sua nação. Joga contra o computador ou a dois.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -60,6 +70,7 @@ button{cursor:pointer}
   <button role="menuitem" data-act="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span id="musLbl">Música: ligada</span></button>
   <button role="menuitem" data-act="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Resetar câmera</button>
   <button role="menuitem" data-act="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Exércitos e opções</button>
+  <button role="menuitem" data-act="install" id="installItem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Instalar app</button>
   <button role="menuitem" data-act="online" id="onlineItem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>Jogar online (convidar)</button>
   <button role="menuitem" data-act="torneio" id="tourItem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>Campeonatos (Pix)</button>
   <button role="menuitem" data-act="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Nova partida</button>
@@ -798,7 +809,7 @@ menuBtn.onclick=e=>{e.stopPropagation();const open=menuEl.hidden;menuEl.hidden=!
 document.addEventListener('click',e=>{if(!menuEl.hidden&&!e.target.closest('#menu,#menuBtn'))closeMenu()});
 const audioLbl=()=>{$('#audioLbl').textContent='Áudio: '+(snd?'ligado':'desligado')};audioLbl();musLbl();
 menuEl.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;closeMenu();ac();
- ({resign,draw:offerDraw,undo,audio:()=>{snd=snd?0:1;audioLbl();snd?musStart():musStop();savePrefs()},music:()=>{MUS.on=MUS.on?0:1;musLbl();MUS.on?musStart():musStop();savePrefs()},cam:resetCam,settings:()=>openSheet('setSheet'),online:()=>{if(typeof XG.onOnlineRequest=='function')XG.onOnlineRequest()},torneio:()=>{if(typeof XG.onTournamentRequest=='function')XG.onTournamentRequest()},new:()=>{XG.localSide=null;newGame()}})[b.dataset.act]()};
+ ({resign,draw:offerDraw,undo,audio:()=>{snd=snd?0:1;audioLbl();snd?musStart():musStop();savePrefs()},music:()=>{MUS.on=MUS.on?0:1;musLbl();MUS.on?musStart():musStop();savePrefs()},cam:resetCam,settings:()=>openSheet('setSheet'),online:()=>{if(typeof XG.onOnlineRequest=='function')XG.onOnlineRequest()},install:()=>installApp(),torneio:()=>{if(typeof XG.onTournamentRequest=='function')XG.onTournamentRequest()},new:()=>{XG.localSide=null;newGame()}})[b.dataset.act]()};
 
 /* =====================================================================
    MÓDULO: RELÓGIO DE XADREZ
@@ -1105,6 +1116,23 @@ flagImgs();requestAnimationFrame(flagLoop);
 /* mantém o ponto de vista no topo do tabuleiro quando o palco cresce para ocupar a tela */
 const zwEl=$('.zw');const fixPO=()=>stg.style.setProperty('--PO',zwEl.offsetTop+'px');
 try{new ResizeObserver(fixPO).observe(stg)}catch(e){addEventListener('resize',fixPO)}
+/* =====================================================================
+   MÓDULO: APP (PWA) — instalação na tela inicial e funcionamento sem internet
+   ===================================================================== */
+let installEvt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function installMenu(){const it=$('#installItem');if(it)it.hidden=standalone()||!(installEvt||ios)}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;installMenu()});
+addEventListener('appinstalled',()=>{installEvt=null;installMenu();toast('APP INSTALADO')});
+async function installApp(){
+ if(installEvt){installEvt.prompt();const r=await installEvt.userChoice.catch(()=>null);installEvt=null;installMenu();if(r&&r.outcome==='accepted')toast('INSTALANDO…');return}
+ if(ios)await XG.ask('Instalar no iPhone','No Safari, toque em Compartilhar (quadrado com seta para cima) e depois em "Adicionar à Tela de Início".',[['Entendi',true]]);
+}
+installMenu();
+/* só registra no site de verdade (não dentro de iframes nem em arquivo local) */
+if('serviceWorker' in navigator&&window.top===window.self&&location.protocol==='https:')
+ addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[pwa]',e)));
 /* --- inicialização --- */
 setH(camh.value);if(PREF.tl)setT(PREF.tl);
 if(PREF.g)setLite(PREF.g=='lite');else{let n0=0,t0=performance.now();const probe=t=>{n0++;if(t-t0<2500)requestAnimationFrame(probe);else if(n0*1000/(t-t0)<45){setLite(true);savePrefs()}};requestAnimationFrame(probe)}
