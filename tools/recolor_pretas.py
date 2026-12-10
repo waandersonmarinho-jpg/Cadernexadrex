@@ -46,6 +46,7 @@ def proc(src,dst,red=False):
   # --- base preta fosca com anel dourado ---
   tb=np.clip((L-0.3)/0.6,0,1)
   bcol=np.stack([14+tb*46,14+tb*44,16+tb*46],-1)
+  if red: bcol=np.stack([112+tb*98,76+tb*80,46+tb*60],-1)  # soldados: base marrom claro
   tr=(a<40).astype(np.uint8);near=cv2.dilate(tr,np.ones((7,7),np.uint8)).astype(bool)
   bm=base.astype(np.uint8);ring=((bm-cv2.erode(bm,np.ones((7,7),np.uint8))).astype(bool))&near
   ring=ring.astype(np.float32)
