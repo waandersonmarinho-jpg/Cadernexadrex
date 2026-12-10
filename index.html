@@ -139,6 +139,7 @@ button{cursor:pointer}
 @keyframes rise{0%{opacity:0;transform:translateY(0) scale(1.15)}15%{opacity:1}100%{opacity:0;transform:translateY(-480%) scale(.7)}}
 .pz.cast img{transform:translateX(-50%) scale(1.14) translateY(-6%);filter:drop-shadow(0 0 10px var(--nc))}
 .sw{position:absolute;left:calc(50% - var(--ox)*var(--sd,1));bottom:var(--oy);height:var(--sh);aspect-ratio:1/5;transform:translateX(-50%) rotate(calc(var(--sa,-14deg)*var(--sd,1)));transform-origin:50% 84%;transition:transform .22s cubic-bezier(.3,.7,.3,1);pointer-events:none;contain:layout style}
+.wpn{position:absolute;left:50%;bottom:0;transform:translateX(-50%);transition:transform .16s;pointer-events:none}.wpn b{position:absolute;width:0;height:0}
 .sw svg{display:block;width:100%;height:100%;overflow:visible}.sw b{position:absolute;left:50%;width:0;height:0}.sw .swt{top:3%}.sw .swg{top:72%}
 .sw.on{--bl:url(#swHot);filter:drop-shadow(0 0 6px #ff7a1a)}.lite .sw.on{filter:none}
 .pz.crack img{animation:crk .24s linear;filter:brightness(1.7) drop-shadow(0 0 12px #ff6a2a)}
@@ -357,14 +358,14 @@ const flag=k=>`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${NAT[k]
 const GLOW={bolt:'#ffe600',wave:'#2ec4ff',slash:'#ff7aa8',ice:'#9fe8ff',sand:'#ffcc55',hammer:'#6fb6ff',fire:'#ff6a00',chakra:'#ff9933'};
 const palOf=k=>{const p=NAT[k].c.filter(x=>!/^#0{6}$/.test(x));return p.length?p:['#ffd36a']};
 const glowOf=k=>palOf(k).find(x=>x!='#ffffff')||GLOW[NAT[k].fx];
-const HT={P:.66,R:.74,N:.76,B:.84,Q:.88,K:.93};
-const IM={};for(const c of'wb')for(const t of'PRNBQK'){const im=new Image();im.src='pieces/'+c+t+'.png';IM[c+t]=im}
-/* espada: filha do sprite da peça (gira e acompanha a peça junto). Posição do "ombro" calculada pela altura e proporção de cada imagem */
-const ASP={P:.65,N:.68,B:.51,Q:.51,K:.58};
-function swordHTML(t){if(!ASP[t])return'';const h=HT[t],sh=h*60,ox=h*ASP[t]*.40/.914*100,oy=h*30-.16*sh;
- return `<i class="sw" style="--ox:${ox.toFixed(1)}%;--oy:${oy.toFixed(1)}%;--sh:${sh.toFixed(1)}%"><svg viewBox="0 0 20 100" aria-hidden="true"><use href="#swd" /></svg><b class="swt"></b><b class="swg"></b></i>`}
-function svg(k,nat){return `<div class="st"><img src="pieces/${k}.png" alt="" draggable="false" style="height:${HT[k[1]]*100}%">${swordHTML(k[1])}</div>`}
-const tiny=k=>`<img class="ti" src="pieces/${k}.png" alt="">`;
+const HT={P:.84,R:.93,N:1.0,B:.99,Q:1.01,K:1.06};
+const IM={};for(const c of'wb')for(const t of'PRNBQK'){const im=new Image();im.src='pieces/'+c+t+'.png?v=3';IM[c+t]=im}
+/* arma pintada de cada peça (espada, foice, lança, martelo): pontos da guarda/cabo (g) e da ponta (t)
+   em fração da imagem; o fogo da captura acende ao longo dessa linha. a = largura/altura da imagem */
+const WPN={"P": {"a": 0.6325, "g": [0.265, 0.456], "t": [-0.002, 0.636]}, "B": {"a": 0.64, "g": [0.255, 0.102], "t": [0.01, 0.239]}, "Q": {"a": 0.5725, "g": [0.33, 0.501], "t": [0.942, 0.727]}, "N": {"a": 0.475, "g": [0.068, 0.403], "t": [-0.006, 0.003]}, "R": {"a": 0.7525, "g": [0.249, 0.308], "t": [0.021, 0.296]}, "K": {"a": 0.4725, "g": [0.485, 0.429], "t": [0.485, 0.878]}};
+function swordHTML(t){const w=WPN[t];if(!w)return'';return `<i class="wpn" style="height:${HT[t]*100}%;aspect-ratio:${w.a}"><b class="swg" style="left:${w.g[0]*100}%;top:${w.g[1]*100}%"></b><b class="swt" style="left:${w.t[0]*100}%;top:${w.t[1]*100}%"></b></i>`}
+function svg(k,nat){return `<div class="st"><img src="pieces/${k}.png?v=3" alt="" draggable="false" style="height:${HT[k[1]]*100}%">${swordHTML(k[1])}</div>`}
+const tiny=k=>`<img class="ti" src="pieces/${k}.png?v=3" alt="">`;
 
 /* ---------- regras ---------- */
 const V={P:100,N:320,B:330,R:500,Q:900,K:0};
@@ -514,7 +515,7 @@ function hud(){const bot=facingBlack()?'b':'w',top=bot=='w'?'b':'w',mat=material
   const k=natOf(side),who=mode.value=='cpu'?(side=='w'?'Você':'Computador'):(side=='w'?'Jogador 1':'Jogador 2');
   el.querySelector('.pname b').textContent=NAT[k].n;el.querySelector('.pname span').textContent=(side=='w'?'Brancas':'Pretas')+' · '+who;
   const opp=side=='w'?'b':'w',adv=side=='w'?mat.diff:-mat.diff;
-  el.querySelector('.pcap').innerHTML=mat.lost[opp].map(t=>`<img src="pieces/${opp}${t}.png" alt="">`).join('')+(adv>0?`<span class="adv">+${adv}</span>`:'');
+  el.querySelector('.pcap').innerHTML=mat.lost[opp].map(t=>`<img src="pieces/${opp}${t}.png?v=3" alt="">`).join('')+(adv>0?`<span class="adv">+${adv}</span>`:'');
   el.classList.toggle('on',!over&&S.t==side);el.setAttribute('aria-label',(side=='w'?'Brancas':'Pretas')+': '+NAT[k].n)}
  clockUI()}
 function clockUI(){for(const c of document.querySelectorAll('.clock')){const s=c.dataset.side;c.classList.toggle('off',!CLK.on);if(!CLK.on)continue;
@@ -864,21 +865,22 @@ function impactFx(x,y,u){add({x,y,d:'glow',fi:1,sz:26*u,max:9});add({x,y,d:'ring
  for(let k=0;k<(lite?5:12);k++){const a=R(0,7),sp=R(1,4)*u;add({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1.5*u,dr:.93,d:'glow',sz:R(5,10)*u,max:R(14,24)|0})}
  for(let k=0;k<(lite?3:7);k++)add({x:x+R(-6,6)*u,y,vx:R(-1,1)*u,vy:-R(.4,1.4)*u,dr:.96,d:'dot',c:'rgba(55,45,40,.5)',sz:R(8,15)*u,add:0,max:R(40,60)|0})}
 async function strike(aEl,vEl,from,vSq,to,victim){const fx=from&7,fy=from>>3,vx=vSq&7,vy=vSq>>3;let dx=vx-fx,dy=vy-fy;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
- const sx=vx-dx*.58,sy=vy-dy*.58,aI=aEl.querySelector('img'),vI=vEl.querySelector('img'),sw=aEl.querySelector('.sw');
+ const sx=vx-dx*.58,sy=vy-dy*.58,aI=aEl.querySelector('img'),vI=vEl.querySelector('img'),sw=aEl.querySelector('.sw,.wpn'),wp=sw&&sw.classList.contains('wpn')?sw:null,lean=v=>{aI.style.transform=v;if(wp)wp.style.transform=v};
  const ar=aI.getBoundingClientRect(),v0=vI.getBoundingClientRect(),dir=Math.sign((v0.left+v0.width/2)-(ar.left+ar.width/2))||1;let fl=null;
- if(sw){sw.style.setProperty('--sd',dir>0?-1:1);sw.classList.add('on');fl=flameOn(sw)}
+ if(sw){if(!wp)sw.style.setProperty('--sd',dir>0?-1:1);sw.classList.add('on');fl=flameOn(sw)}
+ if(wp)wp.style.transformOrigin='50% 100%';
  SFX.ignite();aI.style.transformOrigin='50% 100%';aI.style.transition='transform .16s';
  aEl.style.transition='transform .24s cubic-bezier(.3,.7,.3,1)';posP(aEl,sx,sy);await wait(240);
- if(sw)sw.style.setProperty('--sa','38deg');aI.style.transform=`translateX(-50%) rotate(${-6*dir}deg)`;await wait(110);
+ if(sw)sw.style.setProperty('--sa','38deg');lean(`translateX(-50%) rotate(${-8*dir}deg)`);await wait(110);
  if(fl)fl.boost=1;if(sw){sw.style.transition='transform .09s cubic-bezier(.55,0,.9,.45)';sw.style.setProperty('--sa','-112deg')}
- aEl.style.transition='transform .09s ease-in';posP(aEl,sx+dx*.22,sy+dy*.22);aI.style.transform=`translateX(-50%) rotate(${9*dir}deg)`;SFX.swing();await wait(90);
+ aEl.style.transition='transform .09s ease-in';posP(aEl,sx+dx*.22,sy+dy*.22);lean(`translateX(-50%) rotate(${12*dir}deg)`);SFX.swing();await wait(90);
  const vR=vI.getBoundingClientRect();impactFx(vR.left+vR.width/2,vR.top+vR.height*.42,vR.width/50);SFX.impact();buzz(40);
  vI.style.transition='filter .05s';vI.style.filter='brightness(2.3) sepia(1) saturate(4) hue-rotate(-25deg)';await wait(50);
  shatter(vSq,victim,vR);vEl.remove();stg.classList.remove('shk');void stg.offsetWidth;stg.classList.add('shk');if(fl)fl.boost=0;
- aEl.style.transition='transform .22s ease-out';aEl.style.transform=`translate(${(to&7)*100}%,${(to>>3)*100}%)`;aI.style.transform='';
- if(sw){sw.style.transition='';sw.style.setProperty('--sa','-14deg')}await wait(200);
- if(sw){flameOff(sw,fl);sw.style.removeProperty('--sa');sw.style.removeProperty('--sd')}
- setTimeout(()=>{aEl.style.transition='';aI.style.transition='';aI.style.transformOrigin=''},40)}
+ aEl.style.transition='transform .22s ease-out';aEl.style.transform=`translate(${(to&7)*100}%,${(to>>3)*100}%)`;lean('');
+ if(sw&&!wp){sw.style.transition='';sw.style.setProperty('--sa','-14deg')}await wait(200);
+ if(sw){flameOff(sw,fl);if(!wp){sw.style.removeProperty('--sa');sw.style.removeProperty('--sd')}}
+ setTimeout(()=>{aEl.style.transition='';aI.style.transition='';aI.style.transformOrigin='';if(wp)wp.style.transformOrigin=''},40)}
 
 /* executa um lance já validado (local, do computador ou remoto) */
 async function doMove(m,{remote=false}={}){busy=1;const prev=S;hist.push(S);const san=toSAN(prev,m),n=apply(S,m),victim=n.cap,att=prev.b[m.f];n.san=san;sel=-1;
