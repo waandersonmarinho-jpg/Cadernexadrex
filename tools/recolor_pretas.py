@@ -6,7 +6,7 @@ def lerp_pal(t,stops):
   for c in range(3): out[...,c]=np.interp(t,xs,[s[1][c] for s in stops])
   return out
 PAL=[(0,(10,11,15)),(0.26,(42,46,56)),(0.5,(98,104,116)),(0.72,(170,176,188)),(0.88,(214,219,228)),(1,(250,252,255))]
-def proc(src,dst):
+def proc(src,dst,red=False):
   im=np.asarray(Image.open(src).convert('RGBA')).astype(np.float32)
   rgb=im[...,:3];a=im[...,3];H,W=a.shape;op=a>40
   L=(0.299*rgb[...,0]+0.587*rgb[...,1]+0.114*rgb[...,2])/255
@@ -37,6 +37,12 @@ def proc(src,dst):
   gold_m=np.maximum(gold_m,np.clip((t-0.70)*3.2,0,1)*np.clip((t-blur+0.02)*8,0,1)*0.75)
   gcol=GOLD*(0.55+0.6*t[...,None])
   out=out*(1-gold_m[...,None]*0.75)+np.clip(gcol,0,255)*gold_m[...,None]*0.75
+  if red:  # soldados: tecido/couro em vermelho carmesim
+    warm=(rgb[...,0]-rgb[...,2])
+    rm=((warm>12)&(sat>0.10)&(L<0.30)&fig).astype(np.float32)
+    rm=cv2.GaussianBlur(rm,(0,0),1.5)*np.clip((0.82-t)*4,0,1)*0.9
+    redc=lerp_pal(t,[(0,(30,3,6)),(0.35,(110,12,18)),(0.65,(190,34,36)),(1,(240,110,95))])
+    out=out*(1-rm[...,None])+redc*rm[...,None]
   # --- base preta fosca com anel dourado ---
   tb=np.clip((L-0.3)/0.6,0,1)
   bcol=np.stack([14+tb*46,14+tb*44,16+tb*46],-1)
@@ -53,7 +59,7 @@ def proc(src,dst):
   Image.fromarray(o).save(dst)
   return ytop
 for k in 'PRNBQK':
-  print(k,proc(f'/tmp/bp/orig/b{k}.png',f'/tmp/bp/b{k}.png'))
+  print(k,proc(f'/tmp/bp/orig/b{k}.png',f'/tmp/bp/b{k}.png',red=(k=='P')))
 ims=[Image.open(f'/tmp/bp/b{k}.png') for k in 'PRNBQK']
 W=sum(i.width for i in ims);c=Image.new('RGBA',(W,400),(140,110,80,255));x=0
 for i in ims:c.alpha_composite(i,(x,0));x+=i.width
