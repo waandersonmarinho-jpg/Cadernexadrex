@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Guerra</title>
+<title>Xadrezking</title>
 <!-- PWA: app instalável -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1a0e08">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Xadrez de Guerra">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Xadrezking">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=2">
 <meta name="claude:search" content="Jogo de xadrez completo em modo agressivo da Cadernex Labs, com exércitos de mais de trinta nações com bandeiras reais, relógio de xadrez, histórico de lances e chat por partida. Tabuleiro 3D de granito com moldura dourada e peças de guerreiros de armadura em ferro e mármore. Antes de cada captura as peças duelam, a derrotada estoura em estilhaços e a atacante lança o poder da sua nação. Joga contra o computador ou a dois.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -58,7 +58,7 @@ button{cursor:pointer}
 </style>
 <div class="app">
 <header class="topbar">
- <div class="logo">Xadrez de Guerra<small>CADERNEX LABS</small></div>
+ <div class="logo">Xadrezking<small>CADERNEX LABS</small></div>
  <select class="gsel" id="games" aria-label="Partidas"></select>
  <button class="ibtn" id="menuBtn" aria-label="Menu da partida" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
  <div class="menu" id="menu" role="menu" hidden>
@@ -101,7 +101,7 @@ button{cursor:pointer}
 #cardTop{display:none!important}
 @media(max-width:600px){.hero{font-size:26px;margin-top:4px}}
 </style>
-<h1 class="hero">Xadrez de Guerra</h1>
+<h1 class="hero">Xadrezking</h1>
 <section class="pcard" id="cardTop" aria-label="Adversário" hidden></section>
 
 <!-- ============ TABULEIRO 3D ============ -->
