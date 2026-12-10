@@ -120,9 +120,9 @@ button{cursor:pointer}
 .bl{left:calc(var(--W)*.012);top:calc(var(--W)*.065);height:calc(var(--W)*.835);width:calc(var(--W)*.05);display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:calc(var(--W)*.036);letter-spacing:.4em}
 .bb{left:calc(var(--W)*.1);width:calc(var(--W)*.835);bottom:calc(var(--W)*.012);text-align:center;font-size:calc(var(--W)*.04)}
 .fpole{position:absolute;width:12%;height:12%;transform-style:preserve-3d;transform:translateZ(2px);pointer-events:none}
-.fb{left:-3%;top:-5%}.fw{right:-1%;top:-5%;width:12%;height:12%}
+.fb{left:-3%;top:-5%}.fw{right:-5.5%;bottom:1%;width:5.5%;height:5.5%}
 .fst{position:absolute;bottom:50%;left:39%;width:220%;height:300%;transform-origin:5% 100%;transform:rotateZ(calc(var(--A)*-1)) rotateX(calc(var(--T)*-1));transition:transform .8s cubic-bezier(.3,.7,.2,1)}
-.fw .fst{height:300%}/* brancas: mastro fora do tabuleiro, no canto direito de trás; o pano tremula para a direita */
+.fw .fst{height:680%}/* brancas: mastro alto fora do tabuleiro, no canto direito da frente; bandeira menor apontando para a direita */
 .fst canvas{width:100%;height:100%;display:block}
 .stage.drag .fst{transition:none}
 .co{position:absolute;font:italic 700 calc(var(--W)*.03)/1 Cinzel,Georgia,serif;color:#f4d27a;text-shadow:0 1px 0 #000,0 0 6px rgba(255,200,90,.45);pointer-events:none}
@@ -176,7 +176,7 @@ button{cursor:pointer}
   <div class="brand bb">CADERNEX LABS</div>
   <div class="brand bl">CADERNEX LABS</div>
   <div class="fpole fb" aria-hidden="true"><div class="fst"><canvas width="220" height="300"></canvas></div></div>
-  <div class="fpole fw" aria-hidden="true"><div class="fst"><canvas width="220" height="300"></canvas></div></div>
+  <div class="fpole fw" aria-hidden="true"><div class="fst"><canvas width="220" height="680"></canvas></div></div>
  </div></div></div>
  <div class="banner" id="banner"></div>
  <div class="toast" id="toast" role="status" aria-live="assertive"></div>
