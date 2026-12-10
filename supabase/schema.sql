@@ -51,6 +51,7 @@ create table if not exists public.xg_chat (
   created_at  timestamptz not null default now()
 );
 create index if not exists xg_chat_game_idx on public.xg_chat (game_id, created_at);
+create index if not exists xg_chat_author_idx on public.xg_chat (author);
 
 -- updated_at automático
 create or replace function public.xg_touch() returns trigger
