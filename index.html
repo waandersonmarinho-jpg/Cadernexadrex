@@ -431,7 +431,7 @@ const PREF=(()=>{try{return JSON.parse(localStorage.getItem('xg-prefs')||'{}')||
 const opts=Object.entries(NAT).sort((a,b)=>a[1].n.localeCompare(b[1].n,'pt')).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
 natW.innerHTML=opts;natB.innerHTML=opts;natW.value=NAT[PREF.w]?PREF.w:'br';natB.value=NAT[PREF.b]?PREF.b:'jp';
 if(PREF.m)mode.value=PREF.m;if(PREF.l)lvl.value=PREF.l;if(PREF.tc!=null)tcSel.value=String(PREF.tc);if(PREF.c)cam.value=PREF.c;if(PREF.h)camh.value=PREF.h;
-function savePrefs(){try{localStorage.setItem('xg-prefs',JSON.stringify({w:natW.value,b:natB.value,m:mode.value,l:lvl.value,tc:+tcSel.value,c:cam.value,h:camh.value,g:gfx.value,z:+zoom.toFixed(2),s:snd,mu:MUS.on}))}catch(e){}}
+function savePrefs(){try{localStorage.setItem('xg-prefs',JSON.stringify({w:natW.value,b:natB.value,m:mode.value,l:lvl.value,tc:+tcSel.value,c:cam.value,h:camh.value,g:gfx.value,z:+zoom.toFixed(2),zv:2,s:snd,mu:MUS.on}))}catch(e){}}
 
 /* --- estado da partida ---
    S: posição atual {b:tabuleiro[64], t:'w'|'b', cr:roques, ep:en passant, last:último lance, san:notação do lance que gerou esta posição}
@@ -940,12 +940,14 @@ function setA(a,anim){ang=a;pendA=a;stg.classList.toggle('drag',!anim);
  if(anim){cancelAnimationFrame(rafA);rafA=0;stg.style.setProperty('--A',a+'deg')}else if(!rafA)rafA=requestAnimationFrame(()=>{rafA=0;stg.style.setProperty('--A',pendA+'deg')});
  if(S)hud()}
 function faceTo(t){const tg=t=='w'?0:180;setA(tg+360*Math.round((ang-tg)/360),true)}
+/* tamanho padrão: no celular o tabuleiro abre ~3 cm maior (≈165 px CSS); arraste para os lados para ver as colunas das bordas */
+const ZDEF=()=>{const w=stg.clientWidth||360;return w<600?Math.min(1.6,1+165/w):1};
 const maxPan=()=>Math.max(0,(zoom-1)*stg.clientWidth*.55);
 function setP(v){px=Math.max(-maxPan(),Math.min(maxPan(),v));stg.style.setProperty('--PX',px.toFixed(1)+'px')}
 function setZ(z,anim){zoom=Math.min(ZMAX,Math.max(ZMIN,z));stg.classList.toggle('drag',!anim);
  if(anim)stg.style.setProperty('--Z',zoom.toFixed(3));else if(!rafZ)rafZ=requestAnimationFrame(()=>{rafZ=0;stg.style.setProperty('--Z',zoom.toFixed(3))});
  setP(px);stg.style.paddingBottom=Math.max(0,(zoom-1)*$('.tilt').offsetHeight*.72)+'px'}
-function resetCam(){stg.classList.remove('drag');setP(0);setZ(1,true);faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:'w');savePrefs()}
+function resetCam(){stg.classList.remove('drag');setP(0);setZ(ZDEF(),true);faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:'w');savePrefs()}
 const pdist=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
 stg.addEventListener('pointerdown',e=>{if(e.target.closest('.zr'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pts.size==2){pinch=1;down=0;dragged=1;d0=pdist();z0=zoom;return}if(e.button)return;down=1;x0=e.clientX;a0=ang;dragged=0});
@@ -1028,7 +1030,7 @@ try{new ResizeObserver(fixPO).observe(stg)}catch(e){addEventListener('resize',fi
 setH(camh.value);
 if(PREF.g)setLite(PREF.g=='lite');else{let n0=0,t0=performance.now();const probe=t=>{n0++;if(t-t0<2500)requestAnimationFrame(probe);else if(n0*1000/(t-t0)<45){setLite(true);savePrefs()}};requestAnimationFrame(probe)}
 newGame();
-if(PREF.z)setZ(PREF.z,true);
+if(PREF.z&&PREF.zv==2)setZ(PREF.z,true);else setZ(ZDEF(),true);
 }
 </script>
 <!-- multiplayer online (Supabase): só funciona com config.js preenchido -->
