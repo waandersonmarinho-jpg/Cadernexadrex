@@ -95,7 +95,7 @@ button{cursor:pointer}
 
 <!-- ============ TABULEIRO 3D ============ -->
 <style>
-.stage{position:relative;isolation:isolate;touch-action:none;--A:0deg;perspective:calc(var(--W)*1.15);perspective-origin:50% var(--PO,0px);width:var(--W);margin:calc(var(--W)*-.06) auto 0;z-index:2;flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding-bottom:max(0px,min(calc(var(--W)*.3),calc(100vh - 560px - var(--W)*.72)))}
+.stage{position:relative;isolation:isolate;touch-action:none;--A:0deg;perspective:calc(var(--W)*var(--PF,1.15));perspective-origin:50% var(--PO,0px);width:var(--W);margin:calc(var(--W)*-.06) auto 0;z-index:2;flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding-bottom:max(0px,min(calc(var(--W)*.3),calc(100vh - 560px - var(--W)*.72)))}
 @media(max-width:600px){:root{--W:min(96vw,calc((100vh - 270px)*1.3))}.stage{margin-left:calc((100vw - var(--W))/2);margin-right:calc((100vw - var(--W))/2)}.app{overflow-x:clip}}
 /* sombra suave do pedestal sobre a areia */
 .stage::before{content:"";position:absolute;left:-14%;right:-14%;top:18%;bottom:-8%;pointer-events:none;z-index:-1;background:radial-gradient(closest-side,rgba(45,28,12,.55),rgba(45,28,12,.32) 55%,rgba(45,28,12,0))}
@@ -968,9 +968,16 @@ $('#zin').onclick=()=>{setZ(zoom+.15,true);savePrefs()};$('#zout').onclick=()=>{
 /* inclinação 3D: arrastar para CIMA deita o tabuleiro (abaixa), para BAIXO levanta.
    A base de pedra acompanha esticando/encolhendo na vertical, presa na borda de baixo do tabuleiro. */
 let tilt=50,rafT=0,pendT=50;const TMIN=28,TMAX=68,C50=Math.cos(50*Math.PI/180);
-function setT(v){tilt=Math.max(TMIN,Math.min(TMAX,+v));stg.style.setProperty('--T',tilt.toFixed(1)+'deg');stg.style.setProperty('--PS',(Math.cos(tilt*Math.PI/180)/C50).toFixed(4));
+let baseH=0;/* altura do tabuleiro na tela na posição padrão (50°), sem zoom: referência para a base de pedra */
+function setT(v){tilt=Math.max(TMIN,Math.min(TMAX,+v));
+ /* visão de cima (arrastar para baixo): menos perspectiva = o fundo do tabuleiro abre e ele cresce até as bordas da tela */
+ const pf=1.15+Math.max(0,50-tilt)/(50-TMIN)*1.75,tl=$('.tilt'),pw=$('.pedw');
+ if(tl&&!baseH){stg.style.setProperty('--T','50deg');stg.style.setProperty('--PF','1.15');baseH=tl.getBoundingClientRect().height/(zoom||1)}
+ stg.style.setProperty('--T',tilt.toFixed(1)+'deg');stg.style.setProperty('--PF',pf.toFixed(3));
  if([42,50,58].includes(Math.round(tilt)))camh.value=String(Math.round(tilt));
- const pw=$('.pedw'),tl=$('.tilt');if(pw&&tl){const pb=(tl.getBoundingClientRect().bottom-pw.getBoundingClientRect().top)/(zoom||1);if(pb>0)stg.style.setProperty('--PB',pb.toFixed(1)+'px')}}
+ if(pw&&tl){const r=tl.getBoundingClientRect(),z=zoom||1;if(baseH)stg.style.setProperty('--PS',(r.height/z/baseH).toFixed(4));
+  const pb=(r.bottom-pw.getBoundingClientRect().top)/z;if(pb>0)stg.style.setProperty('--PB',pb.toFixed(1)+'px')}}
+addEventListener('resize',()=>{baseH=0;setT(tilt)});
 const setTlive=v=>{pendT=v;if(!rafT)rafT=requestAnimationFrame(()=>{rafT=0;setT(pendT)})};
 function setH(v){setT(+v)}
 camh.onchange=()=>{setH(camh.value);savePrefs()};
