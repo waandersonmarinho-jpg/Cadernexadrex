@@ -434,8 +434,11 @@ let lite=false;
 const PREF=(()=>{try{return JSON.parse(localStorage.getItem('xg-prefs')||'{}')||{}}catch(e){return{}}})();
 const opts=Object.entries(NAT).sort((a,b)=>a[1].n.localeCompare(b[1].n,'pt')).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
 natW.innerHTML=opts;natB.innerHTML=opts;natW.value=NAT[PREF.w]?PREF.w:'br';natB.value=NAT[PREF.b]?PREF.b:'jp';
+if(PREF.mv!==2)PREF.m='cpu';/* migração: o modo salvo podia ter vindo da partida online */
 if(PREF.m)mode.value=PREF.m;if(PREF.l)lvl.value=PREF.l;if(PREF.tc!=null)tcSel.value=String(PREF.tc);if(PREF.c)cam.value=PREF.c;if(PREF.h)camh.value=PREF.h;
-function savePrefs(){try{localStorage.setItem('xg-prefs',JSON.stringify({w:natW.value,b:natB.value,m:mode.value,l:lvl.value,tc:+tcSel.value,c:cam.value,h:camh.value,tl:+tilt.toFixed(1),g:gfx.value,z:+zoom.toFixed(2),zv:2,s:snd,mu:MUS.on}))}catch(e){}}
+function savePrefs(){const on=window.XG&&window.XG.localSide;/* durante partida online/campeonato não salva lado, modo, relógio e nações impostos pela partida */
+ if(!on){PREF.w=natW.value;PREF.b=natB.value;PREF.m=mode.value;PREF.tc=+tcSel.value}
+ try{localStorage.setItem('xg-prefs',JSON.stringify({w:PREF.w,b:PREF.b,m:PREF.m,mv:2,l:lvl.value,tc:PREF.tc,c:cam.value,h:camh.value,tl:+tilt.toFixed(1),g:gfx.value,z:+zoom.toFixed(2),zv:2,s:snd,mu:MUS.on}))}catch(e){}}
 
 /* --- estado da partida ---
    S: posição atual {b:tabuleiro[64], t:'w'|'b', cr:roques, ep:en passant, last:último lance, san:notação do lance que gerou esta posição}
@@ -1029,7 +1032,11 @@ function setLite(v){lite=v;document.body.classList.toggle('lite',v);gfx.value=v?
 gfx.onchange=()=>{setLite(gfx.value=='lite');savePrefs()};
 mode.onchange=()=>{savePrefs();chatMode();render();status();if(!busy&&!over&&mode.value=='cpu'&&S.t=='b')cpu()};lvl.onchange=savePrefs;tcSel.onchange=savePrefs;
 [natW,natB].forEach(s=>s.onchange=()=>{savePrefs();if(G){G.w=natW.value;G.b=natB.value;sys(`${s==natW?'Brancas':'Pretas'} agora lutam por ${NAT[s.value].n}.`);gamesList()}render();status()});
-$('#newg').onclick=()=>{closeSheets();newGame()};
+/* sai de uma partida online/campeonato e volta ao jogo offline com as preferências salvas */
+function leaveOnline(){if(!XG.localSide)return;XG.localSide=null;XG.serverRules=false;XG.serverChat=false;try{XG.onLeaveOnline&&XG.onLeaveOnline()}catch(e){}
+ mode.value=PREF.m||'cpu';if(PREF.tc!=null)tcSel.value=String(PREF.tc);if(PREF.w&&NAT[PREF.w])natW.value=PREF.w;if(PREF.b&&NAT[PREF.b])natB.value=PREF.b;
+ if(new URLSearchParams(location.search).has('partida'))history.replaceState(null,'',location.pathname)}
+$('#newg').onclick=()=>{closeSheets();leaveOnline();newGame()};
 function newGame(){aiId++;thinking=0;const back='RNBQKBNR',b=Array(64).fill(null);
  for(let c=0;c<8;c++){b[c]={id:uid++,k:'b'+back[c]};b[8+c]={id:uid++,k:'bP'};b[48+c]={id:uid++,k:'wP'};b[56+c]={id:uid++,k:'w'+back[c]}}
  S={b,t:'w',cr:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,last:null};hist=[];sel=-1;over=0;busy=0;faceTo('w');resetClock();startChat();render();status();saveCur()}

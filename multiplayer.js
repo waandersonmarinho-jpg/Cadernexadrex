@@ -8,7 +8,7 @@
    Fluxo:
    1. Login anônimo (Supabase Auth → "Anonymous sign-ins" precisa estar ligado).
    2. Menu ⋮ → "Jogar online (convidar)": cria a partida (você = brancas)
-      e mostra o link  https://www.cadernexadrez.com.br/?partida=CODIGO
+      e mostra o link  <endereço do site>/?partida=CODIGO
    3. Quem abre o link entra como pretas (função xg_join) e a partida começa.
    4. Cada lance local vai para xg_moves; o do adversário chega por tempo real.
       O chat funciona igual, pela tabela xg_chat.
@@ -36,6 +36,17 @@ async function start() {
   XG.enableOnline();
 
   let game = null, channel = null, ply = 0;
+  /* lances do adversário entram numa fila: se uma animação de captura estiver rodando, espera e tenta de novo */
+  const fila = [];
+  const drenar = () => {
+    while (fila.length) {
+      const m = fila[0];
+      if (!XG.applyRemoteMove(m.from_sq, m.to_sq, m.promotion)) { setTimeout(drenar, 150); return; }
+      fila.shift();
+    }
+  };
+  /* Nova partida offline: desliga a partida online (para de enviar lances e de ouvir o canal) */
+  XG.onLeaveOnline = () => { game = null; fila.length = 0; if (channel) { sb.removeChannel(channel); channel = null; } };
 
   /* --- 2. criar partida e convidar --- */
   XG.onOnlineRequest = async () => {
@@ -46,7 +57,6 @@ async function start() {
     if (error) return XG.toast('Não foi possível criar a partida');
     await enter(data);
     const link = `${SITE}?partida=${data.code}`;
-    history.replaceState(null, '', `?partida=${data.code}`);
     const copy = await XG.ask('Partida online criada', `Envie este link para o adversário: ${link}`, [['Fechar', false, 1], ['Copiar link', true]]);
     if (copy) try { await navigator.clipboard.writeText(link); XG.toast('LINK COPIADO'); } catch (e) {}
     XG.sys(`Aguardando adversário · código ${data.code}`);
@@ -56,8 +66,9 @@ async function start() {
   const code = new URLSearchParams(location.search).get('partida');
   if (code) {
     const { data, error } = await sb.rpc('xg_join', { p_code: code });
-    if (error) { XG.toast(error.message.toUpperCase()); return; }
+    if (error) { XG.toast(error.message.toUpperCase()); history.replaceState(null, '', location.pathname); return; }
     await enter(data);
+    history.replaceState(null, '', location.pathname); // recarregar a página volta ao jogo offline
   }
 
   /* entra na partida: configura lado, carrega lances já feitos e assina o tempo real */
@@ -76,13 +87,14 @@ async function start() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'xg_moves', filter: `game_id=eq.${g.id}` }, ({ new: m }) => {
         if (m.ply <= ply) return;            // já aplicado (inclusive o meu próprio lance)
         ply = m.ply;
-        XG.applyRemoteMove(m.from_sq, m.to_sq, m.promotion);
+        fila.push(m); drenar();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'xg_chat', filter: `game_id=eq.${g.id}` }, ({ new: c }) => {
         if (c.author !== me && c.side !== 'sys') XG.receiveChat(c.side, c.body);
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'xg_games', filter: `id=eq.${g.id}` }, ({ new: ng }) => {
         if (game.status === 'waiting' && ng.status === 'active') XG.sys('Adversário conectado. Que comece a batalha!');
+        if (ng.status === 'finished' && game.status !== 'finished') { const fim = () => fila.length ? setTimeout(fim, 200) : XG.forceEnd(ng.winner || null, ng.result || 'Partida encerrada'); fim(); }
         game = ng;
       })
       .subscribe();
@@ -103,7 +115,8 @@ async function start() {
     await sb.from('xg_chat').insert({ game_id: game.id, author: me, side, nation: XG.getState().nations[side], body: text });
   };
   XG.onGameEnd = async ({ winner, text }) => {
-    if (!game) return;
+    if (!game || game.status === 'finished') return;
+    game = { ...game, status: 'finished' };
     await sb.from('xg_games').update({ status: 'finished', winner, result: text }).eq('id', game.id);
   };
 }
