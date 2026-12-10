@@ -94,6 +94,9 @@ button{cursor:pointer}
 .clock.low{color:#fff!important;background:#a3180f!important;border-color:#ff6b5a!important;animation:lowp 1s infinite}
 @keyframes lowp{50%{opacity:.7}}
 .clock.off{display:none}
+/* cartão de baixo: só o relógio */
+#cardBot{display:flex;justify-content:flex-end;min-height:0;margin:6px 12px;padding:0;border:0;background:none;box-shadow:none!important}
+#cardBot>:not(.clock){display:none}
 @media(max-height:760px){.pcard{margin:5px 10px;padding:5px 8px;gap:8px}.pflag .flag{width:34px;height:23px}.pname b{font-size:14px}.pcap{min-height:16px}.pcap img{height:16px}.clock{font-size:18px;padding:6px 8px;min-width:66px}.topbar{padding:6px 10px}.ibtn{width:38px;height:38px}.gsel{height:36px}.foot{gap:2px 10px;padding-top:6px}.chatbtn{height:36px}}
 </style>
 <style>
