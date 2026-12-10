@@ -52,6 +52,7 @@ button{cursor:pointer}
 .menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px}
 .menu button:hover,.menu button:focus-visible{background:rgba(212,168,69,.14)}
 .menu svg{width:18px;height:18px;flex:none;color:var(--gold)}
+.menu .mic{width:34px;height:34px;flex:none;border-radius:8px;filter:drop-shadow(0 1px 2px #0008)}
 .menu hr{border:0;border-top:1px solid rgba(201,162,74,.25);margin:4px 6px}
 .menu .danger{color:#ff9a8a}
 @media(max-width:380px){.logo{display:none}}
@@ -62,18 +63,18 @@ button{cursor:pointer}
  <select class="gsel" id="games" aria-label="Partidas"></select>
  <button class="ibtn" id="menuBtn" aria-label="Menu da partida" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
  <div class="menu" id="menu" role="menu" hidden>
-  <button role="menuitem" data-act="resign" class="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Render-se</button>
-  <button role="menuitem" data-act="draw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16M4 7h16M4 17h16"/></svg>Propor empate</button>
-  <button role="menuitem" data-act="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3"/></svg>Desfazer lance</button>
+  <button role="menuitem" data-act="resign" class="danger"><img class="mic" src="icons/menu/resign.webp" alt="" width="34" height="34" decoding="async">Render-se</button>
+  <button role="menuitem" data-act="draw"><img class="mic" src="icons/menu/draw.webp" alt="" width="34" height="34" decoding="async">Propor empate</button>
+  <button role="menuitem" data-act="undo"><img class="mic" src="icons/menu/undo.webp" alt="" width="34" height="34" decoding="async">Desfazer lance</button>
   <hr>
-  <button role="menuitem" data-act="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 010 6"/></svg><span id="audioLbl">Áudio: ligado</span></button>
-  <button role="menuitem" data-act="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span id="musLbl">Música: ligada</span></button>
-  <button role="menuitem" data-act="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Resetar câmera</button>
-  <button role="menuitem" data-act="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Exércitos e opções</button>
-  <button role="menuitem" data-act="install" id="installItem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Instalar app</button>
-  <button role="menuitem" data-act="online" id="onlineItem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>Jogar online (convidar)</button>
-  <button role="menuitem" data-act="torneio" id="tourItem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>Campeonatos (Pix)</button>
-  <button role="menuitem" data-act="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Nova partida</button>
+  <button role="menuitem" data-act="audio"><img class="mic" src="icons/menu/audio.webp" alt="" width="34" height="34" decoding="async"><span id="audioLbl">Áudio: ligado</span></button>
+  <button role="menuitem" data-act="music"><img class="mic" src="icons/menu/music.webp" alt="" width="34" height="34" decoding="async"><span id="musLbl">Música: ligada</span></button>
+  <button role="menuitem" data-act="cam"><img class="mic" src="icons/menu/cam.webp" alt="" width="34" height="34" decoding="async">Resetar câmera</button>
+  <button role="menuitem" data-act="settings"><img class="mic" src="icons/menu/settings.webp" alt="" width="34" height="34" decoding="async">Exércitos e opções</button>
+  <button role="menuitem" data-act="install" id="installItem" hidden><img class="mic" src="icons/menu/install.webp" alt="" width="34" height="34" decoding="async">Instalar app</button>
+  <button role="menuitem" data-act="online" id="onlineItem" hidden><img class="mic" src="icons/menu/online.webp" alt="" width="34" height="34" decoding="async">Jogar online (convidar)</button>
+  <button role="menuitem" data-act="torneio" id="tourItem" hidden><img class="mic" src="icons/menu/torneio.webp" alt="" width="34" height="34" decoding="async">Campeonatos (Pix)</button>
+  <button role="menuitem" data-act="new"><img class="mic" src="icons/menu/new.webp" alt="" width="34" height="34" decoding="async">Nova partida</button>
  </div>
 </header>
 
