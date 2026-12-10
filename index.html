@@ -171,6 +171,16 @@ button{cursor:pointer}
 @keyframes raio{0%{opacity:0}6%{opacity:.85}14%{opacity:.08}22%{opacity:.6}40%{opacity:.12}100%{opacity:0}}
 .lite .raio-flash.on{animation-duration:.45s}
 @keyframes shk{0%,100%{transform:none}15%{transform:translate(-7px,4px)}30%{transform:translate(6px,-5px)}45%{transform:translate(-5px,-3px)}60%{transform:translate(4px,4px)}80%{transform:translate(-2px,1px)}}
+.pick{position:absolute;left:50%;bottom:4%;z-index:7;width:min(92%,380px);transform:translate(-50%,16px);opacity:0;transition:opacity .3s,transform .3s;padding:14px 14px 12px;border-radius:16px;border:1px solid var(--gold);background:linear-gradient(170deg,rgba(46,24,12,.94),rgba(21,10,5,.94));box-shadow:0 18px 40px rgba(0,0,0,.6);text-align:center}
+.pick.on{opacity:1;transform:translate(-50%,0)}.pick[hidden]{display:none}
+.pick h3{margin:0 0 10px;font:700 18px Cinzel,serif;color:var(--gold2)}
+.pkr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pk{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:12px;border:1.5px solid #fff1b0;background:radial-gradient(circle at 30% 20%,#fff6cf 0,#f0c759 35%,#b07a1c 100%);color:#2a1406;box-shadow:0 0 14px rgba(255,205,80,.45),inset 0 -3px 6px rgba(120,70,0,.4)}
+.pk[data-s="b"]{background:radial-gradient(circle at 30% 20%,#6b5a4a 0,#3a2a1e 45%,#1a110b 100%);color:#f3e3c0;border-color:#c9a24a;box-shadow:0 0 14px rgba(201,162,74,.35)}
+.pk .flag{width:46px;height:31px;border-radius:4px;box-shadow:0 0 0 1.5px #c9a24a}
+.pk b{font:700 15px Cinzel,serif}.pk span{font-size:12px;opacity:.85}
+.pk:active,.pka:active{transform:scale(.96)}
+.pka{margin-top:10px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(201,162,74,.6);background:transparent;color:var(--gold2);font:600 14px "Alegreya Sans",sans-serif}
 .banner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;text-align:center;font:700 clamp(22px,4.6vw,38px)/1.05 Cinzel,serif;white-space:nowrap;color:#fff;text-shadow:0 0 18px var(--nc),0 0 4px var(--nc),0 3px 0 #000;z-index:5}
 .banner .flag{width:54px;height:36px;margin:0 auto 6px;display:block}
 .banner small{display:block;font:600 clamp(12px,2vw,15px) "Alegreya Sans",sans-serif;letter-spacing:.06em;color:#f4dc8c}
@@ -208,6 +218,7 @@ button{cursor:pointer}
   <div class="fpole fw" aria-hidden="true"><div class="fst"><canvas width="220" height="680"></canvas></div></div>
  </div></div></div>
  <div class="banner" id="banner"></div>
+ <div class="pick" id="pick" hidden></div>
  <div class="toast" id="toast" role="status" aria-live="assertive"></div>
  <div class="zr tr" role="group" aria-label="Inclinar tabuleiro">
   <button type="button" id="tup" aria-label="Inclinar tabuleiro para cima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
@@ -502,7 +513,9 @@ let S,hist=[],uid=0,sel=-1,busy=0,over=0,snd=PREF.s===0?0:1,thinking=0;
 let zoom=1;
 const els=new Map(),sqs=[];
 const natOf=k=>k[0]=='w'?natW.value:natB.value;
-const human=()=>XG.localSide?S.t==XG.localSide:(mode.value=='2p'||S.t=='w');
+/* lado do jogador contra o computador (escolhido no início de cada partida) */
+let ME='w',INTRO=0;const CPUS=()=>ME=='w'?'b':'w';
+const human=()=>!INTRO&&(XG.localSide?S.t==XG.localSide:(mode.value=='2p'||S.t==ME));
 
 /* --- casas: 64 alvos de toque transparentes; o visual é desenhado num único canvas --- */
 for(let i=0;i<64;i++){const d=document.createElement('div');d.dataset.i=i;d.className='sq';bd.append(d);sqs.push(d)}
@@ -575,7 +588,7 @@ function cardHTML(side){const k=natOf(side);
 function hud(){const bot=facingBlack()?'b':'w',top=bot=='w'?'b':'w',mat=material();
  for(const[el,side]of[[$('#cardTop'),top],[$('#cardBot'),bot]]){
   if(el.dataset.side!=side||el.dataset.nat!=natOf(side)||el.dataset.mode!=mode.value){el.innerHTML=cardHTML(side);el.dataset.side=side;el.dataset.nat=natOf(side);el.dataset.mode=mode.value}
-  const k=natOf(side),who=mode.value=='cpu'?(side=='w'?'Você':'Computador'):(side=='w'?'Jogador 1':'Jogador 2');
+  const k=natOf(side),who=mode.value=='cpu'?(side==ME?'Você':'Computador'):(side=='w'?'Jogador 1':'Jogador 2');
   el.querySelector('.pname b').textContent=NAT[k].n;el.querySelector('.pname span').textContent=(side=='w'?'Brancas':'Pretas')+' · '+who;
   const opp=side=='w'?'b':'w',adv=side=='w'?mat.diff:-mat.diff;
   el.querySelector('.pcap').innerHTML=mat.lost[opp].map(t=>`<img src="pieces/${opp}${t}.png?v=6" alt="">`).join('')+(adv>0?`<span class="adv">+${adv}</span>`:'');
@@ -805,7 +818,7 @@ function saveCur(){try{if(!G||XG.localSide)return;const mv=hist.length?hist.slic
 const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const gName=g=>`Partida ${g.n}: ${(NAT[g.w]||{n:'?'}).n} x ${(NAT[g.b]||{n:'?'}).n}`;
 function startChat(){const n=(GAMES[0]?GAMES[0].n:0)+1;G={id:Date.now(),n,w:natW.value,b:natB.value,mode:mode.value,start:Date.now(),res:'',msgs:[],moves:[]};GAMES.unshift(G);GAMES=GAMES.slice(0,30);VIEW=G;unread=0;
- sys(`Partida ${n} começou: ${NAT[G.w].n} (brancas) contra ${NAT[G.b].n} (pretas).`);if(mode.value=='cpu')setTimeout(()=>say('b',pick(TK.hi)),600);gamesList();chatMode();badge()}
+ sys(`Partida ${n} começou: ${NAT[G.w].n} (brancas) contra ${NAT[G.b].n} (pretas).`);gamesList();chatMode();badge()}
 function push(m){if(!G)return;G.msgs.push(m);if(G.msgs.length>300)G.msgs.shift();saveGames();
  if(!sheetOpen('chatSheet')&&m.w!='sys'){unread++;badge()}if(VIEW===G)drawMsgs()}
 const sys=t=>push({w:'sys',t,at:Date.now()});
@@ -815,7 +828,7 @@ function drawMsgs(){const box=$('#msgs');box.textContent='';const g=VIEW;if(!g)r
  $('#chatTitle').innerHTML='';$('#chatTitle').append(document.createTextNode('Chat da partida'));const sm=document.createElement('small');sm.textContent=gName(g)+(g.res?' · '+g.res:'');$('#chatTitle').append(sm);
  for(const m of g.msgs){const el=document.createElement('div');el.className='m '+m.w;
   if(m.w=='sys'){el.textContent=m.t}else{const nat=NAT[m.nat]?m.nat:'br';el.insertAdjacentHTML('beforeend',flag(nat));const d=document.createElement('div'),b=document.createElement('b'),tm=document.createElement('time');
-   b.textContent=(m.w=='w'?'Brancas':'Pretas')+' · '+NAT[nat].n+(g.mode=='cpu'&&m.w=='b'?' (computador)':'');tm.textContent=hm(m.at);b.append(tm);d.append(b);if(m.au){const a=document.createElement('audio');a.controls=true;a.preload='metadata';a.src=m.au;d.append(a)}else d.append(document.createTextNode(m.t));el.append(d)}
+   b.textContent=(m.w=='w'?'Brancas':'Pretas')+' · '+NAT[nat].n+(g.mode=='cpu'&&m.w!=(g.me||'w')?' (computador)':'');tm.textContent=hm(m.at);b.append(tm);d.append(b);if(m.au){const a=document.createElement('audio');a.controls=true;a.preload='metadata';a.src=m.au;d.append(a)}else d.append(document.createTextNode(m.t));el.append(d)}
   box.append(el)}box.scrollTop=box.scrollHeight}
 function gamesList(){const s=$('#games');s.textContent='';for(const g of GAMES){const o=document.createElement('option');o.value=g.id;
  const d=new Date(g.start);o.textContent=`${gName(g)}${g===G?' (atual)':' · '+d.getDate()+'/'+(d.getMonth()+1)}`;s.append(o)}
@@ -824,10 +837,10 @@ function chatMode(){const c=$('#chatSheet');c.classList.toggle('old',VIEW!==G);c
 /* escolher uma partida antiga abre o chat dela em modo leitura */
 $('#games').onchange=e=>{VIEW=GAMES.find(g=>String(g.id)==e.target.value)||G;chatMode();drawMsgs();if(VIEW!==G)openSheet('chatSheet');e.target.value=G?G.id:''};
 $('#chatf').addEventListener('submit',e=>{e.preventDefault();const i=$('#msg'),t=i.value.trim();if(!t||VIEW!==G)return;i.value='';
- const w=XG.localSide||(mode.value=='cpu'?'w':$('#who').value);if(!XG.serverChat)say(w,t);
+ const w=XG.localSide||(mode.value=='cpu'?ME:$('#who').value);if(!XG.serverChat)say(w,t);
  if(XG.serverChat&&XG.tourney)try{XG.tourney.chat(t)}catch(err){}
  else if(typeof XG.onChatSend=='function')try{XG.onChatSend({gameId:G.id,side:w,text:t})}catch(err){}
- if(mode.value=='cpu'&&!XG.localSide){const lo=t.toLowerCase();setTimeout(()=>say('b',/^(oi|olá|ola|e aí|eai|bom dia|boa tarde|boa noite)/.test(lo)?pick(TK.hi):/(gg|parab|boa jogada|bem jogado)/.test(lo)?'Obrigado. Mas a batalha continua.':pick(TK.re)),900+Math.random()*700)}});
+ if(mode.value=='cpu'&&!XG.localSide){const lo=t.toLowerCase();setTimeout(()=>say(CPUS(),/^(oi|olá|ola|e aí|eai|bom dia|boa tarde|boa noite)/.test(lo)?pick(TK.hi):/(gg|parab|boa jogada|bem jogado)/.test(lo)?'Obrigado. Mas a batalha continua.':pick(TK.re)),900+Math.random()*700)}});
 
 /* --- mensagem de voz (partida online): toque para gravar, toque de novo para enviar (máx. 20 s) --- */
 const VOZ={rec:null,t0:0,tm:0};
@@ -889,22 +902,22 @@ setInterval(()=>{const now=performance.now(),dt=now-CLK.last;CLK.last=now;
    ===================================================================== */
 function endGame(winner,text){if(over&&G&&G.res)return;over=1;sel=-1;if(G){G.res=text;saveGames()}saveCur();sys(text);
  const youWin=mode.value=='2p'||winner=='w';
- if(winner){showBanner(winner?'VITÓRIA':'EMPATE',NAT[natOf(winner)].n+' vence',glowOf(natOf(winner)),natOf(winner));if(mode.value=='cpu')setTimeout(()=>say('b',pick(winner=='b'?TK.win:TK.lose)),1400)}
+ if(winner){showBanner(winner?'VITÓRIA':'EMPATE',NAT[natOf(winner)].n+' vence',glowOf(natOf(winner)),natOf(winner));if(mode.value=='cpu')setTimeout(()=>say(CPUS(),pick(winner==CPUS()?TK.win:TK.lose)),1400)}
  else showBanner('EMPATE','Honra aos dois exércitos','#f4dc8c');
  SFX.end(!!winner&&youWin);render();status();
  if(!XG.serverRules&&typeof XG.onGameEnd=='function')try{XG.onGameEnd({gameId:G&&G.id,winner,text})}catch(e){}}
-async function resign(){if(over)return;const side=XG.localSide||(mode.value=='cpu'?'w':S.t);
+async function resign(){if(over)return;const side=XG.localSide||(mode.value=='cpu'?ME:S.t);
  const ok=await ask('Render-se?',`${side=='w'?'As brancas':'As pretas'} (${NAT[natOf(side)].n}) vão entregar a partida.`,[['Continuar lutando',false,1],['Render-se',true]]);
  if(ok&&XG.serverRules){if(typeof XG.onResignRequest=='function')XG.onResignRequest();return}
  if(ok){const w=side=='w'?'b':'w';endGame(w,`${NAT[natOf(side)].n} se rendeu. ${NAT[natOf(w)].n} vence.`)}}
 async function offerDraw(){if(over)return;if(XG.serverRules){toast('SEM EMPATE POR ACORDO NO CAMPEONATO');return}
- if(mode.value=='cpu'){sys('Brancas propõem empate.');const sc=-evalB(S.b);
+ if(mode.value=='cpu'){sys((ME=='w'?'Brancas':'Pretas')+' propõem empate.');const sc=(ME=='w'?-1:1)*evalB(S.b);
   setTimeout(()=>{if(sc<=40&&hist.length>=10){say('b','Aceito. Que a paz seja breve.');endGame(null,'Empate por acordo.')}else say('b',pick(['Recuso. Ainda tenho fôlego para lutar.','Empate? Jamais. A batalha continua.','Não. Sinto cheiro de vitória.']))},800);return}
  const from=S.t,to=from=='w'?'b':'w';sys(`${from=='w'?'Brancas':'Pretas'} propõem empate.`);
  const ok=await ask('Proposta de empate',`${to=='w'?'Brancas':'Pretas'} (${NAT[natOf(to)].n}), vocês aceitam o empate?`,[['Recusar',false,1],['Aceitar',true]]);
  if(ok)endGame(null,'Empate por acordo.');else sys('Empate recusado.')}
 function undo(){if(busy||!hist.length||XG.serverRules)return;if(over&&G&&G.res&&!/Xeque-mate|afogamento|reis/.test(G.res))return;
- S=hist.pop();if(mode.value=='cpu'&&S.t=='b'&&hist.length)S=hist.pop();over=0;sel=-1;if(G)G.res='';sys('Lance desfeito.');render();status();saveCur()}
+ S=hist.pop();if(mode.value=='cpu'&&S.t!=ME&&hist.length)S=hist.pop();over=0;sel=-1;if(G)G.res='';sys('Lance desfeito.');render();status();saveCur()}
 
 /* =====================================================================
    MÓDULO: STATUS DO TURNO (rodapé) e alerta de xeque
@@ -916,7 +929,8 @@ function status(note){const st=$('#status'),ms=legal(S),chk=inCheck(S);
  if(!over&&S.b.filter(Boolean).length==2){endGame(null,'Empate: só restaram os reis.');return}
  st.className='turn'+(over?' end':chk?' chk':'');
  if(over){st.innerHTML=`<span>Fim de jogo</span><small></small>`;st.querySelector('small').textContent=G&&G.res||'';return}
- const who=mode.value=='cpu'?(S.t=='w'?'sua vez':'computador'):(S.t=='w'?'jogador 1':'jogador 2');
+ if(INTRO){st.innerHTML=`${flag(natOf('w'))}<span>Escolha seu lado</span>`;return}
+ const who=mode.value=='cpu'?(S.t==ME?'sua vez':'computador'):(S.t=='w'?'jogador 1':'jogador 2');
  st.innerHTML=`${flag(natOf(S.t))}<span>${chk?'Xeque! · ':''}Vez das ${S.t=='w'?'brancas':'pretas'}</span><small></small>`;
  st.querySelector('small').textContent=note||`${NAT[natOf(S.t)].n} · ${who}`}
 
@@ -1014,14 +1028,14 @@ async function doMove(m,{remote=false}={}){busy=1;const prev=S;hist.push(S);cons
   if(aEl){aEl.style.setProperty('--nc',glowOf(nat));aEl.classList.add('cast');setTimeout(()=>aEl.classList.remove('cast'),950)}
   power(m.to,nat);showBanner(N.p,N.n+' ataca',glowOf(nat),nat);
   sys(`${N.n} lançou ${N.p} e destruiu ${PN[victim.k[1]]} de ${NAT[natOf(victim.k)].n}.`);
-  if(mode.value=='cpu'&&Math.random()<.6)setTimeout(()=>say('b',pick(att.k[0]=='b'?TK.cap:TK.hurt)),900);
+  if(mode.value=='cpu'&&Math.random()<.6)setTimeout(()=>say(CPUS(),pick(att.k[0]==CPUS()?TK.cap:TK.hurt)),900);
   await wait(120)}
  else await wait(320);
  busy=0;CLK.last=performance.now();render();status();
- if(!over&&inCheck(S)){SFX.check();toast('XEQUE!');sys('Xeque! '+NAT[natOf(S.t)].n+' está em perigo.');if(mode.value=='cpu'&&S.t=='w'&&Math.random()<.7)setTimeout(()=>say('b',pick(TK.check)),700)}
+ if(!over&&inCheck(S)){SFX.check();toast('XEQUE!');sys('Xeque! '+NAT[natOf(S.t)].n+' está em perigo.');if(mode.value=='cpu'&&S.t==ME&&Math.random()<.7)setTimeout(()=>say(CPUS(),pick(TK.check)),700)}
  if(mode.value=='2p')$('#who').value=S.t;
  if(cam.value=='auto'&&mode.value=='2p')setTimeout(()=>faceTo(S.t),250);
- if(!over&&mode.value=='cpu'&&!XG.localSide&&S.t=='b')cpu()}
+ if(!over&&mode.value=='cpu'&&!XG.localSide&&!INTRO&&S.t!=ME)cpu()}
 
 /* --- computador: roda num Web Worker para não travar a tela --- */
 let AIW=null;try{const src=[`const V=${JSON.stringify(V)},KN=${JSON.stringify(KN)},KG=${JSON.stringify(KG)},DI=${JSON.stringify(DI)},OR=${JSON.stringify(OR)},CEN=${JSON.stringify(CEN)};`,
@@ -1042,7 +1056,7 @@ function alphaAt(k,u,v){let a=ALPHA[k];if(!a){const im=IM[k];if(!im.complete||!i
 function pickPiece(cx,cy){let best=-1,bz=-1e9;for(const[,el]of els){const img=el.querySelector('img');if(!img)continue;const r=img.getBoundingClientRect();
  if(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)continue;const i=+el.dataset.i,p=S.b[i];if(!p)continue;
  if(alphaAt(p.k,(cx-r.left)/r.width,(cy-r.top)/r.height)<.35)continue;if(r.bottom>bz){bz=r.bottom;best=i}}return best}
-stg.addEventListener('click',e=>{if(e.target.closest('.zr,.lob'))return;ac();if(dragged)return;if(busy||over||!human())return;
+stg.addEventListener('click',e=>{if(e.target.closest('.zr,.lob,.pick'))return;ac();if(dragged)return;if(busy||over||!human())return;
  const hits=document.elementsFromPoint(e.clientX,e.clientY),sqEl=hits.find(x=>x.classList&&x.classList.contains('sq'));
  const sqI=sqEl?+sqEl.dataset.i:-1,pI=pickPiece(e.clientX,e.clientY);if(sqI<0&&pI<0)return;
  const own=j=>j>=0&&S.b[j]&&S.b[j].k[0]==S.t;
@@ -1065,9 +1079,9 @@ function setP(v){px=Math.max(-maxPan(),Math.min(maxPan(),v));stg.style.setProper
 function setZ(z,anim){zoom=Math.min(ZMAX,Math.max(ZMIN,z));stg.classList.toggle('drag',!anim);
  if(anim)stg.style.setProperty('--Z',zoom.toFixed(3));else if(!rafZ)rafZ=requestAnimationFrame(()=>{rafZ=0;stg.style.setProperty('--Z',zoom.toFixed(3))});
  setP(px);stg.style.paddingBottom=Math.max(0,(zoom-1)*$('.tilt').offsetHeight*.72)+'px'}
-function resetCam(){stg.classList.remove('drag');setP(0);setZ(ZDEF(),true);setT(50);faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:'w');savePrefs()}
+function resetCam(){stg.classList.remove('drag');setP(0);setZ(ZDEF(),true);setT(50);faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:(XG.localSide||ME));savePrefs()}
 const pdist=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
-stg.addEventListener('pointerdown',e=>{if(e.target.closest('.zr,.lob'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+stg.addEventListener('pointerdown',e=>{if(e.target.closest('.zr,.lob,.pick'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pts.size==2){pinch=1;down=0;dragged=1;d0=pdist();z0=zoom;return}if(e.button)return;down=1;x0=e.clientX;y0=e.clientY;a0=ang;t0=tilt;axis=0;dragged=0});
 stg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pts.size==2){setZ(z0*pdist()/d0,false);return}
  if(!down)return;const d=e.clientX-x0,dy=e.clientY-y0;
@@ -1107,16 +1121,31 @@ cam.onchange=()=>{savePrefs();if(cam.value=='auto'&&mode.value=='2p')faceTo(S.t)
    ===================================================================== */
 function setLite(v){lite=v;document.body.classList.toggle('lite',v);gfx.value=v?'lite':'full';DPR=v?1:Math.min(1.25,devicePixelRatio||1);cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;if(S)drawBoard()}
 gfx.onchange=()=>{setLite(gfx.value=='lite');savePrefs()};
-mode.onchange=()=>{savePrefs();chatMode();render();status();if(!busy&&!over&&mode.value=='cpu'&&S.t=='b')cpu()};lvl.onchange=savePrefs;tcSel.onchange=savePrefs;
+mode.onchange=()=>{savePrefs();chatMode();render();status();if(!busy&&!over&&!INTRO&&mode.value=='cpu'&&S.t!=ME)cpu()};lvl.onchange=savePrefs;tcSel.onchange=savePrefs;
 [natW,natB].forEach(s=>s.onchange=()=>{savePrefs();if(G){G.w=natW.value;G.b=natB.value;sys(`${s==natW?'Brancas':'Pretas'} agora lutam por ${NAT[s.value].n}.`);gamesList()}render();status()});
 /* sai de uma partida online/campeonato e volta ao jogo offline com as preferências salvas */
 function leaveOnline(){if(!XG.localSide)return;XG.localSide=null;XG.serverRules=false;XG.serverChat=false;try{XG.onLeaveOnline&&XG.onLeaveOnline()}catch(e){}
  mode.value=PREF.m||'cpu';if(PREF.tc!=null)tcSel.value=String(PREF.tc);if(PREF.w&&NAT[PREF.w])natW.value=PREF.w;if(PREF.b&&NAT[PREF.b])natB.value=PREF.b;
  if(new URLSearchParams(location.search).has('partida'))history.replaceState(null,'',location.pathname)}
 $('#newg').onclick=()=>{closeSheets();leaveOnline();newGame()};
+/* =====================================================================
+   INÍCIO DE PARTIDA: o tabuleiro gira sozinho enquanto o jogador escolhe o lado
+   ===================================================================== */
+let spinRaf=0,spinT=0;
+function spin(ts){if(!INTRO){spinRaf=0;return}const dt=spinT?Math.min(50,ts-spinT):16;spinT=ts;setA(ang+dt*.045,false);spinRaf=requestAnimationFrame(spin)}
+function intro(){leaveIntro(true);INTRO=1;sel=-1;const p=$('#pick');
+ const opt=(sd)=>{const k=sd=='w'?natW.value:natB.value;return `<button type="button" class="pk" data-s="${sd}">${flag(k)}<b>${NAT[k].n}</b><span>${sd=='w'?'Brancas · começa':'Pretas'}</span></button>`};
+ p.innerHTML=`<h3>${mode.value=='cpu'?'Escolha seu exército':'Quem fica embaixo?'}</h3><div class="pkr">${opt('w')}${opt('b')}</div><button type="button" class="pka" data-s="r">Sortear lado</button>`;
+ p.hidden=false;requestAnimationFrame(()=>p.classList.add('on'));setT(Math.max(tilt,50));spinT=0;if(!spinRaf)spinRaf=requestAnimationFrame(spin);status()}
+function leaveIntro(silent){INTRO=0;cancelAnimationFrame(spinRaf);spinRaf=0;stg.classList.remove('drag');const p=$('#pick');p.classList.remove('on');if(!silent)setTimeout(()=>{if(!INTRO)p.hidden=true},300);else p.hidden=true}
+$('#pick').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||!INTRO)return;ac();let sd=b.dataset.s;if(sd=='r')sd=Math.random()<.5?'w':'b';
+ ME=sd;if(G){G.me=sd;saveGames()}leaveIntro();faceTo(sd);
+ toast(mode.value=='cpu'?(sd=='w'?'VOCÊ COMANDA AS BRANCAS':'VOCÊ COMANDA AS PRETAS'):'QUE COMECE A BATALHA');
+ render();status();saveCur();
+ if(mode.value=='cpu'){setTimeout(()=>say(CPUS(),pick(TK.hi)),700);if(S.t!=ME)setTimeout(()=>{if(!busy&&!over&&!INTRO)cpu()},1100)}});
 function newGame(){aiId++;thinking=0;const back='RNBQKBNR',b=Array(64).fill(null);
  for(let c=0;c<8;c++){b[c]={id:uid++,k:'b'+back[c]};b[8+c]={id:uid++,k:'bP'};b[48+c]={id:uid++,k:'wP'};b[56+c]={id:uid++,k:'w'+back[c]}}
- S={b,t:'w',cr:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,last:null};hist=[];sel=-1;over=0;busy=0;faceTo('w');resetClock();startChat();render();status();saveCur()}
+ S={b,t:'w',cr:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,last:null};hist=[];sel=-1;over=0;busy=0;faceTo('w');resetClock();startChat();if(G)G.me=ME;render();status();saveCur();if(!XG.localSide)intro();else leaveIntro(true)}
 /* retoma a última partida (sem criar "Partida N+1") quando a página recarrega no meio do jogo */
 function resumeGame(){let c;try{c=JSON.parse(localStorage.getItem('xg-cur')||'null')}catch(e){}
  const g=GAMES[0];if(!c||!g||g.id!==c.gid||g.res||c.over||!Array.isArray(c.mv))return false;
@@ -1126,8 +1155,9 @@ function resumeGame(){let c;try{c=JSON.parse(localStorage.getItem('xg-cur')||'nu
  S={b,t:'w',cr:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,last:null};hist=[];sel=-1;over=0;busy=0;
  for(const[f,to]of c.mv){const m=legal(S).find(x=>x.f==f&&x.to==to);if(!m)break;hist.push(S);const san=toSAN(S,m);S=apply(S,m);S.san=san}
  G=g;VIEW=g;unread=0;resetClock();if(c.clk&&CLK.on){CLK.w=c.clk.w;CLK.b=c.clk.b;CLK.started=hist.length>0;CLK.last=performance.now();clockUI()}
- faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:'w');render();status();gamesList();chatMode();badge();drawMsgs();sys(`Partida ${g.n} retomada.`);
- if(mode.value=='cpu'&&S.t=='b')setTimeout(()=>{if(!busy&&!over)cpu()},600);return true}
+ ME=g.me=='b'?'b':'w';faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:ME);render();status();gamesList();chatMode();badge();drawMsgs();sys(`Partida ${g.n} retomada.`);
+ if(!hist.length){intro();return true}
+ if(mode.value=='cpu'&&S.t!=ME)setTimeout(()=>{if(!busy&&!over)cpu()},600);return true}
 
 /* =====================================================================
    🔌 PONTOS DE INTEGRAÇÃO (multiplayer / backend) — objeto global window.XG
