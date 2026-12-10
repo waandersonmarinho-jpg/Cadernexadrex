@@ -362,7 +362,7 @@ const flag=k=>`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${NAT[k]
 const GLOW={bolt:'#ffe600',wave:'#2ec4ff',slash:'#ff7aa8',ice:'#9fe8ff',sand:'#ffcc55',hammer:'#6fb6ff',fire:'#ff6a00',chakra:'#ff9933'};
 const palOf=k=>{const p=NAT[k].c.filter(x=>!/^#0{6}$/.test(x));return p.length?p:['#ffd36a']};
 const glowOf=k=>palOf(k).find(x=>x!='#ffffff')||GLOW[NAT[k].fx];
-const HT={P:.84,R:.93,N:1.0,B:.99,Q:1.01,K:1.06};
+const HT={P:.68,R:.93,N:1.0,B:.99,Q:1.01,K:1.06};
 const IM={};for(const c of'wb')for(const t of'PRNBQK'){const im=new Image();im.src='pieces/'+c+t+'.png?v=5';IM[c+t]=im}
 /* arma pintada de cada peça (espada, foice, lança, martelo): pontos da guarda/cabo (g) e da ponta (t)
    em fração da imagem; o fogo da captura acende ao longo dessa linha. a = largura/altura da imagem */
