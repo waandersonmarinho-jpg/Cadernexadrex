@@ -3,7 +3,8 @@
 window.XG_CONFIG = {
   supabaseUrl: 'https://pwmnczoiybktyxavjbjl.supabase.co',
   supabaseKey: 'sb_publishable_YNGRxEAeYsb7qXtIrJOKKg_XROigJmy',
-  siteUrl: 'https://www.cadernexadrez.com.br/',
+  // endereço usado nos links de convite: o próprio site em que o jogo está aberto (Vercel agora, domínio depois)
+  siteUrl: location.origin + '/',
   // endereço do servidor de campeonatos (pasta server/). Vazio = campeonatos desligados.
   torneioServer: '',
   // true no build da Google Play (APK/AAB): esconde campeonatos pagos, sem links para eles
