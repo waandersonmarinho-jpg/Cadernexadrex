@@ -95,7 +95,8 @@ button{cursor:pointer}
 @keyframes lowp{50%{opacity:.7}}
 .clock.off{display:none}
 /* cartão de baixo: só o relógio */
-#cardBot{display:flex;justify-content:flex-end;min-height:0;margin:6px 12px;padding:0;border:0;background:none;box-shadow:none!important}
+.brow{display:flex;align-items:center;gap:10px;margin:6px 12px;min-height:44px;position:relative;z-index:4}
+#cardBot{display:flex;justify-content:flex-end;margin:0 0 0 auto;padding:0;border:0;background:none;box-shadow:none!important}
 #cardBot>:not(.clock){display:none}
 @media(max-height:760px){.pcard{margin:5px 10px;padding:5px 8px;gap:8px}.pflag .flag{width:34px;height:23px}.pname b{font-size:14px}.pcap{min-height:16px}.pcap img{height:16px}.clock{font-size:18px;padding:6px 8px;min-width:66px}.topbar{padding:6px 10px}.ibtn{width:38px;height:38px}.gsel{height:36px}.foot{gap:2px 10px;padding-top:6px}.chatbtn{height:36px}}
 </style>
@@ -182,6 +183,9 @@ button{cursor:pointer}
 .zr{position:absolute;right:max(8px,calc((var(--W) - 100vw)/2 + 8px));top:16%;z-index:6;display:flex;flex-direction:column;gap:6px}
 @media(min-width:760px){.zr{right:-54px}}
 .zr button{width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(201,162,74,.5);background:rgba(16,9,5,.6);color:var(--gold2);font:700 20px/1 "Alegreya Sans",sans-serif;opacity:.75;transition:opacity .2s}
+.lob{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:1px solid rgba(201,162,74,.65);background:rgba(16,9,5,.85);color:var(--gold2);font:700 14px Cinzel,serif;letter-spacing:.04em;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.lob[hidden]{display:none}.lob .dot{width:10px;height:10px;border-radius:50%;background:#8a7a66;flex:none}
+.lob.on .dot{background:#3ddc6a;box-shadow:0 0 0 3px rgba(61,220,106,.2),0 0 10px #3ddc6a}
 .zr button:hover,.zr button:focus-visible{opacity:1}
 .zr svg{width:17px;height:17px}
 .lite .stage::after{display:none}.lite .brand{animation:none}.lite .frame{box-shadow:none}.lite .pz.sel .st::before,.lite .pz.sel .st::after{display:none}.lite .chkfx::before{animation:none;opacity:.85}
@@ -206,7 +210,10 @@ button{cursor:pointer}
  </div>
 </div>
 
-<section class="pcard" id="cardBot" aria-label="Jogador"></section>
+<div class="brow">
+ <button type="button" class="lob" id="lobBtn" hidden aria-label="Jogadores online"><span class="dot"></span><span id="lobTxt">Ficar online</span></button>
+ <section class="pcard" id="cardBot" aria-label="Relógio"></section>
+</div>
 
 <!-- ============ RODAPÉ: turno, histórico, chat ============ -->
 <style>
@@ -268,6 +275,19 @@ button{cursor:pointer}
 .dlg h3{margin:0 0 6px;font:700 20px Cinzel,serif;color:var(--gold2)}
 .dlg p{margin:0 0 16px;color:var(--ink)}
 .dlg .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.lobme{display:flex;gap:8px;margin-bottom:12px}.lobme input{flex:1;min-width:0;min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#1d100a;padding:0 12px;color:var(--ink)}
+.lobme .btn.sair{background:transparent;color:#ff9a8a;border-color:#a8544a}
+.loblist{display:flex;flex-direction:column;gap:8px;min-height:90px;max-height:46vh;overflow-y:auto}
+.lobp{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,240,210,.06);border:1px solid rgba(201,162,74,.28)}
+.lobp .flag{width:34px;height:23px;border-radius:3px;flex:none;box-shadow:0 0 0 1px #c9a24a}
+.lobp div{flex:1;min-width:0}.lobp b{display:block;color:#fff;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lobp span{font-size:12px;color:var(--mut)}.lobp span.liv{color:#5fe08a}.lobp .btn{min-height:38px;padding:0 12px;font-size:14px}
+.lobvazio,.lobdica{color:var(--mut);font-size:13px;margin:6px 2px}.lobdica{margin-top:12px}
+.mic{min-width:44px;min-height:44px;display:grid;place-items:center;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#1d100a;color:var(--gold2);font:700 13px "Alegreya Sans",sans-serif}
+.mic svg{width:20px;height:20px}.mic.rec{background:#7a1a12;border-color:#ff7b6b;color:#fff;animation:recp 1s infinite}
+@keyframes recp{50%{box-shadow:0 0 0 4px rgba(255,90,70,.35)}}
+.chat:not(.voz) .mic{display:none}
+.m audio{display:block;width:210px;max-width:100%;height:36px;margin-top:4px}
 #fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:50}
 </style>
 <div class="scrim" id="scrim"></div>
@@ -278,9 +298,19 @@ button{cursor:pointer}
   <form class="chatf" id="chatf" autocomplete="off">
    <select id="who" aria-label="Falar como"><option value="w">Brancas</option><option value="b">Pretas</option></select>
    <input id="msg" maxlength="200" placeholder="Escreva uma mensagem…" aria-label="Mensagem">
+   <button class="mic" id="micBtn" type="button" aria-label="Gravar mensagem de voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
    <button class="btn" type="submit">Enviar</button>
   </form>
   <div class="ro">Partida antiga: só leitura.</div>
+ </div>
+</aside>
+<aside class="sheet" id="lobbySheet" aria-label="Jogadores online" aria-hidden="true">
+ <div class="sh"><h2>Jogadores online<small id="lobSub">Fique online para ver e desafiar outros jogadores</small></h2><button class="ibtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="sb">
+  <div class="lobme"><input id="lobNome" maxlength="18" placeholder="Seu nome de comandante" aria-label="Seu nome" autocomplete="nickname"><button class="btn" id="lobTog" type="button">Ficar online</button></div>
+  <div class="sec">Online agora</div>
+  <div class="loblist" id="lobList"><p class="lobvazio">Você está offline.</p></div>
+  <p class="lobdica">Toque em <b>Desafiar</b>: o outro jogador recebe o convite e, se aceitar, a partida começa. Durante a partida vocês podem trocar mensagens e áudios no <b>Chat</b>.</p>
  </div>
 </aside>
 <aside class="sheet" id="setSheet" aria-label="Exércitos e opções" aria-hidden="true">
@@ -758,7 +788,7 @@ const TK={hi:['Que vença o melhor exército.','Prepare suas peças. Hoje não h
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let GAMES=[],G=null,VIEW=null,unread=0;
 try{GAMES=JSON.parse(localStorage.getItem('xg-games')||'[]');if(!Array.isArray(GAMES))GAMES=[]}catch(e){GAMES=[]}
-const saveGames=()=>{try{localStorage.setItem('xg-games',JSON.stringify(GAMES.slice(0,30)))}catch(e){}};
+const saveGames=()=>{try{localStorage.setItem('xg-games',JSON.stringify(GAMES.slice(0,30),(k,v)=>k=='au'?undefined:v))}catch(e){}};
 /* partida em andamento: lances + relógio, para continuar de onde parou se a página recarregar */
 function saveCur(){try{if(!G||XG.localSide)return;const mv=hist.length?hist.slice(1).concat([S]).map(x=>[x.last.f,x.last.to]):[];
  localStorage.setItem('xg-cur',JSON.stringify({gid:G.id,mv,clk:{w:Math.round(CLK.w),b:Math.round(CLK.b)},over:!!over}))}catch(e){}}
@@ -775,12 +805,12 @@ function drawMsgs(){const box=$('#msgs');box.textContent='';const g=VIEW;if(!g)r
  $('#chatTitle').innerHTML='';$('#chatTitle').append(document.createTextNode('Chat da partida'));const sm=document.createElement('small');sm.textContent=gName(g)+(g.res?' · '+g.res:'');$('#chatTitle').append(sm);
  for(const m of g.msgs){const el=document.createElement('div');el.className='m '+m.w;
   if(m.w=='sys'){el.textContent=m.t}else{const nat=NAT[m.nat]?m.nat:'br';el.insertAdjacentHTML('beforeend',flag(nat));const d=document.createElement('div'),b=document.createElement('b'),tm=document.createElement('time');
-   b.textContent=(m.w=='w'?'Brancas':'Pretas')+' · '+NAT[nat].n+(g.mode=='cpu'&&m.w=='b'?' (computador)':'');tm.textContent=hm(m.at);b.append(tm);d.append(b,document.createTextNode(m.t));el.append(d)}
+   b.textContent=(m.w=='w'?'Brancas':'Pretas')+' · '+NAT[nat].n+(g.mode=='cpu'&&m.w=='b'?' (computador)':'');tm.textContent=hm(m.at);b.append(tm);d.append(b);if(m.au){const a=document.createElement('audio');a.controls=true;a.preload='metadata';a.src=m.au;d.append(a)}else d.append(document.createTextNode(m.t));el.append(d)}
   box.append(el)}box.scrollTop=box.scrollHeight}
 function gamesList(){const s=$('#games');s.textContent='';for(const g of GAMES){const o=document.createElement('option');o.value=g.id;
  const d=new Date(g.start);o.textContent=`${gName(g)}${g===G?' (atual)':' · '+d.getDate()+'/'+(d.getMonth()+1)}`;s.append(o)}
  if(G)s.value=G.id}
-function chatMode(){const c=$('#chatSheet');c.classList.toggle('old',VIEW!==G);c.classList.toggle('cpu',mode.value=='cpu'||!!XG.localSide);if(mode.value=='cpu')$('#who').value='w'}
+function chatMode(){const c=$('#chatSheet');c.classList.toggle('old',VIEW!==G);c.classList.toggle('cpu',mode.value=='cpu'||!!XG.localSide);c.classList.toggle('voz',!!XG.localSide&&typeof XG.onVoiceSend=='function'&&!!window.MediaRecorder);if(mode.value=='cpu')$('#who').value='w'}
 /* escolher uma partida antiga abre o chat dela em modo leitura */
 $('#games').onchange=e=>{VIEW=GAMES.find(g=>String(g.id)==e.target.value)||G;chatMode();drawMsgs();if(VIEW!==G)openSheet('chatSheet');e.target.value=G?G.id:''};
 $('#chatf').addEventListener('submit',e=>{e.preventDefault();const i=$('#msg'),t=i.value.trim();if(!t||VIEW!==G)return;i.value='';
@@ -789,13 +819,30 @@ $('#chatf').addEventListener('submit',e=>{e.preventDefault();const i=$('#msg'),t
  else if(typeof XG.onChatSend=='function')try{XG.onChatSend({gameId:G.id,side:w,text:t})}catch(err){}
  if(mode.value=='cpu'&&!XG.localSide){const lo=t.toLowerCase();setTimeout(()=>say('b',/^(oi|olá|ola|e aí|eai|bom dia|boa tarde|boa noite)/.test(lo)?pick(TK.hi):/(gg|parab|boa jogada|bem jogado)/.test(lo)?'Obrigado. Mas a batalha continua.':pick(TK.re)),900+Math.random()*700)}});
 
+/* --- mensagem de voz (partida online): toque para gravar, toque de novo para enviar (máx. 20 s) --- */
+const VOZ={rec:null,t0:0,tm:0};
+function micUI(){const b=$('#micBtn');const on=!!VOZ.rec;b.classList.toggle('rec',on);
+ b.innerHTML=on?'■ '+Math.floor((Date.now()-VOZ.t0)/1000)+'s':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'}
+async function micStart(){if(!XG.localSide||VIEW!==G)return;let st;
+ try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast('PERMITA O MICROFONE');return}
+ const mt=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+ const r=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000}),ch=[];
+ r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+ r.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearInterval(VOZ.tm);const dur=Math.round((Date.now()-VOZ.t0)/1000);VOZ.rec=null;micUI();
+  if(r._cancel||dur<1||!ch.length)return;const fr=new FileReader();fr.onload=async()=>{const au=fr.result;
+   if(au.length>240000){toast('ÁUDIO MUITO LONGO');return}const w=XG.localSide;push({w,t:'🎤 Mensagem de voz',au,nat:w=='w'?natW.value:natB.value,at:Date.now()});
+   let ok=false;try{ok=await XG.onVoiceSend({side:w,au,dur})}catch(e){}if(!ok)toast('ÁUDIO NÃO ENVIADO')};fr.readAsDataURL(new Blob(ch,{type:r.mimeType||mt||'audio/webm'}))};
+ VOZ.rec=r;VOZ.t0=Date.now();r.start();micUI();VOZ.tm=setInterval(()=>{micUI();if(Date.now()-VOZ.t0>=20000)r.stop()},250)}
+$('#micBtn').onclick=()=>{if(VOZ.rec)VOZ.rec.stop();else micStart()};
+
 /* --- gavetas e diálogo --- */
 const sheetOpen=id=>$('#'+id).classList.contains('open');
 function openSheet(id){closeMenu();for(const s of document.querySelectorAll('.sheet')){s.classList.toggle('open',s.id==id);s.setAttribute('aria-hidden',s.id!=id)}$('#scrim').classList.add('on');
  if(id=='chatSheet'){unread=0;badge();if(VIEW!==G&&!VIEW)VIEW=G;drawMsgs()}}
-function closeSheets(){for(const s of document.querySelectorAll('.sheet')){s.classList.remove('open');s.setAttribute('aria-hidden','true')}$('#scrim').classList.remove('on');VIEW=G;chatMode()}
+function closeSheets(){if(VOZ.rec){VOZ.rec._cancel=1;VOZ.rec.stop()}for(const s of document.querySelectorAll('.sheet')){s.classList.remove('open');s.setAttribute('aria-hidden','true')}$('#scrim').classList.remove('on');VIEW=G;chatMode()}
 $('#scrim').onclick=()=>{closeSheets();closeDlg(null)};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
+$('#lobBtn').onclick=()=>openSheet('lobbySheet');
 $('#chatBtn').onclick=()=>{VIEW=G;chatMode();openSheet('chatSheet')};
 let dlgCb=null;
 function ask(title,text,buttons){return new Promise(res=>{$('#dlgT').textContent=title;$('#dlgP').textContent=text;const row=$('#dlgB');row.textContent='';
@@ -985,7 +1032,7 @@ function alphaAt(k,u,v){let a=ALPHA[k];if(!a){const im=IM[k];if(!im.complete||!i
 function pickPiece(cx,cy){let best=-1,bz=-1e9;for(const[,el]of els){const img=el.querySelector('img');if(!img)continue;const r=img.getBoundingClientRect();
  if(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)continue;const i=+el.dataset.i,p=S.b[i];if(!p)continue;
  if(alphaAt(p.k,(cx-r.left)/r.width,(cy-r.top)/r.height)<.35)continue;if(r.bottom>bz){bz=r.bottom;best=i}}return best}
-stg.addEventListener('click',e=>{if(e.target.closest('.zr'))return;ac();if(dragged)return;if(busy||over||!human())return;
+stg.addEventListener('click',e=>{if(e.target.closest('.zr,.lob'))return;ac();if(dragged)return;if(busy||over||!human())return;
  const hits=document.elementsFromPoint(e.clientX,e.clientY),sqEl=hits.find(x=>x.classList&&x.classList.contains('sq'));
  const sqI=sqEl?+sqEl.dataset.i:-1,pI=pickPiece(e.clientX,e.clientY);if(sqI<0&&pI<0)return;
  const own=j=>j>=0&&S.b[j]&&S.b[j].k[0]==S.t;
@@ -1010,7 +1057,7 @@ function setZ(z,anim){zoom=Math.min(ZMAX,Math.max(ZMIN,z));stg.classList.toggle(
  setP(px);stg.style.paddingBottom=Math.max(0,(zoom-1)*$('.tilt').offsetHeight*.72)+'px'}
 function resetCam(){stg.classList.remove('drag');setP(0);setZ(ZDEF(),true);setT(50);faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:'w');savePrefs()}
 const pdist=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
-stg.addEventListener('pointerdown',e=>{if(e.target.closest('.zr'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+stg.addEventListener('pointerdown',e=>{if(e.target.closest('.zr,.lob'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pts.size==2){pinch=1;down=0;dragged=1;d0=pdist();z0=zoom;return}if(e.button)return;down=1;x0=e.clientX;y0=e.clientY;a0=ang;t0=tilt;axis=0;dragged=0});
 stg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pts.size==2){setZ(z0*pdist()/d0,false);return}
  if(!down)return;const d=e.clientX-x0,dy=e.clientY-y0;
@@ -1082,13 +1129,19 @@ Object.assign(XG,{
  applyRemoteMove(from,to,promotion){if(busy||over)return false;const f=FILES.indexOf(from[0])+(8-+from[1])*8,t=FILES.indexOf(to[0])+(8-+to[1])*8;
   const m=legal(S).find(x=>x.f==f&&x.to==t);if(!m)return false;doMove(m,{remote:true});return true},
  receiveChat(side,text){say(side=='b'?'b':'w',String(text).slice(0,200))},
+ /* áudio do adversário (data URL) */
+ receiveVoice(side,au){if(typeof au!='string'||!/^data:audio\//.test(au)||au.length>260000)return;const w=side=='b'?'b':'w';push({w,t:'🎤 Mensagem de voz',au,nat:w=='w'?natW.value:natB.value,at:Date.now()});
+  if(!sheetOpen('chatSheet'))toast('🎤 ÁUDIO DO ADVERSÁRIO')},
+ openSheet:id=>openSheet(id),closeSheets:()=>closeSheets(),
+ leaveToOffline(){leaveOnline();newGame()},
+ refreshChat(){chatMode()},
  setGames(list){if(!Array.isArray(list))return;GAMES=list.concat(G?[G]:[]);gamesList()},
  /* modo online: define lado local, nações e começa a partida (chamado pelo multiplayer.js) */
  setup({side,white,black,tc}){XG.localSide=side||null;if(NAT[white])natW.value=white;if(NAT[black])natB.value=black;if(tc!=null)tcSel.value=String(tc);mode.value='2p';newGame();if(side)faceTo(side)},
  /* reconstrói a partida a partir da lista de lances salva (sem animação) */
  loadMoves(list){for(const mv of list||[]){const f=FILES.indexOf(mv.from[0])+(8-+mv.from[1])*8,t=FILES.indexOf(mv.to[0])+(8-+mv.to[1])*8;const m=legal(S).find(x=>x.f==f&&x.to==t);if(!m)break;hist.push(S);const san=toSAN(S,m);S=apply(S,m);S.san=san}
   if(list&&list.length&&CLK.on)CLK.started=true;sel=-1;render();status()},
- enableOnline(){const it=$('#onlineItem');if(it)it.hidden=false},
+ enableOnline(){const it=$('#onlineItem');if(it)it.hidden=false;const lb=$('#lobBtn');if(lb)lb.hidden=false},
  /* campeonato: relógio e resultado vêm do servidor */
  syncClock({w,b,running}){CLK.on=true;CLK.w=w;CLK.b=b;CLK.started=running!==false;CLK.last=performance.now();clockUI()},
  forceEnd(winner,text){if(!over)endGame(winner||null,text)},
