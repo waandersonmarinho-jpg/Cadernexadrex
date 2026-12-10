@@ -1050,7 +1050,9 @@ function faceTo(t){const tg=t=='w'?0:180;setA(tg+360*Math.round((ang-tg)/360),tr
 const ZDEF=()=>{const w=stg.clientWidth||360;return w<600?Math.min(1.6,1+165/w):1};
 const maxPan=()=>Math.max(0,(zoom*(typeof zb=='number'?zb:1)-1)*stg.clientWidth*.55);
 function setP(v){px=Math.max(-maxPan(),Math.min(maxPan(),v));stg.style.setProperty('--PX',px.toFixed(1)+'px')}
-function setZ(z,anim){zoom=Math.min(ZMAX,Math.max(ZMIN,z));stg.classList.toggle('drag',!anim);
+/* no celular o tabuleiro nunca fica menor que a largura da tela (as 8 colunas ocupam a tela toda) */
+let FW1=0;const zFit=()=>innerWidth<600&&FW1?Math.min(ZMAX,innerWidth*.97/FW1):ZMIN;
+function setZ(z,anim){zoom=Math.min(ZMAX,Math.max(zFit(),z));stg.classList.toggle('drag',!anim);
  if(anim)stg.style.setProperty('--Z',zoom.toFixed(3));else if(!rafZ)rafZ=requestAnimationFrame(()=>{rafZ=0;stg.style.setProperty('--Z',zoom.toFixed(3))});
  setP(px);stg.style.paddingBottom=Math.max(0,(zoom-1)*$('.tilt').offsetHeight*.72)+'px'}
 function resetCam(){stg.classList.remove('drag');setP(0);setZ(ZDEF(),true);setT(50);faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:'w');savePrefs()}
@@ -1074,7 +1076,7 @@ let baseH=0,zb=1;const ZBOOST=.24,TYUP=.15;/* altura do tabuleiro na tela na pos
 function setT(v){tilt=Math.max(TMIN,Math.min(TMAX,+v));
  /* visão de cima (arrastar para baixo): menos perspectiva = o fundo do tabuleiro abre e ele cresce até as bordas da tela */
  const pf=1.15+Math.max(0,50-tilt)/(50-TMIN)*1.75,tl=$('.tilt'),pw=$('.pedw');
- if(tl&&!baseH){stg.style.setProperty('--T','50deg');stg.style.setProperty('--PF','1.15');stg.style.setProperty('--ZB','1');baseH=tl.getBoundingClientRect().height/(zoom||1)}
+ if(tl&&!baseH){stg.style.setProperty('--T','50deg');stg.style.setProperty('--PF','1.15');stg.style.setProperty('--ZB','1');baseH=tl.getBoundingClientRect().height/(zoom||1);const fr=$('#board');FW1=fr?fr.getBoundingClientRect().width/(zoom||1):0;if(zoom<zFit())setTimeout(()=>setZ(zoom,true),0)}
  stg.style.setProperty('--T',tilt.toFixed(1)+'deg');stg.style.setProperty('--PF',pf.toFixed(3));
  /* visão de cima: o tabuleiro cresce e sobe para ocupar o espaço vazio acima dele */
  const f=Math.max(0,50-tilt)/(50-TMIN);zb=1+ZBOOST*f;stg.style.setProperty('--ZB',zb.toFixed(3));stg.style.setProperty('--TY',(-f*TYUP*stg.clientWidth).toFixed(1)+'px');
