@@ -698,25 +698,26 @@ function musStep(s,t){const i=s%16,bar=Math.floor(s/16),b=bar%32,brk=b>=24&&b<28
 /* sintetiza a trilha em pedaços de 1 compasso (poucas notas por vez, cada pedaço em segundo plano)
    e soma tudo num único som em loop; o rabo do eco de cada compasso entra no seguinte. O drone
    (4 osciladores) é sintetizado à parte ao longo do loop inteiro. */
-async function musRender(){const SR=24000,sp=60/MUS.bpm/4,bar=sp*16,N=Math.round(SR*LOOP()),out=new Float32Array(N),tail=.7;
+async function musRender(){const SR=22050,sp=60/MUS.bpm/4,bar=sp*16,N=Math.round(SR*LOOP()),out=new Float32Array(N),tail=.7;
  const mix=(d,o)=>{for(let i=0;i<d.length;i++)out[(o+i)%N]+=d[i]};
  const noise=new Float32Array(SR*1.5|0);for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1;
- for(let b=0;b<32;b++){const oc=new OfflineAudioContext(1,Math.ceil(SR*(bar+tail)),SR);MC=oc;MUS.nb=oc.createBuffer(1,noise.length,SR);MUS.nb.copyToChannel(noise,0);MUS.drone=null;
-  musBus();for(let k=0;k<16;k++)musStep(b*16+k,k*sp+.002);mix((await oc.startRendering()).getChannelData(0),Math.round(b*bar*SR));
-  if(!MUS.on){MC=null;return}}
- const oc=new OfflineAudioContext(1,N,SR);MC=oc;musBus();droneOn();for(let b=0;b<32;b++){const x=b%32,v=(x>=24&&x<28)||x<4?.075:.04;MUS.drone.g.gain.setTargetAtTime(v,b*bar,.4)}
+ for(let c=0;c<4;c++){const oc=new OfflineAudioContext(1,Math.ceil(SR*(8*bar+tail)),SR);MC=oc;MUS.nb=oc.createBuffer(1,noise.length,SR);MUS.nb.copyToChannel(noise,0);MUS.drone=null;
+  musBus();for(let k=0;k<128;k++)musStep(c*128+k,k*sp+.002);mix((await oc.startRendering()).getChannelData(0),Math.round(c*8*bar*SR));MC=null;
+  if(!MUS.on)return}
+ const oc=new OfflineAudioContext(1,N,SR);MC=oc;musBus();droneOn();for(let b=0;b<32;b++){const v=(b>=24&&b<28)||b<4?.075:.04;MUS.drone.g.gain.setTargetAtTime(v,b*bar,.4)}
  mix((await oc.startRendering()).getChannelData(0),0);
  let pk=0;for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(out[i]));if(pk>.95)for(let i=0;i<N;i++)out[i]*=.95/pk;
  const a=ac();MUS.buf=a.createBuffer(1,N,SR);MUS.buf.copyToChannel(out,0);MC=null;MUS.nb=null;MUS.bus=MUS.send=MUS.drone=null}
 async function musStart(){if(MUS.playing||!MUS.on||!snd||document.hidden)return;const a=ac();if(!a||a.state!='running')return;MUS.playing=1;
  if(!MUS.buf){if(!MUS.rendering)MUS.rendering=musRender().catch(e=>console.warn('[música]',e)).finally(()=>{MUS.rendering=null});await MUS.rendering;if(!MUS.buf||!MUS.playing){MUS.playing=0;return}}
- const s=a.createBufferSource(),g=a.createGain(),t=a.currentTime;s.buffer=MUS.buf;s.loop=true;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+.8);
+ const s=a.createBufferSource(),g=a.createGain(),t=a.currentTime;s.buffer=MUS.buf;s.loop=true;s.loopStart=4*16*60/MUS.bpm/4;s.loopEnd=MUS.buf.duration;/* a abertura toca uma vez; o loop volta direto para a pista */g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+.8);
  s.connect(g).connect(a.destination);s.start(t,MUS.pos||0);MUS.src=s;MUS.t0=t-(MUS.pos||0)}
-function musStop(){if(!MUS.playing)return;MUS.playing=0;if(MUS.src&&AC){MUS.pos=(AC.currentTime-MUS.t0)%MUS.buf.duration;try{MUS.src.stop()}catch(e){}MUS.src.disconnect();MUS.src=null}}
+function musStop(){if(!MUS.playing)return;MUS.playing=0;if(MUS.src&&AC){const el=AC.currentTime-MUS.t0,D=MUS.buf.duration,L0=4*16*60/MUS.bpm/4;MUS.pos=el<D?el:L0+((el-D)%(D-L0));try{MUS.src.stop()}catch(e){}MUS.src.disconnect();MUS.src=null}}
 const musLbl=()=>{const e=$('#musLbl');if(e)e.textContent='Música: '+(MUS.on?'ligada':'desligada')};
 /* navegadores só liberam som depois de um toque: começa no primeiro toque na tela */
 addEventListener('pointerdown',()=>{if(MUS.on&&snd&&!MUS.playing){ac();setTimeout(musStart,60)}});
-document.addEventListener('visibilitychange',()=>document.hidden?musStop():musStart());
+document.addEventListener('visibilitychange',()=>{if(document.hidden){musStop();saveCur()}else musStart()});
+addEventListener('pagehide',()=>saveCur());
 
 
 /* =====================================================================
@@ -736,6 +737,9 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 let GAMES=[],G=null,VIEW=null,unread=0;
 try{GAMES=JSON.parse(localStorage.getItem('xg-games')||'[]');if(!Array.isArray(GAMES))GAMES=[]}catch(e){GAMES=[]}
 const saveGames=()=>{try{localStorage.setItem('xg-games',JSON.stringify(GAMES.slice(0,30)))}catch(e){}};
+/* partida em andamento: lances + relógio, para continuar de onde parou se a página recarregar */
+function saveCur(){try{if(!G||XG.localSide)return;const mv=hist.length?hist.slice(1).concat([S]).map(x=>[x.last.f,x.last.to]):[];
+ localStorage.setItem('xg-cur',JSON.stringify({gid:G.id,mv,clk:{w:Math.round(CLK.w),b:Math.round(CLK.b)},over:!!over}))}catch(e){}}
 const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const gName=g=>`Partida ${g.n}: ${(NAT[g.w]||{n:'?'}).n} x ${(NAT[g.b]||{n:'?'}).n}`;
 function startChat(){const n=(GAMES[0]?GAMES[0].n:0)+1;G={id:Date.now(),n,w:natW.value,b:natB.value,mode:mode.value,start:Date.now(),res:'',msgs:[],moves:[]};GAMES.unshift(G);GAMES=GAMES.slice(0,30);VIEW=G;unread=0;
@@ -804,7 +808,7 @@ setInterval(()=>{const now=performance.now(),dt=now-CLK.last;CLK.last=now;
 /* =====================================================================
    MÓDULO: FIM DE PARTIDA, DESISTÊNCIA E EMPATE
    ===================================================================== */
-function endGame(winner,text){if(over&&G&&G.res)return;over=1;sel=-1;if(G){G.res=text;saveGames()}sys(text);
+function endGame(winner,text){if(over&&G&&G.res)return;over=1;sel=-1;if(G){G.res=text;saveGames()}saveCur();sys(text);
  const youWin=mode.value=='2p'||winner=='w';
  if(winner){showBanner(winner?'VITÓRIA':'EMPATE',NAT[natOf(winner)].n+' vence',glowOf(natOf(winner)),natOf(winner));if(mode.value=='cpu')setTimeout(()=>say('b',pick(winner=='b'?TK.win:TK.lose)),1400)}
  else showBanner('EMPATE','Honra aos dois exércitos','#f4dc8c');
@@ -821,7 +825,7 @@ async function offerDraw(){if(over)return;if(XG.serverRules){toast('SEM EMPATE P
  const ok=await ask('Proposta de empate',`${to=='w'?'Brancas':'Pretas'} (${NAT[natOf(to)].n}), vocês aceitam o empate?`,[['Recusar',false,1],['Aceitar',true]]);
  if(ok)endGame(null,'Empate por acordo.');else sys('Empate recusado.')}
 function undo(){if(busy||!hist.length||XG.serverRules)return;if(over&&G&&G.res&&!/Xeque-mate|afogamento|reis/.test(G.res))return;
- S=hist.pop();if(mode.value=='cpu'&&S.t=='b'&&hist.length)S=hist.pop();over=0;sel=-1;if(G)G.res='';sys('Lance desfeito.');render();status()}
+ S=hist.pop();if(mode.value=='cpu'&&S.t=='b'&&hist.length)S=hist.pop();over=0;sel=-1;if(G)G.res='';sys('Lance desfeito.');render();status();saveCur()}
 
 /* =====================================================================
    MÓDULO: STATUS DO TURNO (rodapé) e alerta de xeque
@@ -890,7 +894,7 @@ async function doMove(m,{remote=false}={}){busy=1;const prev=S;hist.push(S);cons
  if(!remote&&T)try{T.move({from:sqName(m.f),to:sqName(m.to),promotion:m.pro?'q':null,side:prev.t})}catch(e){}
  else if(!remote&&typeof XG.onLocalMove=='function')try{XG.onLocalMove({gameId:G&&G.id,from:sqName(m.f),to:sqName(m.to),promotion:m.pro?'q':null,san,side:prev.t,clock:{w:CLK.w,b:CLK.b}})}catch(e){}
  let vEl=null;if(victim){vEl=els.get(victim.id);els.delete(victim.id)}
- S=n;if(G){G.moves=sanList();saveGames()}render();sfxMove();
+ S=n;if(G){G.moves=sanList();saveGames()}saveCur();render();sfxMove();
  if(victim){const aEl0=els.get(att.id);if(aEl0&&vEl)await strike(aEl0,vEl,m.f,n.capSq,m.to,victim);else{if(vEl){shatter(n.capSq,victim,vEl.querySelector('img').getBoundingClientRect());vEl.remove()}SFX.impact();await wait(200)}
   const aEl=els.get(att.id),nat=natOf(att.k),N=NAT[nat];
   if(aEl){aEl.style.setProperty('--nc',glowOf(nat));aEl.classList.add('cast');setTimeout(()=>aEl.classList.remove('cast'),950)}
@@ -982,7 +986,18 @@ mode.onchange=()=>{savePrefs();chatMode();render();status();if(!busy&&!over&&mod
 $('#newg').onclick=()=>{closeSheets();newGame()};
 function newGame(){aiId++;thinking=0;const back='RNBQKBNR',b=Array(64).fill(null);
  for(let c=0;c<8;c++){b[c]={id:uid++,k:'b'+back[c]};b[8+c]={id:uid++,k:'bP'};b[48+c]={id:uid++,k:'wP'};b[56+c]={id:uid++,k:'w'+back[c]}}
- S={b,t:'w',cr:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,last:null};hist=[];sel=-1;over=0;busy=0;faceTo('w');resetClock();startChat();render();status()}
+ S={b,t:'w',cr:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,last:null};hist=[];sel=-1;over=0;busy=0;faceTo('w');resetClock();startChat();render();status();saveCur()}
+/* retoma a última partida (sem criar "Partida N+1") quando a página recarrega no meio do jogo */
+function resumeGame(){let c;try{c=JSON.parse(localStorage.getItem('xg-cur')||'null')}catch(e){}
+ const g=GAMES[0];if(!c||!g||g.id!==c.gid||g.res||c.over||!Array.isArray(c.mv))return false;
+ if(NAT[g.w])natW.value=g.w;if(NAT[g.b])natB.value=g.b;if(g.mode)mode.value=g.mode;
+ const back='RNBQKBNR',b=Array(64).fill(null);
+ for(let i=0;i<8;i++){b[i]={id:uid++,k:'b'+back[i]};b[8+i]={id:uid++,k:'bP'};b[48+i]={id:uid++,k:'wP'};b[56+i]={id:uid++,k:'w'+back[i]}}
+ S={b,t:'w',cr:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,last:null};hist=[];sel=-1;over=0;busy=0;
+ for(const[f,to]of c.mv){const m=legal(S).find(x=>x.f==f&&x.to==to);if(!m)break;hist.push(S);const san=toSAN(S,m);S=apply(S,m);S.san=san}
+ G=g;VIEW=g;unread=0;resetClock();if(c.clk&&CLK.on){CLK.w=c.clk.w;CLK.b=c.clk.b;CLK.started=hist.length>0;CLK.last=performance.now();clockUI()}
+ faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:'w');render();status();gamesList();chatMode();badge();drawMsgs();sys(`Partida ${g.n} retomada.`);
+ if(mode.value=='cpu'&&S.t=='b')setTimeout(()=>{if(!busy&&!over)cpu()},600);return true}
 
 /* =====================================================================
    🔌 PONTOS DE INTEGRAÇÃO (multiplayer / backend) — objeto global window.XG
@@ -1039,7 +1054,7 @@ try{new ResizeObserver(fixPO).observe(stg)}catch(e){addEventListener('resize',fi
 /* --- inicialização --- */
 setH(camh.value);if(PREF.tl)setT(PREF.tl);
 if(PREF.g)setLite(PREF.g=='lite');else{let n0=0,t0=performance.now();const probe=t=>{n0++;if(t-t0<2500)requestAnimationFrame(probe);else if(n0*1000/(t-t0)<45){setLite(true);savePrefs()}};requestAnimationFrame(probe)}
-newGame();
+if(!resumeGame())newGame();
 if(PREF.z&&PREF.zv==2)setZ(PREF.z,true);else setZ(ZDEF(),true);
 }
 </script>
