@@ -120,9 +120,9 @@ button{cursor:pointer}
 .bl{left:calc(var(--W)*.012);top:calc(var(--W)*.065);height:calc(var(--W)*.835);width:calc(var(--W)*.05);display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:calc(var(--W)*.036);letter-spacing:.4em}
 .bb{left:calc(var(--W)*.1);width:calc(var(--W)*.835);bottom:calc(var(--W)*.012);text-align:center;font-size:calc(var(--W)*.04)}
 .fpole{position:absolute;width:12%;height:12%;transform-style:preserve-3d;transform:translateZ(2px);pointer-events:none}
-.fb{left:-3%;top:-5%}.fw{right:11%;bottom:1%;width:8.5%;height:8.5%}
+.fb{left:-3%;top:-5%}.fw{right:-3%;bottom:4%;width:8.5%;height:8.5%}
 .fst{position:absolute;bottom:50%;left:39%;width:220%;height:300%;transform-origin:5% 100%;transform:rotateZ(calc(var(--A)*-1)) rotateX(calc(var(--T)*-1));transition:transform .8s cubic-bezier(.3,.7,.2,1)}
-.fw .fst{height:480%}
+.fw .fst{height:480%;left:-159%;transform-origin:95% 100%}/* brancas: mastro fora do tabuleiro, à direita; o pano tremula para a esquerda */
 .fst canvas{width:100%;height:100%;display:block}
 .stage.drag .fst{transition:none}
 .co{position:absolute;font:italic 700 calc(var(--W)*.03)/1 Cinzel,Georgia,serif;color:#f4d27a;text-shadow:0 1px 0 #000,0 0 6px rgba(255,200,90,.45);pointer-events:none}
@@ -1033,7 +1033,7 @@ Object.assign(XG,{
 /* =====================================================================
    MÓDULO: BANDEIRAS AO VENTO nos mastros do tabuleiro
    ===================================================================== */
-const FL=[{el:$('.fb canvas'),side:1,col:'b',nat:'',img:null},{el:$('.fw canvas'),side:1,col:'w',nat:'',img:null}];
+const FL=[{el:$('.fb canvas'),side:1,col:'b',nat:'',img:null},{el:$('.fw canvas'),side:-1,col:'w',nat:'',img:null}];
 function flagImgs(){for(const f of FL){const k=f.col=='w'?natW.value:natB.value;if(f.nat==k)continue;f.nat=k;const im=new Image();
  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20" width="300" height="200">${NAT[k].f}</svg>`);f.img=im}}
 function drawFlag(f,t){const c=f.el,g=c.getContext('2d'),W=c.width,H=c.height,sd=f.side;g.clearRect(0,0,W,H);
