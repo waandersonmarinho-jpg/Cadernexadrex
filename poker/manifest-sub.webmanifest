@@ -6,7 +6,7 @@
   "scope": "/poker",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#140707",
+  "background_color": "#ffffff",
   "theme_color": "#140707",
   "lang": "pt-BR",
   "icons": [
@@ -27,11 +27,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/poker/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
     }
   ],
   "id": "/poker",
