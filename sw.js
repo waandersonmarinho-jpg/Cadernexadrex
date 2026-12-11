@@ -6,7 +6,7 @@
    - Supabase, CDN do online e campeonatos: nunca são guardados (sempre rede).
    Para forçar todos os aparelhos a baixar tudo de novo, mude VERSAO.
    ===================================================================== */
-const VERSAO = 'xg-v30';
+const VERSAO = 'xg-v31';
 const ESSENCIAIS = [
   '/', '/index.html', '/config.js', '/multiplayer.js', '/campeonato.js', '/manifest.webmanifest', '/termos.html',
   '/arena.jpg', '/pedestal.webp', '/g-light.jpg', '/g-dark.jpg', '/g-frame.jpg',
@@ -55,7 +55,9 @@ self.addEventListener('fetch', (e) => {
   // páginas e scripts: rede primeiro, com o cache de reserva (funciona sem internet)
   e.respondWith(
     fetch(req).then((res) => {
-      if (res.ok && (req.mode === 'navigate' || /\.(js|html|webmanifest)$/.test(url.pathname))) {
+      // só guarda como página inicial a própria página do xadrez (nunca outra página do site)
+      const ehHome = url.pathname === '/' || url.pathname === '/index.html';
+      if (res.ok && ((req.mode === 'navigate' && ehHome) || (req.mode !== 'navigate' && /\.(js|html|webmanifest)$/.test(url.pathname)))) {
         const cp = res.clone(); caches.open(VERSAO).then((c) => c.put(req.mode === 'navigate' ? '/' : req, cp));
       }
       return res;
