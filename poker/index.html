@@ -96,7 +96,9 @@ h1 b{color:var(--gold);font-weight:800}
 @keyframes crew{from{background-size:auto 118%}to{background-size:cover}}
 .dl{display:flex;align-items:center;justify-content:center;gap:8px}
 .sp-card .dl{grid-column:1/-1}
-html.app .dl{display:none}
+html .dl{display:none}
+html.can-install .dl,html.ios .dl{display:flex}
+html.app .dl{display:none!important}
 .steps{text-align:left;margin:0;padding-left:22px;display:grid;gap:8px;color:var(--ink)}
 .steps b{color:var(--gold)}
 .hello{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--mut)}
@@ -655,15 +657,17 @@ setInterval(() => {
   updTimer();
 }, 400);
 addEventListener('pagehide', () => { if (G.ch) send('bye', { id: myId }); });
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.bip = e; });
-addEventListener('appinstalled', () => { G.bip = null; document.documentElement.classList.add('app'); toast(t('installed')); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.bip = e; document.documentElement.classList.add('can-install'); });
+addEventListener('appinstalled', () => { G.bip = null; document.documentElement.classList.remove('can-install'); document.documentElement.classList.add('app'); toast(t('installed')); });
 // baixar o app: instala direto onde o navegador deixa; no iPhone mostra o passo a passo
 const isApp = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
 if (isApp()) document.documentElement.classList.add('app');
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (isIOS) document.documentElement.classList.add('ios');
 function installApp() {
-  if (G.bip) { const ev = G.bip; G.bip = null; ev.prompt(); return; }
-  const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /android/i.test(ua);
-  const steps = t(ios ? 'stepsIos' : android ? 'stepsAndroid' : 'stepsDesktop');
+  if (G.bip) { const ev = G.bip; ev.prompt(); ev.userChoice.then(r => { if (r.outcome === 'accepted') { G.bip = null; document.documentElement.classList.remove('can-install'); } }).catch(() => {}); return; }
+  if (!isIOS) return; // Android e computador: o botão só aparece quando o navegador já deixa instalar direto
+  const steps = t('stepsIos');
   modal(`<img src="icon-192.png" alt="" width="72" height="72" style="margin:0 auto;border-radius:16px"><h2>${esc(t('download'))}</h2><ol class="steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol><button class="btn" data-a="close">${esc(t('gotIt'))}</button>`);
 }
 try { if ('serviceWorker' in navigator && location.protocol === 'https:') (/^\/poker(\/|$)/.test(location.pathname) ? navigator.serviceWorker.register('/poker/sw.js', { scope: '/poker' }) : navigator.serviceWorker.register('sw.js')).catch(() => {}); } catch (e) {}
