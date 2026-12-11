@@ -172,6 +172,7 @@ h1 b{color:var(--gold);font-weight:800}
 .mbox{background:#1f0d09;border:1px solid var(--line);border-radius:20px;padding:24px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
 .mbox h2{font:800 30px/1.1 Rubik,system-ui,sans-serif;margin:0}
 .mbox .big{font-size:54px;line-height:1}
+.chips{width:110px;height:auto;margin:0 auto;display:block;filter:drop-shadow(0 6px 10px #000a)}
 .bigav{width:96px;height:96px;border-radius:50%;background:center/cover;border:4px solid var(--gold);margin:0 auto;position:relative}.bigav .fb{width:34px;height:34px;font-size:20px;margin-top:-17px}
 .toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f4f1e8;color:#14261d;padding:8px 16px;border-radius:99px;font-weight:600;font-size:14px;z-index:10;animation:dl .3s}
 </style>
@@ -461,10 +462,14 @@ function renderOver() {
   const st = G.st, alive = st.players.filter(p => p.chips > 0), w = alive.length === 1 ? alive[0] : null, me = st.players[meIdx()];
   const won = w && w.id === myId;
   const again = G.mode === 'local' || G.mode === 'host';
-  modal(`${w ? `<div class="bigav" style="${avStyle(w.av)}"><span class="fb">${won ? '🏆' : flag(w.cc)}</span></div>` : '<div class="big">🃏</div>'}<h2>${esc(won ? t('youWon') : me && me.chips <= 0 ? t('busted') : t('over'))}</h2>
+  modal(`${w ? `<div class="bigav" style="${avStyle(w.av)}"><span class="fb">${won ? '🏆' : flag(w.cc)}</span></div>` : CHIPS}<h2>${esc(won ? t('youWon') : me && me.chips <= 0 ? t('busted') : t('over'))}</h2>
     ${w && !won ? `<p class="note">${esc(t('winner'))}: ${esc(w.name)}</p>` : ''}
     ${again ? `<button class="btn" data-a="again">${esc(t('again'))}</button>` : ''}<button class="btn sec" data-a="menu">${esc(t('menu'))}</button><p class="note">${esc(t('madeBy'))} Cadernex Labs</p>`, 'over');
 }
+const CHIPS = (() => {
+  const chip = (y, c) => `<g transform="translate(0 ${y})"><ellipse cx="60" cy="14" rx="46" ry="14" fill="#0006" transform="translate(0 4)"/><path d="M14 14v8a46 14 0 0 0 92 0v-8" fill="${c}"/><path d="M14 14v8a46 14 0 0 0 92 0v-8" fill="url(#ed)"/><ellipse cx="60" cy="14" rx="46" ry="14" fill="${c}"/><ellipse cx="60" cy="14" rx="42" ry="12" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 12"/><ellipse cx="60" cy="14" rx="30" ry="9" fill="none" stroke="#fff8" stroke-width="1.5"/><ellipse cx="60" cy="14" rx="24" ry="7" fill="#fff2"/></g>`;
+  return `<svg class="chips" viewBox="0 0 120 112" aria-hidden="true"><defs><linearGradient id="ed" x1="0" x2="1"><stop offset="0" stop-color="#0005"/><stop offset=".5" stop-color="#fff0"/><stop offset="1" stop-color="#0006"/></linearGradient></defs>${chip(76, '#1f4fa8')}${chip(58, '#1d7a46')}${chip(40, '#b8232f')}${chip(22, '#222')}${chip(4, '#c9a24a')}</svg>`;
+})();
 function modal(html, k) { $('#mbox').innerHTML = html; $('#modal').classList.add('on'); $('#modal').dataset.k = k || ''; }
 function closeModal() { $('#modal').classList.remove('on'); $('#modal').dataset.k = ''; }
 function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
