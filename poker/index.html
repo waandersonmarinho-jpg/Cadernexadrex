@@ -99,8 +99,6 @@ h1 b{color:var(--gold);font-weight:800}
 .sp-mus{position:absolute;z-index:6;top:calc(14px + env(safe-area-inset-top));left:14px;border-radius:99px;border:1px solid #ffffff40;background:#0006;color:#f6efe4;min-height:44px}
 .dl{display:flex;align-items:center;justify-content:center;gap:8px}
 .sp-card .dl{grid-column:1/-1}
-html .dl{display:none}
-html.can-install .dl,html.ios .dl{display:flex}
 html.app .dl{display:none!important}
 .steps{text-align:left;margin:0;padding-left:22px;display:grid;gap:8px;color:var(--ink)}
 .steps b{color:var(--gold)}
@@ -672,7 +670,7 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platfo
 if (isIOS) document.documentElement.classList.add('ios');
 function installApp() {
   if (G.bip) { const ev = G.bip; ev.prompt(); ev.userChoice.then(r => { if (r.outcome === 'accepted') { G.bip = null; document.documentElement.classList.remove('can-install'); } }).catch(() => {}); return; }
-  if (!isIOS) return; // Android e computador: o botão só aparece quando o navegador já deixa instalar direto
+  if (!isIOS) { toast(t('installSoon')); return; } // o Chrome ainda não liberou: em poucos segundos o mesmo botão instala direto
   const steps = t('stepsIos');
   modal(`<img src="icon-192.png" alt="" width="72" height="72" style="margin:0 auto;border-radius:16px"><h2>${esc(t('download'))}</h2><ol class="steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol><button class="btn" data-a="close">${esc(t('gotIt'))}</button>`);
 }
