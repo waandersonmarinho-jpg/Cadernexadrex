@@ -107,6 +107,8 @@ h1 b{color:var(--gold);font-weight:800}
 html.app .dl{display:none!important}
 .steps{text-align:left;margin:0;padding-left:22px;display:grid;gap:8px;color:var(--ink)}
 .steps b{color:var(--gold)}
+.sp-back{position:absolute;z-index:6;top:calc(14px + env(safe-area-inset-top));right:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:99px;border:1px solid #ffffff40;background:#0006;color:#f6efe4;font:600 14px Rubik,system-ui,sans-serif;text-decoration:none}
+#splash>.sp-back{position:absolute}
 .hello{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--mut)}
 .hello b{color:var(--ink)}
 .hello button{background:none;border:0;color:var(--gold);font:600 14px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px}
@@ -122,6 +124,7 @@ html.app .dl{display:none!important}
     <button class="btn" type="submit" data-t="enter"></button>
     <button class="btn sec dl" type="button" data-a="install"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span data-t="download"></span></button>
   </form>
+  <a class="sp-back" href="/" hidden>♟ Voltar ao xadrez</a>
   <p class="sp-credit"><button type="button" class="st-again" data-a="story" data-t="replay"></button> · <span data-t="madeBy"></span> <b>Cadernex Labs</b></p>
 </section>
 
@@ -717,6 +720,7 @@ function endStory() {
 }
 $('#story').addEventListener('click', e => { if (!e.target.closest('.st-skip')) endStory(); });
 const fitRO = new ResizeObserver(fitStage); fitRO.observe($('#tbl'));
+if (/^\/poker(\/|$)/.test(location.pathname)) document.querySelectorAll('.sp-back').forEach(e => e.hidden = false);
 renderHome();
 const hc = (location.hash || '').slice(1).toUpperCase();
 if (/^[A-Z0-9]{5}$/.test(hc)) $('#fCode').value = hc;
