@@ -81,14 +81,18 @@
     const take = bNeed + myNeed + oNeed.reduce((a, b) => a + b, 0);
     if (!opps.length || take > rest.length) return .5;
     let w = 0;
+    // limite de tempo: o cálculo nunca trava a tela por mais de ~16 ms
+    const now = () => (typeof performance !== 'undefined' ? performance : Date).now(), t0 = now(); let done = 0;
     for (let k = 0; k < it; k++) {
+      if (k >= 12 && now() - t0 > 16) break;
+      done++;
       for (let j = 0; j < take; j++) { const r = j + Math.floor(Math.random() * (rest.length - j)); [rest[j], rest[r]] = [rest[r], rest[j]]; }
       let o = 0; const b = st.board.concat(rest.slice(o, o += bNeed)); const mine = scoreHand(v, me.cards.concat(rest.slice(o, o += myNeed)), b);
       let res = 1;
       for (let q = 0; q < opps.length; q++) { const h = scoreHand(v, oppUp[q].concat(rest.slice(o, o += oNeed[q])), b); const c = cmp(h, mine); if (c > 0) { res = 0; break; } if (c === 0) res = .5; }
       w += res;
     }
-    return w / it;
+    return done ? w / done : .5;
   }
 
   const mkPlayer = (id, name, cc, bot) => ({ id, name, cc, bot: !!bot, agg: bot ? .7 + Math.random() * .7 : 1, chips: START, bet: 0, total: 0, folded: true, allin: false, acted: false, cards: [], up: [], drawn: true, lastAct: '', left: false });

@@ -26,7 +26,7 @@ if (/^\/poker(\/|$)/.test(location.pathname)) document.write('<base href="/poker
 :root{color-scheme:dark;--bg:#120606;--gold:#e9c46a;--brass:#c9a24a;--ink:#f6efe4;--mut:#cdb79e;--line:#4b2b1d;--field:#1f0f0b}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
-body{background:radial-gradient(ellipse 80% 45% at 50% -8%,#7a5320 0,#3a1612 38%,var(--bg) 75%) fixed var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{background:radial-gradient(ellipse 80% 45% at 50% -8%,#7a5320 0,#3a1612 38%,var(--bg) 75%) var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 .scr{display:none}.scr.on{display:flex}
@@ -227,7 +227,10 @@ html.app .dl{display:none!important}
 .tbl{position:relative;flex:1;margin:6px 10px 4px}
 .stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:url(mesa-v.jpg) center/100% 100% no-repeat}
 .stage.land{background-image:url(mesa-h.jpg)}
-.stage{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 4%,#000 96%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 4%,#000 96%,transparent);mask-composite:intersect}
+/* borda da foto da mesa se mistura com o fundo (sem mask-image, que pesava a cada animação) */
+.stage::before{content:"";position:absolute;inset:-1px;pointer-events:none;background:linear-gradient(90deg,var(--bg),#12060600 5%,#12060600 95%,var(--bg)),linear-gradient(var(--bg),#12060600 4%,#12060600 96%,var(--bg))}
+#seats{position:absolute;inset:0;z-index:1}
+.seat,.bet,.dbtn{will-change:auto}
 .mid{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;width:min(92%,330px)}
 .pot{font:600 14px Rubik,system-ui,sans-serif;background:#0008;padding:4px 12px;border-radius:99px;color:var(--gold)}
 .board{display:flex;gap:4px}
