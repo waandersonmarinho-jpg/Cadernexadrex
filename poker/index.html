@@ -112,7 +112,11 @@ html.app .dl{display:none!important}
 .sp-back[hidden],#splash>.sp-back[hidden]{display:none}
 .bank{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,#3a2410,#1f0f0b);border:1px solid #7a5a22}
 .bank>span:nth-child(2){flex:1;display:grid;line-height:1.2}.bank small{color:var(--mut);font-size:12px}.bank b{font-size:20px;color:var(--gold);font-variant-numeric:tabular-nums}
-.bank .btn{min-height:44px;padding:0 14px;font-size:14px}
+.bank .btn{min-height:40px;padding:0 12px;font-size:13px}
+.bk-btns{display:grid;gap:6px}
+.bk-code{background:none;border:0;padding:2px 0 0;text-align:left;color:var(--mut);font:500 12px Rubik,system-ui,sans-serif;cursor:pointer;min-height:24px}
+.bk-code b{color:var(--ink);font-size:12px;letter-spacing:.08em}
+.mod{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#7a1f22;color:#fff;font-size:10px;font-weight:700;vertical-align:middle}
 .store{display:grid;gap:12px;text-align:center}
 .store .amts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .store .amts button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#2c1610;cursor:pointer;display:grid;line-height:1.15;font-weight:600}
@@ -157,7 +161,7 @@ html.app .dl{display:none!important}
   <p class="sub" data-t="sub"></p>
   <div class="form">
     <div class="hello"><span><span data-t="hello"></span>, <b id="helloName"></b></span><button type="button" data-a="logout" data-t="change"></button></div>
-    <div class="bank"><span class="bk-ic"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#c9a24a"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff8" stroke-width="1.5"/></svg></span><span><small data-t="bank"></small><b id="bankVal">…</b></span><button type="button" class="btn" data-a="store" data-t="buyChips"></button></div>
+    <div class="bank"><span class="bk-ic"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#c9a24a"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff8" stroke-width="1.5"/></svg></span><span><small data-t="bank"></small><b id="bankVal">…</b><button type="button" class="bk-code" data-a="copyCode" id="bankCode"></button></span><span class="bk-btns"><button type="button" class="btn" data-a="store" data-t="buyChips"></button><button type="button" class="btn sec" data-a="send" data-t="sendChips"></button></span></div>
     <div class="row">
       <label><span data-t="country"></span><select id="fCountry"></select></label>
       <label><span data-t="lang"></span><select id="fLang"></select></label>
@@ -337,7 +341,7 @@ const okPhoto = d => typeof d === 'string' && d.length < 40000 && PHOTO_RE.test(
 const avOf = (id, av) => G.photos[id] ? `background-image:url(${G.photos[id]})` : avStyle(av);
 function makeBot(usedAv, usedNames) { const free = [...Array(NAV).keys()].filter(a => !usedAv.has(a)); const av = free.length ? free[Math.random() * free.length | 0] : Math.random() * NAV | 0; const opts = BOTS[av].filter(b => !usedNames.has(b[0])); const b = (opts.length ? opts : BOTS[av])[Math.random() * (opts.length || 3) | 0]; const p = PK.mkPlayer('bot' + Math.random().toString(36).slice(2, 7), b[0], b[1], true); p.av = av; p.bio = window.BOTCHAT ? BOTCHAT.line(b[1], 'bio') : ''; return p; }
 function addBots(st, n) { for (let i = 0; i < n; i++) st.players.push(makeBot(new Set(st.players.map(p => p.av)), new Set(st.players.map(p => p.name)))); }
-const meP = () => { const p = PK.mkPlayer(myId, myName(), prefs.cc, false); p.av = prefs.av; p.bio = (prefs.bio || '').slice(0, 80); return p; };
+const meP = () => { const p = PK.mkPlayer(myId, myName(), prefs.cc, false); p.chips = G.seat || PK.START; p.av = prefs.av; p.bio = (prefs.bio || '').slice(0, 80); return p; };
 const SLOTS_V = [[50, 87], [13, 68], [13, 31], [50, 10], [87, 31], [87, 68], [13, 35], [87, 35]];
 const SLOTS_H = [[50, 84], [17, 76], [17, 26], [50, 14], [83, 26], [83, 76], [9, 50], [91, 50]];
 const SLOTMAP = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 6, 3, 7], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
@@ -396,21 +400,22 @@ async function pix(action, extra = {}, keep = false) {
   const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'erro'); return d;
 }
 const fmt = n => Number(n || 0).toLocaleString(L === 'en' ? 'en-US' : 'pt-BR');
-function showBank() { const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); }
+function showBank() { const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
 async function ensureWallet() {
-  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; }
+  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; }
   catch (e) { G.bank = null; }
   showBank(); return G.bank;
 }
 // tira fichas da banca para sentar; sem internet, joga mesmo assim (sem banca)
 async function buyIn() {
   if (G.seated) return true;
+  G.seat = PK.START;
   try {
     if (!prefs.wid) await ensureWallet();
     const d = await pix('buyin'); G.bank = d.chips; showBank();
     if (!d.ok) { openStore(t('needChips')); return false; }
-    G.seated = true; return true;
-  } catch (e) { G.seated = false; return true; }
+    G.seated = true; G.seat = Math.max(1, Math.min(PK.START, d.seat | 0)) || PK.START; return true;
+  } catch (e) { G.seated = false; G.seat = PK.START; return true; }
 }
 function cashOut(amount, keep) {
   if (!G.seated) return; G.seated = false;
@@ -470,6 +475,31 @@ function showPix(c) {
       } else if (d.status === 'expired') { clearInterval(G.payT); const w = $('#payWait'); if (w) w.textContent = t('expired'); }
     } catch (e) {}
   }, 4000);
+}
+// enviar fichas para outra banca pelo código
+function openSend(msg) {
+  modal(`<div class="store"><h2>${esc(t('sendChips'))}</h2>
+    <p class="note">${esc(t('bank'))}: <b style="color:var(--gold)">${G.bank == null ? '—' : fmt(G.bank)}</b></p>
+    <label class="note" style="display:grid;gap:6px;text-align:left">${esc(t('toCode'))}<input id="sendTo" maxlength="8" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.15em;font-weight:600" placeholder="AB12CD34"></label>
+    <div class="amts">${[100, 500, 1000, 5000].map(v => `<button type="button" data-a="sendAmt" data-v="${v}">${fmt(v)}</button>`).join('')}</div>
+    <label class="note" style="display:grid;gap:6px;text-align:left">${esc(t('howMany'))}<input id="sendAmt" type="number" inputmode="numeric" min="1" step="1" value="1000"></label>
+    <p class="err" id="sendErr">${esc(msg || '')}</p>
+    <button class="btn" data-a="sendGo">${esc(t('sendNow'))}</button>
+    <button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'send');
+  $('#sendTo').addEventListener('input', e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+}
+async function sendGo() {
+  const to = $('#sendTo').value.trim(), amt = Math.floor(+$('#sendAmt').value || 0), er = $('#sendErr'), btn = document.querySelector('[data-a=sendGo]');
+  if (to.length !== 8) { er.textContent = t('badCode'); return; }
+  if (amt < 1) { er.textContent = t('badAmt'); return; }
+  if (G.bank != null && amt > G.bank) { er.textContent = t('noFunds'); return; }
+  btn.disabled = true; btn.textContent = t('connecting');
+  try {
+    const d = await pix('send', { to, amount: amt });
+    if (d.ok) { G.bank = d.chips; showBank(); modal(`<div class="store"><div class="ok">✅</div><h2>${esc(t('sentOk'))}</h2><p class="got"><b>${fmt(amt)}</b> ${esc(t('chipsW'))} → ${esc(d.toName || to)}</p><p class="note">${esc(t('bank'))}: <b style="color:var(--gold)">${fmt(d.chips)}</b></p><button class="btn" data-a="close">OK</button></div>`); return; }
+    er.textContent = t({ destino: 'badCode', mesma: 'ownCode', saldo: 'noFunds', valor: 'badAmt' }[d.reason] || 'payErr');
+  } catch (e) { er.textContent = t('payErr'); }
+  btn.disabled = false; btn.textContent = t('sendNow');
 }
 async function startLocalPaid() { if (await buyIn()) startLocal(); }
 function startLocal() {
@@ -538,7 +568,7 @@ async function joinRoom(code) {
   homeErr(t('connecting'));
   try { await openChannel(code); } catch (e) { homeErr(t('netErr')); return; }
   G.mode = 'client'; G.st = null;
-  const hello = () => send('join', { id: myId, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80), photo: prefs.usePhoto && okPhoto(prefs.photo) ? prefs.photo : '' });
+  const hello = () => send('join', { id: myId, seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80), photo: prefs.usePhoto && okPhoto(prefs.photo) ? prefs.photo : '' });
   hello(); const retry = setTimeout(hello, 2500);
   G.joinT = setTimeout(() => { clearTimeout(retry); if (!G.st) { closeOnline(); homeErr(t('notFound')); } }, 7000);
 }
@@ -723,7 +753,7 @@ function onMsg(ev, m) {
       const ex = st.players.find(p => p.id === m.id);
       if (ex) ex.left = false;
       else if (seated(st) >= 6 && !freeSeat(st)) { send('full', { to: m.id }); return; }
-      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); np.bio = String(m.bio || '').slice(0, 80); st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
+      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); np.bio = String(m.bio || '').slice(0, 80); np.chips = Math.max(1, Math.min(PK.START, m.seat | 0)) || PK.START; st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
       if (okPhoto(m.photo)) G.photos[String(m.id).slice(0, 12)] = m.photo;
       Object.entries(G.photos).forEach(([id, d]) => { if (st.players.some(p => p.id === id && !p.left)) send('photo', { id, d }); });
       after();
@@ -920,6 +950,10 @@ document.addEventListener('click', async e => {
   const a = b.dataset.a, st = G.st;
   if (a === 'local') startLocalPaid();
   else if (a === 'store') openStore();
+  else if (a === 'send') { if (!prefs.wid) await ensureWallet(); openSend(); }
+  else if (a === 'sendAmt') { const i = $('#sendAmt'); if (i) i.value = b.dataset.v; }
+  else if (a === 'sendGo') sendGo();
+  else if (a === 'copyCode' && G.code) { try { await navigator.clipboard.writeText(G.code); toast(t('codeCopied')); } catch (er) { toast(G.code); } }
   else if (a === 'amt') { G.buyR = +b.dataset.v; const i = $('#amtIn'); if (i) { i.value = G.buyR; i.oninput(); } }
   else if (a === 'genPix') genPix();
   else if (a === 'copyPix') { try { await navigator.clipboard.writeText(G.charge.brCode); toast(t('copiedPix')); } catch (er) { toast(t('copyFail')); } }

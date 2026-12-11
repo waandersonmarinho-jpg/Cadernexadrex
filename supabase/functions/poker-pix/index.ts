@@ -4,8 +4,9 @@
 //   wallet  → devolve a banca (cria uma nova com 1.000 fichas se não existir)
 //   buy     → cria (ou reaproveita) a cobrança Pix: valor escolhido (mínimo R$ 10), R$ 1 = 100 fichas
 //   status  → consulta a Woovi e credita as fichas quando o Pix for pago
-//   buyin   → tira fichas da banca para sentar na mesa
+//   buyin   → tira até 1.000 fichas da banca para sentar (com menos, senta com o que tem)
 //   cashout → devolve à banca as fichas que sobraram na mesa
+//   send    → envia fichas para outra banca pelo código dela (qualquer conta)
 // Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
 //   https://pwmnczoiybktyxavjbjl.supabase.co/functions/v1/poker-pix
 // Nunca confia no corpo do webhook: reconsulta a cobrança na Woovi antes de creditar.
@@ -48,7 +49,7 @@ async function woovi(path: string, init: RequestInit = {}) {
 const uuidRe = /^[0-9a-f-]{36}$/i;
 async function auth(wid: unknown, secret: unknown) {
   if (typeof wid !== "string" || !uuidRe.test(wid) || typeof secret !== "string" || secret.length < 20) return null;
-  const { data } = await db.from("pk_wallets").select("id,chips,secret_hash").eq("id", wid).maybeSingle();
+  const { data } = await db.from("pk_wallets").select("id,chips,secret_hash,code,is_mod").eq("id", wid).maybeSingle();
   if (!data || data.secret_hash !== (await sha(secret))) return null;
   return data;
 }
@@ -93,12 +94,12 @@ Deno.serve(async (req) => {
     const action = String(body.action);
     if (action === "wallet") {
       const w = await auth(body.wid, body.secret);
-      if (w) return json({ wid: w.id, chips: w.chips });
+      if (w) return json({ wid: w.id, chips: w.chips, code: w.code, mod: w.is_mod });
       const secret = crypto.randomUUID() + crypto.randomUUID();
       const name = String(body.name ?? "").replace(/[<>]/g, "").slice(0, 14) || null;
-      const { data, error } = await db.from("pk_wallets").insert({ secret_hash: await sha(secret), name }).select("id,chips").single();
+      const { data, error } = await db.from("pk_wallets").insert({ secret_hash: await sha(secret), name }).select("id,chips,code").single();
       if (error) return json({ error: "Não foi possível criar a banca" }, 500);
-      return json({ wid: data.id, secret, chips: data.chips, created: true });
+      return json({ wid: data.id, secret, chips: data.chips, code: data.code, mod: false, created: true });
     }
 
     const w = await auth(body.wid, body.secret);
@@ -140,9 +141,11 @@ Deno.serve(async (req) => {
     }
 
     if (action === "buyin") {
-      const { data: bal } = await db.rpc("pk_move", { p_wallet: w.id, p_delta: -TABLE_BUYIN });
-      if (bal === null || bal === undefined) return json({ ok: false, chips: w.chips, need: TABLE_BUYIN });
-      return json({ ok: true, chips: bal, seat: TABLE_BUYIN });
+      // senta com até 1.000 fichas; com menos, senta com tudo o que tem (joga até zerar)
+      const { data } = await db.rpc("pk_buyin", { p_wallet: w.id, p_max: TABLE_BUYIN });
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) return json({ ok: false, chips: 0 });
+      return json({ ok: true, chips: row.balance, seat: row.taken });
     }
 
     if (action === "cashout") {
@@ -151,6 +154,15 @@ Deno.serve(async (req) => {
       if (amt === 0) return json({ ok: true, chips: w.chips });
       const { data: bal } = await db.rpc("pk_move", { p_wallet: w.id, p_delta: amt });
       return json({ ok: true, chips: bal });
+    }
+
+    if (action === "send") {
+      const amount = Math.floor(Number(body.amount));
+      const to = String(body.to || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 8);
+      const { data } = await db.rpc("pk_transfer", { p_from: w.id, p_to_code: to, p_amount: amount });
+      const r = Array.isArray(data) ? data[0] : data;
+      if (!r || !r.ok) return json({ ok: false, reason: r?.msg || "erro", chips: r?.balance ?? w.chips });
+      return json({ ok: true, chips: r.balance, toName: r.to_name });
     }
 
     return json({ error: "Ação inválida" }, 400);
