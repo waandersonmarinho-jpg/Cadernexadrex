@@ -94,6 +94,9 @@ h1 b{color:var(--gold);font-weight:800}
 .st-again{background:none;border:0;color:var(--gold);font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 #splash.reveal{animation:crew 2.4s ease-out both}
 @keyframes crew{from{background-size:auto 118%}to{background-size:cover}}
+.musb{display:inline-grid;place-items:center;min-width:44px;min-height:40px;padding:0 10px;cursor:pointer}
+.musb .ic-off,.musb[aria-pressed=false] .ic-on{display:none}.musb[aria-pressed=false] .ic-off{display:block}
+.sp-mus{position:absolute;z-index:6;top:calc(14px + env(safe-area-inset-top));left:14px;border-radius:99px;border:1px solid #ffffff40;background:#0006;color:#f6efe4;min-height:44px}
 .dl{display:flex;align-items:center;justify-content:center;gap:8px}
 .sp-card .dl{grid-column:1/-1}
 html .dl{display:none}
@@ -106,6 +109,7 @@ html.app .dl{display:none!important}
 .hello button{background:none;border:0;color:var(--gold);font:600 14px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px}
 </style>
 <section id="splash" class="scr on">
+  <button type="button" class="musb sp-mus" data-a="music" aria-pressed="true"><svg class="ic-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/></svg><svg class="ic-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
   <div id="story" hidden><div class="st-bg"></div><p class="st-line" id="stLine" aria-live="polite"></p><button type="button" class="st-skip" data-a="skip"><span data-t="skip"></span> ›</button></div>
   <h1 class="sp-title">Cadernex <b>Poker</b></h1>
   <p class="sp-sub" data-t="spSub"></p>
@@ -247,7 +251,7 @@ html.app .dl{display:none!important}
 .toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f4f1e8;color:#14261d;padding:8px 16px;border-radius:99px;font-weight:600;font-size:14px;z-index:10;animation:dl .3s}
 </style>
 <section id="game" class="scr">
-  <div class="top"><button class="btn sec x" data-a="leave" data-t="leave"></button><button class="btn sec x chatb" data-a="chat" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><span data-t="chat"></span><b class="badge" id="badge" hidden>0</b></button><div class="info" id="info"></div></div>
+  <div class="top"><button class="btn sec x" data-a="leave" data-t="leave"></button><button class="btn sec x musb" data-a="music" aria-pressed="true"><svg class="ic-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/></svg><svg class="ic-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button><button class="btn sec x chatb" data-a="chat" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><span data-t="chat"></span><b class="badge" id="badge" hidden>0</b></button><div class="info" id="info"></div></div>
   <div class="tbl" id="tbl"><div class="stage" id="stage"><div id="seats"></div></div></div>
   <div class="bar" id="bar"></div>
 </section>
@@ -256,6 +260,7 @@ html.app .dl{display:none!important}
 
 <script src="engine.js"></script>
 <script src="i18n.js"></script>
+<script src="music.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -283,7 +288,7 @@ const flag = c => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].ma
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-let prefs = { name: '', cc: '', lang: '', bots: 5, av: Math.random() * 12 | 0, variant: 'holdem', limit: 'nl' };
+let prefs = { music: true, name: '', cc: '', lang: '', bots: 5, av: Math.random() * 12 | 0, variant: 'holdem', limit: 'nl' };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('pkc') || '{}')); } catch (e) {}
 if (!prefs.v5) { prefs.bots = 5; prefs.v5 = 1; }
 const save = () => { try { localStorage.setItem('pkc', JSON.stringify(prefs)); } catch (e) {} };
@@ -645,6 +650,7 @@ document.addEventListener('click', async e => {
   else if (a === 'chat') openChat(true);
   else if (a === 'chatClose') openChat(false);
   else if (a === 'quick') sendChat(b.textContent);
+  else if (a === 'music') { prefs.music = !window.MUSIC.on; save(); prefs.music ? window.MUSIC.start() : window.MUSIC.stop(); updMus(); }
   else if (a === 'skip') endStory();
   else if (a === 'story') playStory();
   else if (a === 'logout') { renderHome(); show('splash'); setTimeout(() => $('#spNick').select(), 50); }
@@ -678,6 +684,10 @@ function fitStage() {
   sg.style.width = w + 'px'; sg.style.height = h + 'px'; sg.classList.toggle('land', land);
   if (G.land !== land) { G.land = land; if (G.st && G.st.stage !== 'lobby') renderTable(); }
 }
+// trilha sonora: começa no primeiro toque (regra dos navegadores) se estiver ligada
+function updMus() { document.querySelectorAll('.musb').forEach(b => { b.setAttribute('aria-pressed', String(!!prefs.music)); b.setAttribute('aria-label', t('music') + (prefs.music ? ' ✓' : '')); }); }
+addEventListener('pointerdown', e => { if (prefs.music && window.MUSIC && !window.MUSIC.on && !e.target.closest('.musb')) { window.MUSIC.start(); updMus(); } }, true);
+updMus();
 // história de abertura: o navio chega à Ilha das Cartas
 function playStory() {
   let reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
