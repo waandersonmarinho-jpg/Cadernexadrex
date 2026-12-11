@@ -33,7 +33,7 @@ def proc(src,dst,red=False,pal=None):
   blur=cv2.GaussianBlur(t,(0,0),2.2)
   spec=np.clip((t-blur)*3.2,0,1)          # brilho fino nas arestas/relevos
   t2=np.clip(t+spec*0.35,0,1)
-  out=lerp_pal(t2,pal or PAL)
+  out=lerp_pal(t2,pal if isinstance(pal,list) else PAL)
   # destaques dourados: realces locais fortes viram filetes de ouro/bronze
   gold_m=np.clip((t-blur-0.12)*5,0,1)*np.clip((t-0.62)*4,0,1)
   gold_m=np.clip(cv2.GaussianBlur(gold_m,(0,0),0.8)*1.3,0,1)
@@ -46,6 +46,7 @@ def proc(src,dst,red=False,pal=None):
     rm=cv2.GaussianBlur(rm,(0,0),1.5)*np.clip((0.82-t)*4,0,1)*0.9
     redc=lerp_pal(t,[(0,(30,3,6)),(0.35,(110,12,18)),(0.65,(190,34,36)),(1,(240,110,95))])
     out=out*(1-rm[...,None])+redc*rm[...,None]
+  if pal=='orig': out=rgb.copy()  # cor original (rainha e rei)
   # --- base preta fosca com anel dourado ---
   tb=np.clip((L-0.3)/0.6,0,1)
   bcol=np.stack([14+tb*46,14+tb*44,16+tb*46],-1)
@@ -90,7 +91,7 @@ def proc(src,dst,red=False,pal=None):
   return ytop
 SH={}
 for k in 'PRNBQK':
-  print(k,proc(f'/tmp/bp/orig/b{k}.png',f'/tmp/bp/b{k}.png',red=(k=='P'),pal=(BLUE if k=='N' else REDP if k=='B' else YELP if k=='R' else None)))
+  print(k,proc(f'/tmp/bp/orig/b{k}.png',f'/tmp/bp/b{k}.png',red=(k=='P'),pal=(BLUE if k=='N' else REDP if k=='B' else YELP if k=='R' else 'orig' if k in 'QK' else None)))
 ims=[Image.open(f'/tmp/bp/b{k}.png') for k in 'PRNBQK']
 W=sum(i.width for i in ims);c=Image.new('RGBA',(W,400),(140,110,80,255));x=0
 for i in ims:c.alpha_composite(i,(x,0));x+=i.width
