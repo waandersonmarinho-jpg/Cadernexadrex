@@ -1,12 +1,13 @@
 import numpy as np, cv2, sys
 from PIL import Image
 GOLD=np.array([255,198,92.])
+BLUE=[(0,(3,8,26)),(0.28,(8,34,98)),(0.52,(18,78,190)),(0.76,(70,145,240)),(0.9,(170,210,255)),(1,(245,250,255))]  # azul Ferrari metálico (cavalo)
 def lerp_pal(t,stops):
   t=np.clip(t,0,1);xs=[s[0] for s in stops];out=np.zeros(t.shape+(3,))
   for c in range(3): out[...,c]=np.interp(t,xs,[s[1][c] for s in stops])
   return out
 PAL=[(0,(10,11,15)),(0.26,(42,46,56)),(0.5,(98,104,116)),(0.72,(170,176,188)),(0.88,(214,219,228)),(1,(250,252,255))]
-def proc(src,dst,red=False):
+def proc(src,dst,red=False,pal=None):
   im=np.asarray(Image.open(src).convert('RGBA')).astype(np.float32)
   rgb=im[...,:3];a=im[...,3];H,W=a.shape;op=a>40
   L=(0.299*rgb[...,0]+0.587*rgb[...,1]+0.114*rgb[...,2])/255
@@ -30,7 +31,7 @@ def proc(src,dst,red=False):
   blur=cv2.GaussianBlur(t,(0,0),2.2)
   spec=np.clip((t-blur)*3.2,0,1)          # brilho fino nas arestas/relevos
   t2=np.clip(t+spec*0.35,0,1)
-  out=lerp_pal(t2,PAL)
+  out=lerp_pal(t2,pal or PAL)
   # destaques dourados: realces locais fortes viram filetes de ouro/bronze
   gold_m=np.clip((t-blur-0.12)*5,0,1)*np.clip((t-0.62)*4,0,1)
   gold_m=np.clip(cv2.GaussianBlur(gold_m,(0,0),0.8)*1.3,0,1)
@@ -81,7 +82,7 @@ def proc(src,dst,red=False):
   Image.fromarray(o).save(dst)
   return ytop
 for k in 'PRNBQK':
-  print(k,proc(f'/tmp/bp/orig/b{k}.png',f'/tmp/bp/b{k}.png',red=(k=='P')))
+  print(k,proc(f'/tmp/bp/orig/b{k}.png',f'/tmp/bp/b{k}.png',red=(k=='P'),pal=(BLUE if k=='N' else None)))
 ims=[Image.open(f'/tmp/bp/b{k}.png') for k in 'PRNBQK']
 W=sum(i.width for i in ims);c=Image.new('RGBA',(W,400),(140,110,80,255));x=0
 for i in ims:c.alpha_composite(i,(x,0));x+=i.width
