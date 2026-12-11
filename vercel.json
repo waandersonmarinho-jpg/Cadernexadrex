@@ -76,5 +76,17 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/poker",
+      "destination": "https://cadernexadrex-poker.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/poker/:path*",
+      "destination": "https://cadernexadrex-poker.vercel.app/:path*",
+      "permanent": false
+    }
   ]
 }

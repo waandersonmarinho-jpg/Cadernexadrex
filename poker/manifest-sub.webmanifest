@@ -11,19 +11,19 @@
   "lang": "pt-BR",
   "icons": [
     {
-      "src": "/poker/icon-192.png",
+      "src": "/poker/icon-192-v2.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/poker/icon-512.png",
+      "src": "/poker/icon-512-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/poker/icon-maskable.png",
+      "src": "/poker/icon-maskable-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -40,21 +40,21 @@
   ],
   "screenshots": [
     {
-      "src": "/poker/shots/celular-1.jpg",
+      "src": "/poker/shots/v2-celular-1.jpg",
       "sizes": "780x1688",
       "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "Tela inicial"
+      "label": "Abertura com a tripulação"
     },
     {
-      "src": "/poker/shots/celular-2.jpg",
+      "src": "/poker/shots/v2-celular-2.jpg",
       "sizes": "780x1688",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Mesa com 6 jogadores"
     },
     {
-      "src": "/poker/shots/computador.jpg",
+      "src": "/poker/shots/v2-computador.jpg",
       "sizes": "1280x720",
       "type": "image/jpeg",
       "form_factor": "wide",
@@ -68,7 +68,7 @@
       "url": "/poker#bots",
       "icons": [
         {
-          "src": "/poker/icon-192.png",
+          "src": "/poker/icon-192-v2.png",
           "sizes": "192x192"
         }
       ]

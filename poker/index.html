@@ -13,8 +13,8 @@ if (/^\/poker(\/|$)/.test(location.pathname)) document.write('<base href="/poker
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.write('<link rel="manifest" href="' + (/^\/poker(\/|$)/.test(location.pathname) ? '/poker/manifest-sub.webmanifest' : 'manifest.webmanifest') + '">');</script>
-<link rel="icon" href="favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon-v2.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -683,7 +683,7 @@ function installApp() {
   if (G.bip) { const ev = G.bip; ev.prompt(); ev.userChoice.then(r => { if (r.outcome === 'accepted') { G.bip = null; document.documentElement.classList.remove('can-install'); } }).catch(() => {}); return; }
   if (!isIOS) { toast(t('installSoon')); return; } // o Chrome ainda não liberou: em poucos segundos o mesmo botão instala direto
   const steps = t('stepsIos');
-  modal(`<img src="icon-192.png" alt="" width="72" height="72" style="margin:0 auto;border-radius:16px"><h2>${esc(t('download'))}</h2><ol class="steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol><button class="btn" data-a="close">${esc(t('gotIt'))}</button>`);
+  modal(`<img src="icon-192-v2.png" alt="" width="72" height="72" style="margin:0 auto;border-radius:16px"><h2>${esc(t('download'))}</h2><ol class="steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol><button class="btn" data-a="close">${esc(t('gotIt'))}</button>`);
 }
 try { if ('serviceWorker' in navigator && location.protocol === 'https:') (/^\/poker(\/|$)/.test(location.pathname) ? navigator.serviceWorker.register('/poker/sw.js', { scope: '/poker' }) : navigator.serviceWorker.register('sw.js')).catch(() => {}); } catch (e) {}
 
