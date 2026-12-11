@@ -94,6 +94,11 @@ h1 b{color:var(--gold);font-weight:800}
 .st-again{background:none;border:0;color:var(--gold);font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 #splash.reveal{animation:crew 2.4s ease-out both}
 @keyframes crew{from{background-size:auto 118%}to{background-size:cover}}
+.dl{display:flex;align-items:center;justify-content:center;gap:8px}
+.sp-card .dl{grid-column:1/-1}
+html.app .dl{display:none}
+.steps{text-align:left;margin:0;padding-left:22px;display:grid;gap:8px;color:var(--ink)}
+.steps b{color:var(--gold)}
 .hello{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--mut)}
 .hello b{color:var(--ink)}
 .hello button{background:none;border:0;color:var(--gold);font:600 14px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px}
@@ -106,6 +111,7 @@ h1 b{color:var(--gold);font-weight:800}
     <label><span data-t="nick"></span><input id="spNick" maxlength="14" autocomplete="nickname" enterkeyhint="go"></label>
     <p class="err" id="spErr" role="alert"></p>
     <button class="btn" type="submit" data-t="enter"></button>
+    <button class="btn sec dl" type="button" data-a="install"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span data-t="download"></span></button>
   </form>
   <p class="sp-credit"><button type="button" class="st-again" data-a="story" data-t="replay"></button> · <span data-t="madeBy"></span> <b>Cadernex Labs</b></p>
 </section>
@@ -134,7 +140,7 @@ h1 b{color:var(--gold);font-weight:800}
     <button class="btn sec" data-a="create" data-t="createRoom"></button>
     <div class="row"><input id="fCode" class="code" maxlength="5" autocomplete="off" autocapitalize="characters"><button class="btn sec" data-a="join" style="flex:0 0 110px" data-t="joinRoom"></button></div>
     <p class="err" id="homeErr" role="alert"></p>
-    <button class="btn sec" id="installBtn" data-a="install" data-t="install" hidden></button>
+    <button class="btn sec dl" data-a="install"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span data-t="download"></span></button>
   </div>
   <footer class="credit"><span data-t="madeBy"></span> <b>Cadernex Labs</b> · © 2026</footer>
 </section>
@@ -562,7 +568,8 @@ document.addEventListener('click', async e => {
   if (a === 'local') startLocal();
   else if (a === 'create') createRoom();
   else if (a === 'join') joinRoom($('#fCode').value.trim());
-  else if (a === 'install' && G.bip) { G.bip.prompt(); G.bip = null; $('#installBtn').hidden = true; }
+  else if (a === 'install') installApp();
+  else if (a === 'close') closeModal();
   else if (a === 'fold' || a === 'check' || a === 'call') doAct(a);
   else if (a === 'raiseOpen') { G.raiseOpen = !G.raiseOpen; render(); }
   else if (a === 'rv') { G.rv = +b.dataset.v; render(); }
@@ -585,7 +592,17 @@ setInterval(() => {
   updTimer();
 }, 400);
 addEventListener('pagehide', () => { if (G.ch) send('bye', { id: myId }); });
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.bip = e; $('#installBtn').hidden = false; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.bip = e; });
+addEventListener('appinstalled', () => { G.bip = null; document.documentElement.classList.add('app'); toast(t('installed')); });
+// baixar o app: instala direto onde o navegador deixa; no iPhone mostra o passo a passo
+const isApp = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+if (isApp()) document.documentElement.classList.add('app');
+function installApp() {
+  if (G.bip) { const ev = G.bip; G.bip = null; ev.prompt(); return; }
+  const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /android/i.test(ua);
+  const steps = t(ios ? 'stepsIos' : android ? 'stepsAndroid' : 'stepsDesktop');
+  modal(`<img src="icon-192.png" alt="" width="72" height="72" style="margin:0 auto;border-radius:16px"><h2>${esc(t('download'))}</h2><ol class="steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol><button class="btn" data-a="close">${esc(t('gotIt'))}</button>`);
+}
 try { if ('serviceWorker' in navigator && location.protocol === 'https:') (/^\/poker(\/|$)/.test(location.pathname) ? navigator.serviceWorker.register('/poker/sw.js', { scope: '/poker' }) : navigator.serviceWorker.register('sw.js')).catch(() => {}); } catch (e) {}
 
 function fitStage() {
