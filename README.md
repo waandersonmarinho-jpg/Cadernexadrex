@@ -100,3 +100,7 @@ Servidor Node.js + TypeScript + Socket.io que controla inscrições, chaves, rel
 
 Versão Google Play: no build da loja use `lojaApp: true` no `config.js`. Os campeonatos pagos, e qualquer link para eles, somem do app.
 Termos de Uso e Regulamento: `termos.html` (minuta, revisar com advogado).
+
+## Poker Cadernex
+
+A pasta [`poker/`](poker/) tem o Poker Cadernex (6 modalidades, bots e salas online), publicado em `/poker`. Desenvolvido por Cadernex Labs.

@@ -6,7 +6,7 @@
    - Supabase, CDN do online e campeonatos: nunca são guardados (sempre rede).
    Para forçar todos os aparelhos a baixar tudo de novo, mude VERSAO.
    ===================================================================== */
-const VERSAO = 'xg-v29';
+const VERSAO = 'xg-v30';
 const ESSENCIAIS = [
   '/', '/index.html', '/config.js', '/multiplayer.js', '/campeonato.js', '/manifest.webmanifest', '/termos.html',
   '/arena.jpg', '/pedestal.webp', '/g-light.jpg', '/g-dark.jpg', '/g-frame.jpg',
@@ -38,6 +38,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Supabase, CDN, fontes: direto na rede
+  if (url.pathname === '/poker' || url.pathname.startsWith('/poker/')) return; // Poker Cadernex tem o próprio service worker
 
   if (ehImagem(url)) {
     // cache primeiro; as peças têm ?v= na URL, então a versão nova vira outra entrada
