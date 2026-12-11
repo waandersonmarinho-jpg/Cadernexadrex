@@ -165,6 +165,7 @@ h1 b{color:var(--gold);font-weight:800}
 .rz input[type=range]{min-height:36px;padding:0;accent-color:var(--gold);background:none;border:0}
 .pre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pre button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#2c1610;font-size:13px;cursor:pointer}
+.fly{position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;pointer-events:none;z-index:6;background:radial-gradient(circle,#fff 0 20%,var(--c) 21% 56%,#fff 57% 67%,var(--c) 68%);box-shadow:0 2px 4px #0009}
 .myhand{font-size:13px;color:var(--gold);text-align:center;margin-top:-2px}
 @media (min-width:700px){.seat{width:110px}.nm{max-width:110px;font-size:13px}.av{width:64px;height:64px}.av .fb{width:26px;height:26px;font-size:15px;margin-top:-13px}.sc .cd{--w:34px}.sc{height:48px}.seat.me .sc{height:80px}.seat.me .sc .cd{--w:56px}.bar{max-width:640px;width:100%;margin:0 auto;border-radius:18px 18px 0 0}}
 #modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
@@ -401,7 +402,7 @@ function renderTable() {
     const turn = st.turn === pi && PK.ACTIVE.includes(st.stage);
     const waiting = !p.cards.length && p.chips > 0 && PK.ACTIVE.includes(st.stage);
     const tag = waiting ? t('waiting') : PK.PHASES.includes(st.stage) && !p.folded && p.cards.length && !p.drawn ? '…' : (p.lastAct || '').startsWith('drew:') ? t('drew') + ' ' + p.lastAct.slice(5) : p.lastAct ? t(p.lastAct) : '';
-    h += `<div class="seat ${me ? 'me' : ''} ${turn ? 'turn' : ''} ${winners.has(p.id) ? 'win' : ''} ${p.folded || (p.chips + p.total === 0 && !winners.has(p.id)) ? 'fold' : ''}" style="left:${x}%;top:${y}%">
+    h += `<div data-id="${esc(p.id)}" class="seat ${me ? 'me' : ''} ${turn ? 'turn' : ''} ${winners.has(p.id) ? 'win' : ''} ${p.folded || (p.chips + p.total === 0 && !winners.has(p.id)) ? 'fold' : ''}" style="left:${x}%;top:${y}%">
       <div class="sc ${cards.length > 3 ? 'many' : ''}">${cards.map((c, k) => cardHtml(c, me && stud && !shown && !(p.up && p.up[k]) ? 'dn' : '')).join('')}</div>
       <div class="av" style="${avStyle(p.av)}"><span class="fb">${flag(p.cc)}</span>${tag ? `<span class="la">${esc(tag)}</span>` : ''}</div>
       <div class="nm">${esc(p.name)}</div><div class="chp">${p.chips}</div>
@@ -416,8 +417,35 @@ function renderTable() {
   const pot = PK.potOf(st);
   h += `<div class="mid"><div class="pot">${esc(t('pot'))} ${pot}</div><div class="board">${board}</div><div class="msg">${msg}</div></div>`;
   $('#seats').innerHTML = h;
+  if (st.stage === 'done' && st.result && G.flown !== st.hand) { G.flown = st.hand; requestAnimationFrame(() => flyChips(st)); }
   $('#info').textContent = (G.code && G.mode !== 'local' ? t('room') + ' ' + G.code + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + PK.ANTE : PK.SBL + '/' + PK.BBL);
   updTimer();
+}
+// fichas voando do pote até quem ganhou
+function flyChips(st) {
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+  const sg = $('#stage'), pot = sg.querySelector('.pot'); if (!pot || !sg.animate) return;
+  const sr = sg.getBoundingClientRect(), pr = pot.getBoundingClientRect();
+  const x0 = pr.left + pr.width / 2 - sr.left, y0 = pr.top + pr.height / 2 - sr.top;
+  const cols = ['#b8232f', '#1d7a46', '#1f4fa8', '#222', '#c9a24a'];
+  st.result.winners.forEach((w, wi) => {
+    const sel = `.seat[data-id="${CSS.escape(w.id)}"] .av`, av = sg.querySelector(sel); if (!av) return;
+    const r = av.getBoundingClientRect(), x1 = r.left + r.width / 2 - sr.left, y1 = r.top + r.height / 2 - sr.top;
+    const n = Math.min(16, 6 + Math.round(w.amt / 120)), d0 = wi * 300;
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('i'); c.className = 'fly'; c.style.setProperty('--c', cols[i % 5]); sg.appendChild(c);
+      const jx = (Math.random() - .5) * 34, jy = (Math.random() - .5) * 14;
+      const mx = (x0 + x1) / 2 + (Math.random() - .5) * 70, my = Math.min(y0, y1) - 50 - Math.random() * 50;
+      const a = c.animate([
+        { transform: `translate(${x0 + jx - 10}px,${y0 + jy - 10}px) scale(.6)`, opacity: 0 },
+        { transform: `translate(${x0 + jx - 10}px,${y0 + jy - 10}px) scale(1)`, opacity: 1, offset: .12 },
+        { transform: `translate(${mx - 10}px,${my - 10}px) scale(1.2) rotate(180deg)`, offset: .55 },
+        { transform: `translate(${x1 - 10}px,${y1 - 10}px) scale(.55) rotate(360deg)`, opacity: .85 }
+      ], { duration: 950, delay: d0 + i * 55, easing: 'cubic-bezier(.3,.6,.35,1)', fill: 'both' });
+      a.onfinish = () => c.remove();
+    }
+    setTimeout(() => { const v = $('#stage').querySelector(sel); if (v) v.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }); }, d0 + n * 55 + 900);
+  });
 }
 function renderBar() {
   const st = G.st, i = meIdx(), p = st.players[i], bar = $('#bar');

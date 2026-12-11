@@ -1,4 +1,4 @@
-const C = 'poker-cadernex-v10';
+const C = 'poker-cadernex-v11';
 const B = new URL('./', self.location).pathname; // '/poker/' dentro do xadrez, '/' no endereço próprio
 const HOME = B === '/' ? '/' : B.slice(0, -1);
 const SHELL = [HOME, B + 'engine.js', B + 'i18n.js', B + (B === '/' ? 'manifest.webmanifest' : 'manifest-sub.webmanifest'), B + 'icon.svg', B + 'icon-192.png', B + 'icon-512.png', B + 'icon-maskable.png', B + 'mesa.jpg', B + 'mesa-v.jpg', B + 'mesa-h.jpg', B + 'a0.jpg', B + 'a1.jpg', B + 'a2.jpg', B + 'a3.jpg', B + 'a4.jpg', B + 'a5.jpg', B + 'cards/Js.jpg', B + 'cards/Jh.jpg', B + 'cards/Jc.jpg', B + 'cards/Jd.jpg', B + 'cards/Qs.jpg', B + 'cards/Qh.jpg', B + 'cards/Qc.jpg', B + 'cards/Qd.jpg', B + 'cards/Ks.jpg', B + 'cards/Kh.jpg', B + 'cards/Kc.jpg', B + 'cards/Kd.jpg'];
