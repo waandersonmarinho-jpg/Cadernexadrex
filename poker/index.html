@@ -402,7 +402,7 @@ async function pix(action, extra = {}, keep = false) {
 const fmt = n => Number(n || 0).toLocaleString(L === 'en' ? 'en-US' : 'pt-BR');
 function showBank() { const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
 async function ensureWallet() {
-  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; }
+  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; }
   catch (e) { G.bank = null; }
   showBank(); return G.bank;
 }
@@ -480,6 +480,7 @@ function showPix(c) {
 function openSend(msg) {
   modal(`<div class="store"><h2>${esc(t('sendChips'))}</h2>
     <p class="note">${esc(t('bank'))}: <b style="color:var(--gold)">${G.bank == null ? '—' : fmt(G.bank)}</b></p>
+    ${G.sendable != null && G.sendable < (G.bank || 0) ? `<p class="fine">${esc(t('canSend'))}: <b style="color:var(--gold)">${fmt(G.sendable)}</b> · ${esc(t('freeRule'))}</p>` : ''}
     <label class="note" style="display:grid;gap:6px;text-align:left">${esc(t('toCode'))}<input id="sendTo" maxlength="8" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.15em;font-weight:600" placeholder="AB12CD34"></label>
     <div class="amts">${[100, 500, 1000, 5000].map(v => `<button type="button" data-a="sendAmt" data-v="${v}">${fmt(v)}</button>`).join('')}</div>
     <label class="note" style="display:grid;gap:6px;text-align:left">${esc(t('howMany'))}<input id="sendAmt" type="number" inputmode="numeric" min="1" step="1" value="1000"></label>
@@ -496,8 +497,9 @@ async function sendGo() {
   btn.disabled = true; btn.textContent = t('connecting');
   try {
     const d = await pix('send', { to, amount: amt });
-    if (d.ok) { G.bank = d.chips; showBank(); modal(`<div class="store"><div class="ok">✅</div><h2>${esc(t('sentOk'))}</h2><p class="got"><b>${fmt(amt)}</b> ${esc(t('chipsW'))} → ${esc(d.toName || to)}</p><p class="note">${esc(t('bank'))}: <b style="color:var(--gold)">${fmt(d.chips)}</b></p><button class="btn" data-a="close">OK</button></div>`); return; }
-    er.textContent = t({ destino: 'badCode', mesma: 'ownCode', saldo: 'noFunds', valor: 'badAmt' }[d.reason] || 'payErr');
+    if (d.ok) { G.bank = d.chips; if (G.sendable != null) G.sendable = Math.max(0, G.sendable - amt); showBank(); modal(`<div class="store"><div class="ok">✅</div><h2>${esc(t('sentOk'))}</h2><p class="got"><b>${fmt(amt)}</b> ${esc(t('chipsW'))} → ${esc(d.toName || to)}</p><p class="note">${esc(t('bank'))}: <b style="color:var(--gold)">${fmt(d.chips)}</b></p><button class="btn" data-a="close">OK</button></div>`); return; }
+    if (d.reason === 'bloqueado') { G.sendable = d.sendable; er.textContent = t('freeRule') + ' ' + t('canSend') + ': ' + fmt(d.sendable || 0) + '.'; }
+    else er.textContent = t({ destino: 'badCode', mesma: 'ownCode', saldo: 'noFunds', valor: 'badAmt' }[d.reason] || 'payErr');
   } catch (e) { er.textContent = t('payErr'); }
   btn.disabled = false; btn.textContent = t('sendNow');
 }
