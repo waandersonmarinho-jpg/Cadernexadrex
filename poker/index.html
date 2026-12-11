@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<base href="/poker/">
+<script>/* dentro do site do xadrez (/poker) os arquivos ficam na pasta /poker/; no endereço próprio, na raiz */
+if (/^\/poker(\/|$)/.test(location.pathname)) document.write('<base href="/poker/">');</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Poker Cadernex</title>
 <meta name="claude:search" content="Jogo de poker Texas Hold'em instalável como app (PWA). Texas Hold'em, Omaha, Short Deck, Pineapple, 7 Card Stud e 5 Card Draw. Jogue contra bots ou crie uma sala online e chame amigos pelo código. Cada jogador escolhe o país, que aparece como bandeira numa mesa de feltro verde com borda de couro, madeira e porta-copos de latão vista de cima, e o app fala seis idiomas.">
@@ -11,7 +12,7 @@
 <meta name="theme-color" content="#140707">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest">
+<script>document.write('<link rel="manifest" href="' + (/^\/poker(\/|$)/.test(location.pathname) ? '/poker/manifest-sub.webmanifest' : 'manifest.webmanifest') + '">');</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -496,7 +497,7 @@ setInterval(() => {
 }, 400);
 addEventListener('pagehide', () => { if (G.ch) send('bye', { id: myId }); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.bip = e; $('#installBtn').hidden = false; });
-try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/poker/sw.js', { scope: '/poker' }).catch(() => {}); } catch (e) {}
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') (/^\/poker(\/|$)/.test(location.pathname) ? navigator.serviceWorker.register('/poker/sw.js', { scope: '/poker' }) : navigator.serviceWorker.register('sw.js')).catch(() => {}); } catch (e) {}
 
 function fitStage() {
   const tb = $('#tbl'), sg = $('#stage'), W = tb.clientWidth, H = tb.clientHeight; if (!W || !H) return;

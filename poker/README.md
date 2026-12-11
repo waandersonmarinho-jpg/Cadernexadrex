@@ -4,7 +4,7 @@ Poker instalável como app (PWA), com 6 modalidades. Jogue contra bots ou crie u
 
 Desenvolvido por **Cadernex Labs**.
 
-**Jogar:** https://www.cadernexadrez.com.br/poker
+**Jogar:** https://www.cadernexadrez.com.br/poker (e no endereço próprio na Vercel)
 
 ## Recursos
 
@@ -36,9 +36,12 @@ O anfitrião roda a lógica da mesa; se ele sair, a sala fecha. Cada jogador tem
 | `sw.js` | Service worker (cache offline) |
 | `manifest.webmanifest`, `icon*` | Dados de instalação do PWA |
 
-## Publicação
+## Publicação na Vercel
 
-Fica na pasta `/poker` do site Cadernexadrex na Vercel; sobe junto a cada push na `main`, sem build.
+O poker roda em dois lugares a partir desta mesma pasta:
+
+- **Endereço próprio:** projeto separado na Vercel, importando este repositório com **Root Directory = `poker`** (Framework: Other, sem build).
+- **Dentro do xadrez:** `www.cadernexadrez.com.br/poker`.
 
 ---
 
