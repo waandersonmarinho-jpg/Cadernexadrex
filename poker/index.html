@@ -203,7 +203,6 @@ html.app .dl{display:none!important}
 .ch-main{background:var(--gold);color:#1d1404}
 .ch-x{background:#2c1610;color:var(--mut);font-size:18px}
 .ch-rec{display:none}
-#chat.local .ch-ic,#chat.local #chMain[data-a=recStart]{display:none}
 #chat.rec .ch-rec{display:flex}#chat.rec .ch-form,#chat.rec .ch-quick{display:none}
 .ch-rec .dot{width:12px;height:12px;border-radius:50%;background:#e53935;animation:blink 1s infinite}
 .ch-rec b{font-variant-numeric:tabular-nums}
@@ -460,7 +459,7 @@ function addChat(m) {
     msg.data = d; msg.dur = Math.min(60, Math.max(0, +m.dur || 0));
   }
   G.chat.push(msg);
-  if (kind === 'text' && !String(msg.id).startsWith('bot')) botReply(msg);
+  if (!String(msg.id).startsWith('bot')) botReply(msg);
   if (G.chat.length > 60) { G.chat.shift(); if (G.playing != null) stopAud(); }
   if (!$('#chat').classList.contains('on') && m.id !== myId) G.unread++;
   renderChat();
@@ -473,11 +472,11 @@ function sendChat(text) {
   if (G.ch) send('chat', m); addChat(m);
 }
 function sendMedia(kind, data, dur) {
-  if (!G.ch) return;
+  if (!G.ch && G.mode !== 'local') return;
   if (data.length > MAXMEDIA) { toast(t('tooBig')); return; }
   const now = Date.now(); if (now - (G.lastChat || 0) < 1500) { toast(t('wait')); return; } G.lastChat = now;
   const m = { id: myId, name: myName(), cc: prefs.cc, av: prefs.av, kind, data, dur };
-  send('chat', m); addChat(m);
+  if (G.ch) send('chat', m); addChat(m);
 }
 // foto: reduz no aparelho antes de enviar
 function pickPhoto(file) {
