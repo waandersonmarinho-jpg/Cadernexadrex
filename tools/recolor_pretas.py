@@ -81,6 +81,10 @@ def proc(src,dst,red=False,pal=None):
     sh=H-1-yb
     res=np.roll(res,sh,0);a=np.roll(a,sh,0);a[:sh]=0
     SH[dst]=sh
+  if dst.endswith('bB.png'):  # bispo sem chifres de cervo (coordenadas da imagem final)
+    yy,xx=np.mgrid[0:H,0:W]
+    keep=(xx<112)|((xx>=143)&(xx<=178)&(yy>=116))|(yy>=150)
+    a=np.where(keep,a,0)
   o=np.dstack([np.clip(res,0,255),a]).astype(np.uint8)
   Image.fromarray(o).save(dst)
   return ytop
