@@ -3,6 +3,7 @@ from PIL import Image
 GOLD=np.array([255,198,92.])
 BLUE=[(0,(48,50,58)),(0.28,(120,123,132)),(0.52,(188,190,198)),(0.76,(232,233,238)),(0.9,(248,248,250)),(1,(255,255,255))]  # cavalo preto em branco
 REDP=[(0,(22,2,4)),(0.28,(80,8,12)),(0.52,(160,20,24)),(0.76,(225,60,50)),(0.9,(255,150,130)),(1,(255,235,225))]  # bispo vermelho metálico
+YELP=[(0,(40,26,0)),(0.28,(130,90,0)),(0.52,(220,165,5)),(0.76,(252,212,30)),(0.9,(255,238,120)),(1,(255,252,225))]  # torre amarelo Ferrari
 def lerp_pal(t,stops):
   t=np.clip(t,0,1);xs=[s[0] for s in stops];out=np.zeros(t.shape+(3,))
   for c in range(3): out[...,c]=np.interp(t,xs,[s[1][c] for s in stops])
@@ -85,7 +86,7 @@ def proc(src,dst,red=False,pal=None):
   return ytop
 SH={}
 for k in 'PRNBQK':
-  print(k,proc(f'/tmp/bp/orig/b{k}.png',f'/tmp/bp/b{k}.png',red=(k=='P'),pal=(BLUE if k=='N' else REDP if k=='B' else None)))
+  print(k,proc(f'/tmp/bp/orig/b{k}.png',f'/tmp/bp/b{k}.png',red=(k=='P'),pal=(BLUE if k=='N' else REDP if k=='B' else YELP if k=='R' else None)))
 ims=[Image.open(f'/tmp/bp/b{k}.png') for k in 'PRNBQK']
 W=sum(i.width for i in ims);c=Image.new('RGBA',(W,400),(140,110,80,255));x=0
 for i in ims:c.alpha_composite(i,(x,0));x+=i.width
