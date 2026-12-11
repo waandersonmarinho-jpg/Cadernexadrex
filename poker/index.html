@@ -16,7 +16,7 @@ if (/^\/poker(\/|$)/.test(location.pathname)) document.write('<base href="/poker
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: noite de cassino, calma e brilhante
    IDEA: mesa de clube: couro, nogueira, latão e feltro verde
@@ -70,7 +70,34 @@ h1 b{color:var(--gold);font-weight:800}
 .credit b{color:var(--gold);font-weight:600}
 .err{color:#ff9a9a;font-size:14px;text-align:center;min-height:1.4em;margin:0}
 </style>
-<section id="home" class="scr on">
+<style>
+#splash{position:relative;min-height:100dvh;flex-direction:column;justify-content:flex-end;align-items:center;padding:calc(24px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));background:#0b0503 url(piratas.jpg) 50% 28%/cover no-repeat;overflow:hidden}
+#splash::before{content:"";position:absolute;inset:0;background:linear-gradient(#0b050300 0%,#0b050300 30%,#0b0503b0 55%,#0b0503f2 74%,#0b0503)}
+#splash>*{position:relative}
+.sp-title{font:400 clamp(46px,13vw,76px)/.95 "Pirata One",Rubik,serif;margin:0;text-align:center;color:#f6efe4;text-shadow:0 3px 14px #000c}
+.sp-title b{display:block;color:var(--gold);font-weight:400}
+.sp-sub{color:#e8d9c2;margin:10px 0 22px;text-align:center;max-width:30ch;text-wrap:balance;text-shadow:0 2px 8px #000}
+.sp-card{width:100%;max-width:400px;display:grid;gap:12px;padding:18px;border-radius:20px;background:#1a0c08cc;border:1px solid #6b4426;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sp-card label{font-size:13px;color:var(--mut);display:grid;gap:6px}
+.sp-card input{font-size:18px;text-align:center}
+.sp-credit{margin-top:16px;font-size:13px;color:var(--mut)}.sp-credit b{color:var(--gold);font-weight:600}
+@media (min-width:900px){#splash{background-position:50% 30%;padding-bottom:28px}#splash::before{background:linear-gradient(#0b050300 40%,#0b0503b8 66%,#0b0503f5 86%)}.sp-title{font-size:58px}.sp-title b{display:inline}.sp-sub{margin:6px 0 14px}.sp-card{grid-template-columns:1fr auto;align-items:end;max-width:560px}.sp-card .err{grid-column:1/-1;order:3;min-height:0}}
+.hello{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--mut)}
+.hello b{color:var(--ink)}
+.hello button{background:none;border:0;color:var(--gold);font:600 14px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px}
+</style>
+<section id="splash" class="scr on">
+  <h1 class="sp-title">Cadernex <b>Poker</b></h1>
+  <p class="sp-sub" data-t="spSub"></p>
+  <form class="sp-card" id="spForm">
+    <label><span data-t="nick"></span><input id="spNick" maxlength="14" autocomplete="nickname" enterkeyhint="go"></label>
+    <p class="err" id="spErr" role="alert"></p>
+    <button class="btn" type="submit" data-t="enter"></button>
+  </form>
+  <p class="sp-credit"><span data-t="madeBy"></span> <b>Cadernex Labs</b></p>
+</section>
+
+<section id="home" class="scr">
   <div class="hero" aria-hidden="true">
     <div class="cd" style="transform:rotate(-18deg)">A<i>♠</i></div>
     <div class="cd r" style="transform:rotate(-9deg) translateY(-8px)">K<i>♥</i></div>
@@ -81,7 +108,7 @@ h1 b{color:var(--gold);font-weight:800}
   <h1>Poker <b>Cadernex</b></h1>
   <p class="sub" data-t="sub"></p>
   <div class="form">
-    <label><span data-t="name"></span><input id="fName" maxlength="14" autocomplete="nickname"></label>
+    <div class="hello"><span><span data-t="hello"></span>, <b id="helloName"></b></span><button type="button" data-a="logout" data-t="change"></button></div>
     <div class="row">
       <label><span data-t="country"></span><select id="fCountry"></select></label>
       <label><span data-t="lang"></span><select id="fLang"></select></label>
@@ -197,10 +224,13 @@ const CC = 'BR PT AO MZ CV US GB CA IE AU NZ AR MX ES CL CO PE UY PY VE BO EC CU
 const LANG_OF = { BR: 'pt', PT: 'pt', AO: 'pt', MZ: 'pt', CV: 'pt', ES: 'es', MX: 'es', AR: 'es', CL: 'es', CO: 'es', PE: 'es', UY: 'es', PY: 'es', VE: 'es', BO: 'es', EC: 'es', CU: 'es', FR: 'fr', BE: 'fr', MA: 'fr', DE: 'de', AT: 'de', CH: 'de', IT: 'it' };
 const LANGS = { pt: 'Português', en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', it: 'Italiano' };
 // nomes de bot combinando com cada rosto (a0…a5)
-const BOTS = [[['Sven', 'SE'], ['Jonas', 'DE'], ['Tiago', 'PT']], [['Chloé', 'FR'], ['Mia', 'AU'], ['Sofia', 'GR']], [['Mateo', 'MX'], ['Omar', 'MA'], ['Liam', 'IE']], [['Lucía', 'AR'], ['Amara', 'NG'], ['Yara', 'EG']], [['Kenji', 'JP'], ['Noah', 'CA'], ['Leo', 'BR']], [['Priya', 'IN'], ['Giulia', 'IT'], ['Ingrid', 'NO']]];
-const avUrl = n => `a${Math.max(0, Math.min(5, n | 0))}.jpg`;
+const BOTS = [[['Sven', 'SE'], ['Jonas', 'DE'], ['Tiago', 'PT']], [['Chloé', 'FR'], ['Mia', 'AU'], ['Sofia', 'GR']], [['Mateo', 'MX'], ['Omar', 'MA'], ['Liam', 'IE']], [['Lucía', 'AR'], ['Amara', 'NG'], ['Yara', 'EG']], [['Kenji', 'JP'], ['Noah', 'CA'], ['Leo', 'BR']], [['Priya', 'IN'], ['Giulia', 'IT'], ['Ingrid', 'NO']],
+  // tripulação pirata (a6…a11)
+  [['Capitão Kwame', 'NG'], ['Capitão Bento', 'BR'], ['Capitão Jomo', 'KE']], [['Zuri', 'KE'], ['Dandara', 'BR'], ['Ayo', 'NG']], [['Marley', 'JM'], ['Tunde', 'NG'], ['Kai', 'ZA']], [['Bongani', 'ZA'], ['Moses', 'JM'], ['Benedito', 'BR']], [['Nia', 'JM'], ['Imani', 'KE'], ['Luana', 'BR']], [['Kojo', 'NG'], ['Joaquim', 'AO'], ['Zeca', 'MZ']]];
+const NAV = BOTS.length;
+const avUrl = n => `a${Math.max(0, Math.min(NAV - 1, n | 0))}.jpg`;
 const avStyle = n => `background-image:url(${avUrl(n)})`;
-function makeBot(usedAv, usedNames) { const free = [0, 1, 2, 3, 4, 5].filter(a => !usedAv.has(a)); const av = free.length ? free[Math.random() * free.length | 0] : Math.random() * 6 | 0; const opts = BOTS[av].filter(b => !usedNames.has(b[0])); const b = (opts.length ? opts : BOTS[av])[Math.random() * (opts.length || 3) | 0]; const p = PK.mkPlayer('bot' + Math.random().toString(36).slice(2, 7), b[0], b[1], true); p.av = av; return p; }
+function makeBot(usedAv, usedNames) { const free = [...Array(NAV).keys()].filter(a => !usedAv.has(a)); const av = free.length ? free[Math.random() * free.length | 0] : Math.random() * NAV | 0; const opts = BOTS[av].filter(b => !usedNames.has(b[0])); const b = (opts.length ? opts : BOTS[av])[Math.random() * (opts.length || 3) | 0]; const p = PK.mkPlayer('bot' + Math.random().toString(36).slice(2, 7), b[0], b[1], true); p.av = av; return p; }
 function addBots(st, n) { for (let i = 0; i < n; i++) st.players.push(makeBot(new Set(st.players.map(p => p.av)), new Set(st.players.map(p => p.name)))); }
 const meP = () => { const p = PK.mkPlayer(myId, myName(), prefs.cc, false); p.av = prefs.av; return p; };
 const SLOTS_V = [[50, 87], [13, 68], [13, 31], [50, 10], [87, 31], [87, 68], [13, 35], [87, 35]];
@@ -211,7 +241,7 @@ const flag = c => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].ma
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-let prefs = { name: '', cc: '', lang: '', bots: 3, av: Math.random() * 6 | 0, variant: 'holdem', limit: 'nl' };
+let prefs = { name: '', cc: '', lang: '', bots: 3, av: Math.random() * 12 | 0, variant: 'holdem', limit: 'nl' };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('pkc') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('pkc', JSON.stringify(prefs)); } catch (e) {} };
 if (!prefs.cc) { const nl = (navigator.language || 'pt-BR').split('-'); prefs.cc = CC.includes((nl[1] || '').toUpperCase()) ? nl[1].toUpperCase() : 'BR'; }
@@ -231,19 +261,19 @@ function renderHome() {
   $('#fCountry').value = prefs.cc;
   $('#fLang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   $('#fLang').value = L;
-  $('#fName').value = prefs.name; $('#fName').placeholder = t('name');
+  $('#helloName').textContent = myName(); $('#spNick').value = prefs.name || ''; $('#spNick').placeholder = t('nick');
   $('#fMode').innerHTML = Object.entries(PK.VARIANTS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join(''); $('#fMode').value = prefs.variant;
   $('#fLimit').innerHTML = Object.entries(PK.LIMITS).map(([k, v]) => `<option value="${k}">${v}</option>`).join(''); $('#fLimit').value = prefs.limit;
   $('#fBots').value = prefs.bots; $('#fCode').placeholder = t('codePh');
 }
-$('#fName').addEventListener('input', e => { prefs.name = e.target.value; save(); });
+$('#spForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#spNick').value.trim(); if (v.length < 2) { $('#spErr').textContent = t('nickShort'); return; } $('#spErr').textContent = ''; prefs.name = v.slice(0, 14); save(); renderHome(); show('home'); });
 $('#fCountry').addEventListener('change', e => { prefs.cc = e.target.value; if (!prefs.lang) L = LANG_OF[prefs.cc] || 'en'; save(); renderHome(); });
 $('#fLang').addEventListener('change', e => { prefs.lang = L = e.target.value; save(); renderHome(); });
 $('#fBots').addEventListener('change', e => { prefs.bots = +e.target.value; save(); });
 $('#fMode').addEventListener('change', e => { prefs.variant = e.target.value; save(); });
 $('#fLimit').addEventListener('change', e => { prefs.limit = e.target.value; save(); });
 $('#fAv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; prefs.av = +b.dataset.v; save(); renderAv(); });
-function renderAv() { $('#fAv').innerHTML = [0, 1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${prefs.av === i}" aria-label="${i + 1}" data-v="${i}" style="${avStyle(i)}"></button>`).join(''); }
+function renderAv() { $('#fAv').innerHTML = [...Array(NAV).keys()].map(i => `<button type="button" role="radio" aria-checked="${prefs.av === i}" aria-label="${i + 1}" data-v="${i}" style="${avStyle(i)}"></button>`).join(''); }
 $('#fCode').addEventListener('input', e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const myName = () => (prefs.name || '').trim() || (t('you')[0].toUpperCase() + t('you').slice(1));
 const show = id => document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
@@ -331,7 +361,7 @@ function onMsg(ev, m) {
       const ex = st.players.find(p => p.id === m.id);
       if (ex) ex.left = false;
       else if (st.players.length >= 6) { send('full', { to: m.id }); return; }
-      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(5, m.av | 0)); st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
+      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
       after();
     } else if (ev === 'act') { const i = st.players.findIndex(p => p.id === m.id); if (i >= 0 && (st.turn === i || PK.PHASES.includes(st.stage)) && PK.act(st, i, m.type, m.amt)) after(); }
     else if (ev === 'need') { sendHands(m.id); pushState(); }
@@ -530,6 +560,7 @@ document.addEventListener('click', async e => {
   else if (a === 'start' && G.mode === 'host' && st.players.length >= 2) nextHand();
   else if (a === 'copy') { try { await navigator.clipboard.writeText(b.dataset.link); toast(t('copied')); } catch (er) { toast(b.dataset.link); } }
   else if (a === 'again') { closeModal(); if (G.mode === 'local') startLocal(); else if (G.mode === 'host') { st.players.forEach(p => p.chips = PK.START); st.dealer = null; nextHand(); } }
+  else if (a === 'logout') { renderHome(); show('splash'); setTimeout(() => $('#spNick').select(), 50); }
   else if (a === 'leave' || a === 'menu') { closeModal(); if (G.mode === 'host' || G.mode === 'client') closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
 });
 setInterval(() => {
@@ -552,7 +583,7 @@ const fitRO = new ResizeObserver(fitStage); fitRO.observe($('#tbl'));
 renderHome();
 const hc = (location.hash || '').slice(1).toUpperCase();
 if (/^[A-Z0-9]{5}$/.test(hc)) $('#fCode').value = hc;
-if (hc === 'BOTS') { try { history.replaceState(null, '', location.pathname); } catch (e) {} startLocal(); }
+if (hc === 'BOTS' && prefs.name) { try { history.replaceState(null, '', location.pathname); } catch (e) {} startLocal(); }
 }
 </script>
 </body>
