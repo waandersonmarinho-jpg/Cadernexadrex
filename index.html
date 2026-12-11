@@ -1078,7 +1078,7 @@ const ZDEF=()=>{const w=stg.clientWidth||360;return w<600?Math.min(1.6,1+165/w):
 const maxPan=()=>Math.max(0,(zoom-1)*stg.clientWidth*.55);
 function setP(v){px=Math.max(-maxPan(),Math.min(maxPan(),v));stg.style.setProperty('--PX',px.toFixed(1)+'px')}
 function setZ(z,anim){zoom=Math.min(ZMAX,Math.max(ZMIN,z));stg.classList.toggle('drag',!anim);
- if(anim)stg.style.setProperty('--Z',zoom.toFixed(3));else if(!rafZ)rafZ=requestAnimationFrame(()=>{rafZ=0;stg.style.setProperty('--Z',zoom.toFixed(3))});
+ if(anim)stg.style.setProperty('--Z',zoom.toFixed(3));else if(!rafZ)rafZ=requestAnimationFrame(()=>{rafZ=0;stg.style.setProperty('--Z',zoom.toFixed(3));measurePed()});
  setP(px);stg.style.paddingBottom=Math.max(0,(zoom-1)*$('.tilt').offsetHeight*.72)+'px'}
 function resetCam(){stg.classList.remove('drag');setP(0);setZ(ZDEF(),true);setT(50);faceTo(mode.value=='2p'&&cam.value=='auto'?S.t:(XG.localSide||ME));savePrefs()}
 const pdist=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
@@ -1106,12 +1106,19 @@ let baseH=0;/* altura do tabuleiro na tela na posição padrão (50°), sem zoom
 function setT(v){tilt=Math.max(TMIN,Math.min(TMAX,+v));
  /* visão de cima (arrastar para baixo): menos perspectiva = o fundo do tabuleiro abre e ele cresce até as bordas da tela */
  const pf=1.15+Math.max(0,50-tilt)/(50-TMIN)*1.75,tl=$('.tilt'),pw=$('.pedw');
- if(tl&&!baseH){stg.style.setProperty('--T','50deg');stg.style.setProperty('--PF','1.15');baseH=tl.getBoundingClientRect().height/(zoom||1)}
+ if(tl&&!baseH){stg.style.setProperty('--T','50deg');stg.style.setProperty('--PF','1.15');baseH=tl.getBoundingClientRect().height/curScale()}
  stg.style.setProperty('--T',tilt.toFixed(1)+'deg');stg.style.setProperty('--PF',pf.toFixed(3));
  if([42,50,58].includes(Math.round(tilt)))camh.value=String(Math.round(tilt));
- if(pw&&tl){const r=tl.getBoundingClientRect(),z=zoom||1;if(baseH)stg.style.setProperty('--PS',(r.height/z/baseH).toFixed(4));
-  const pb=(r.bottom-pw.getBoundingClientRect().top)/z;if(pb>0)stg.style.setProperty('--PB',pb.toFixed(1)+'px')}}
+ measurePed()}
+/* ajusta o pedestal de pedra ao tabuleiro. Mede pela escala REAL do momento (o zoom anima em .25 s),
+   senão o pedestal fica desalinhado quando o jogo abre com zoom salvo ou depois de usar + / − */
+function curScale(){const m=getComputedStyle($('.zw')).transform;if(!m||m=='none')return 1;const v=m.match(/matrix(3d)?\(([^)]+)\)/);if(!v)return zoom||1;const n=v[2].split(',').map(parseFloat);return Math.hypot(n[0],n[1])||1}
+function measurePed(){const tl=$('.tilt'),pw=$('.pedw');if(!pw||!tl)return;const r=tl.getBoundingClientRect(),z=curScale();
+ if(baseH)stg.style.setProperty('--PS',(r.height/z/baseH).toFixed(4));
+ const pb=(r.bottom-pw.getBoundingClientRect().top)/(pw.getBoundingClientRect().width/pw.offsetWidth||z);if(pb>0)stg.style.setProperty('--PB',pb.toFixed(1)+'px')}
 addEventListener('resize',()=>{baseH=0;setT(tilt)});
+/* reajusta o pedestal depois que a página termina de montar (fontes, imagens, zoom salvo) */
+const remeasure=()=>{baseH=0;setT(tilt)};addEventListener('load',()=>setTimeout(remeasure,50));setTimeout(remeasure,700);
 const setTlive=v=>{pendT=v;if(!rafT)rafT=requestAnimationFrame(()=>{rafT=0;setT(pendT)})};
 function setH(v){setT(+v)}
 camh.onchange=()=>{setH(camh.value);savePrefs()};
@@ -1218,7 +1225,7 @@ function flagLoop(ts){requestAnimationFrame(flagLoop);if(document.hidden)return;
 flagImgs();requestAnimationFrame(flagLoop);
 
 /* mantém o ponto de vista no topo do tabuleiro quando o palco cresce para ocupar a tela */
-const zwEl=$('.zw');const fixPO=()=>stg.style.setProperty('--PO',zwEl.offsetTop+'px');
+const zwEl=$('.zw');zwEl.addEventListener('transitionend',e=>{if(e.target===zwEl)measurePed()});const fixPO=()=>stg.style.setProperty('--PO',zwEl.offsetTop+'px');
 try{new ResizeObserver(fixPO).observe(stg)}catch(e){addEventListener('resize',fixPO)}
 /* =====================================================================
    MÓDULO: APP (PWA) — instalação na tela inicial e funcionamento sem internet
