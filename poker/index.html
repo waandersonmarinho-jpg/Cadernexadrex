@@ -153,7 +153,6 @@ h1 b{color:var(--gold);font-weight:800}
 .tm b{display:block;height:100%;background:var(--gold);width:100%}
 .bet,.dbtn{position:absolute;transform:translate(-50%,-50%);font:600 12px Rubik,system-ui,sans-serif;white-space:nowrap}
 .bet{background:#0009;padding:2px 8px 2px 4px;border-radius:99px;display:flex;align-items:center;gap:4px}
-.bet::before{content:"";width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff 0 25%,#d33 26% 60%,#fff 61% 70%,#d33 71%)}
 .dbtn{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#fff 60%,#e6e1d6);color:#222;display:grid;place-items:center;font-size:7px;font-weight:800;letter-spacing:.02em;box-shadow:0 2px 0 #b9b2a3,0 4px 6px #0009}
 .bar{padding:10px 12px 12px;display:grid;gap:8px;background:#140806e6;border-top:1px solid #4b2b1d;min-height:78px;align-content:center}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -165,7 +164,9 @@ h1 b{color:var(--gold);font-weight:800}
 .rz input[type=range]{min-height:36px;padding:0;accent-color:var(--gold);background:none;border:0}
 .pre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pre button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#2c1610;font-size:13px;cursor:pointer}
-.fly{position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;pointer-events:none;z-index:6;background:radial-gradient(circle,#fff 0 20%,var(--c) 21% 56%,#fff 57% 67%,var(--c) 68%);box-shadow:0 2px 4px #0009}
+.fly{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;pointer-events:none;z-index:6;background:center/cover no-repeat;box-shadow:0 3px 6px #000a}
+.bc{display:inline-block;width:16px;height:16px;border-radius:50%;background:center/cover no-repeat;flex:none;box-shadow:0 1px 2px #0008}
+.pot{display:flex;align-items:center;gap:6px}.pot .bc{width:18px;height:18px}
 .myhand{font-size:13px;color:var(--gold);text-align:center;margin-top:-2px}
 @media (min-width:700px){.seat{width:110px}.nm{max-width:110px;font-size:13px}.av{width:64px;height:64px}.av .fb{width:26px;height:26px;font-size:15px;margin-top:-13px}.sc .cd{--w:34px}.sc{height:48px}.seat.me .sc{height:80px}.seat.me .sc .cd{--w:56px}.bar{max-width:640px;width:100%;margin:0 auto;border-radius:18px 18px 0 0}}
 #modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
@@ -407,7 +408,7 @@ function renderTable() {
       <div class="av" style="${avStyle(p.av)}"><span class="fb">${flag(p.cc)}</span>${tag ? `<span class="la">${esc(tag)}</span>` : ''}</div>
       <div class="nm">${esc(p.name)}</div><div class="chp">${p.chips}</div>
       ${turn && st.deadline ? '<div class="tm"><b></b></div>' : ''}</div>`;
-    if (p.bet > 0) h += `<div class="bet" style="left:${x + (50 - x) * .42}%;top:${y + (46 - y) * .42}%">${p.bet}</div>`;
+    if (p.bet > 0) h += `<div class="bet" style="left:${x + (50 - x) * .42}%;top:${y + (46 - y) * .42}%"><i class="bc" style="background-image:url(${chipImg(p.bet)})"></i>${p.bet}</div>`;
     if (pi === st.dealer && st.stage !== 'over' && !stud) h += `<div class="dbtn" style="left:${x + (x < 50 ? 13 : x > 50 ? -13 : -19)}%;top:${y + (y > 50 ? 3 : 5)}%">DEALER</div>`;
   }
   const vb = PK.V(st).board, board = (vb ? [0, 1, 2, 3, 4] : st.board.map((_, i) => i)).map(i => cardHtml(st.board[i], i >= G.shownBoard && st.board[i] ? 'deal' : '')).join('');
@@ -415,11 +416,21 @@ function renderTable() {
   let msg = PK.ACTIVE.includes(st.stage) || PK.PHASES.includes(st.stage) ? esc(t(st.stage)) : '';
   if (st.stage === 'done' && st.result) msg = st.result.winners.map(w => { const p = st.players.find(q => q.id === w.id); return `<b>${p ? flag(p.cc) + ' ' + esc(p.name) : ''}</b> ${esc(t('wins'))} ${w.amt}${w.h >= 0 ? ' · ' + esc(t('hands')[w.h]) : ''}`; }).join('<br>');
   const pot = PK.potOf(st);
-  h += `<div class="mid"><div class="pot">${esc(t('pot'))} ${pot}</div><div class="board">${board}</div><div class="msg">${msg}</div></div>`;
+  h += `<div class="mid"><div class="pot">${pot ? `<i class="bc" style="background-image:url(${chipImg(pot)})"></i>` : ''}${esc(t('pot'))} ${pot}</div><div class="board">${board}</div><div class="msg">${msg}</div></div>`;
   $('#seats').innerHTML = h;
   if (st.stage === 'done' && st.result && G.flown !== st.hand) { G.flown = st.hand; requestAnimationFrame(() => flyChips(st)); }
   $('#info').textContent = (G.code && G.mode !== 'local' ? t('room') + ' ' + G.code + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + PK.ANTE : PK.SBL + '/' + PK.BBL);
   updTimer();
+}
+// fichas de verdade: 5, 25, 100, 500 e 1.000
+const DENOMS = [1000, 500, 100, 25, 5];
+const chipImg = v => `chips/c${DENOMS.find(d => d <= v) || 5}.webp`;
+function chipsFor(amt) {
+  const out = []; let r = Math.max(5, amt);
+  for (const d of DENOMS) while (r >= d && out.length < 16) { out.push(d); r -= d; }
+  const split = { 1000: [500, 500], 500: [100, 100, 100, 100, 100], 100: [25, 25, 25, 25], 25: [5, 5, 5, 5, 5] };
+  while (out.length < 6) { const i = out.findIndex(d => d > 5); if (i < 0) break; out.splice(i, 1, ...split[out[i]]); }
+  return out.slice(0, 16);
 }
 // fichas voando do pote até quem ganhou
 function flyChips(st) {
@@ -427,20 +438,19 @@ function flyChips(st) {
   const sg = $('#stage'), pot = sg.querySelector('.pot'); if (!pot || !sg.animate) return;
   const sr = sg.getBoundingClientRect(), pr = pot.getBoundingClientRect();
   const x0 = pr.left + pr.width / 2 - sr.left, y0 = pr.top + pr.height / 2 - sr.top;
-  const cols = ['#b8232f', '#1d7a46', '#1f4fa8', '#222', '#c9a24a'];
   st.result.winners.forEach((w, wi) => {
     const sel = `.seat[data-id="${CSS.escape(w.id)}"] .av`, av = sg.querySelector(sel); if (!av) return;
     const r = av.getBoundingClientRect(), x1 = r.left + r.width / 2 - sr.left, y1 = r.top + r.height / 2 - sr.top;
-    const n = Math.min(16, 6 + Math.round(w.amt / 120)), d0 = wi * 300;
+    const list = chipsFor(w.amt), n = list.length, d0 = wi * 300;
     for (let i = 0; i < n; i++) {
-      const c = document.createElement('i'); c.className = 'fly'; c.style.setProperty('--c', cols[i % 5]); sg.appendChild(c);
+      const c = document.createElement('i'); c.className = 'fly'; c.style.backgroundImage = `url(chips/c${list[i]}.webp)`; sg.appendChild(c);
       const jx = (Math.random() - .5) * 34, jy = (Math.random() - .5) * 14;
       const mx = (x0 + x1) / 2 + (Math.random() - .5) * 70, my = Math.min(y0, y1) - 50 - Math.random() * 50;
       const a = c.animate([
-        { transform: `translate(${x0 + jx - 10}px,${y0 + jy - 10}px) scale(.6)`, opacity: 0 },
-        { transform: `translate(${x0 + jx - 10}px,${y0 + jy - 10}px) scale(1)`, opacity: 1, offset: .12 },
-        { transform: `translate(${mx - 10}px,${my - 10}px) scale(1.2) rotate(180deg)`, offset: .55 },
-        { transform: `translate(${x1 - 10}px,${y1 - 10}px) scale(.55) rotate(360deg)`, opacity: .85 }
+        { transform: `translate(${x0 + jx - 13}px,${y0 + jy - 13}px) scale(.6)`, opacity: 0 },
+        { transform: `translate(${x0 + jx - 13}px,${y0 + jy - 13}px) scale(1)`, opacity: 1, offset: .12 },
+        { transform: `translate(${mx - 13}px,${my - 13}px) scale(1.2) rotate(180deg)`, offset: .55 },
+        { transform: `translate(${x1 - 13}px,${y1 - 13}px) scale(.55) rotate(360deg)`, opacity: .85 }
       ], { duration: 950, delay: d0 + i * 55, easing: 'cubic-bezier(.3,.6,.35,1)', fill: 'both' });
       a.onfinish = () => c.remove();
     }
