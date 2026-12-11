@@ -196,9 +196,28 @@ html.app .dl{display:none!important}
 .ch-empty{color:var(--mut);text-align:center;margin:auto;font-size:14px}
 .ch-quick{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0}
 .ch-quick button{flex:none;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#2c1610;font-size:13px;cursor:pointer}
-.ch-form{display:flex;gap:8px;padding:10px 12px 12px}
-.ch-form input{min-height:46px}
-.ch-form .btn{min-height:46px;padding:0 16px}
+.ch-form,.ch-rec{display:flex;gap:8px;align-items:center;padding:10px 12px 12px}
+.ch-form input{min-height:46px;border-radius:23px}
+.ch-ic,.ch-main,.ch-x{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:0}
+.ch-ic{background:#2c1610;color:var(--mut);border:1px solid var(--line)}
+.ch-main{background:var(--gold);color:#1d1404}
+.ch-x{background:#2c1610;color:var(--mut);font-size:18px}
+.ch-rec{display:none}
+#chat.local .ch-ic,#chat.local #chMain[data-a=recStart]{display:none}
+#chat.rec .ch-rec{display:flex}#chat.rec .ch-form,#chat.rec .ch-quick{display:none}
+.ch-rec .dot{width:12px;height:12px;border-radius:50%;background:#e53935;animation:blink 1s infinite}
+.ch-rec b{font-variant-numeric:tabular-nums}
+.ch-rlbl{flex:1;color:var(--mut);font-size:14px}
+@keyframes blink{50%{opacity:.25}}
+.ch-msg time{display:block;text-align:right;font-size:11px;color:#ffffff80;margin-top:2px}
+.ch-img{display:block;max-width:220px;max-height:260px;border-radius:10px;margin-top:2px;cursor:zoom-in}
+.ch-aud{display:flex;align-items:center;gap:8px;min-width:190px}
+.ch-aud button{width:36px;height:36px;border-radius:50%;border:0;background:#ffffff22;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
+.ch-bar{flex:1;height:4px;border-radius:2px;background:#ffffff33;overflow:hidden}
+.ch-bar b{display:block;height:100%;width:0;background:var(--gold)}
+.ch-aud em{font-style:normal;font-size:12px;color:#ffffffb0}
+#viewer{position:fixed;inset:0;z-index:12;background:#000e;display:none;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+#viewer.on{display:flex}#viewer img{max-width:100%;max-height:100%;border-radius:8px}
 .tbl{position:relative;flex:1;margin:6px 10px 4px}
 .stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:url(mesa-v.jpg) center/100% 100% no-repeat}
 .stage.land{background-image:url(mesa-h.jpg)}
@@ -262,12 +281,14 @@ html.app .dl{display:none!important}
   <div class="tbl" id="tbl"><div class="stage" id="stage"><div id="seats"></div></div></div>
   <div class="bar" id="bar"></div>
 </section>
-<aside id="chat" aria-label="Chat"><div class="ch-head"><span data-t="chat"></span><button type="button" data-a="chatClose" aria-label="×">×</button></div><div class="ch-list" id="chList"></div><div class="ch-quick" id="chQuick"></div><form class="ch-form" id="chForm"><input id="chIn" maxlength="120" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit" data-t="send"></button></form></aside>
+<aside id="chat" aria-label="Chat"><div class="ch-head"><span data-t="chat"></span><button type="button" data-a="chatClose" aria-label="×">×</button></div><div class="ch-list" id="chList"></div><div class="ch-quick" id="chQuick"></div><form class="ch-form" id="chForm"><label class="ch-ic" aria-label="Foto"><input type="file" id="chFile" accept="image/*" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></label><input id="chIn" maxlength="120" autocomplete="off" enterkeyhint="send"><button class="ch-main" type="button" id="chMain" data-a="recStart"></button></form><div class="ch-rec"><button type="button" class="ch-x" data-a="recCancel" aria-label="✕">✕</button><span class="dot"></span><b id="recT">0:00</b><span class="ch-rlbl" data-t="recording"></span><button type="button" class="ch-main" data-a="recSend" aria-label="➤"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 20l18-8L3 4l2 7 9 1-9 1z"/></svg></button></div></aside>
+<div id="viewer" data-a="closeImg"><img alt=""></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
 <script src="engine.js"></script>
 <script src="i18n.js"></script>
 <script src="music.js"></script>
+<script src="botchat.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -338,7 +359,7 @@ const homeErr = m => { $('#homeErr').textContent = m || ''; };
 function startLocal() {
   const st = { players: [meP()], dealer: null, hand: 0, timed: false, variant: prefs.variant, limit: prefs.limit };
   addBots(st, prefs.bots);
-  G.mode = 'local'; G.st = st; show('game'); nextHand();
+  G.mode = 'local'; G.st = st; G.chat = []; G.unread = 0; resetTalk(); show('game'); nextHand();
 }
 
 /* ---------- Ciclo do jogo (local e anfitrião) ---------- */
@@ -351,6 +372,7 @@ function nextHand() {
 function after() {
   const st = G.st; if (!st) return;
   if (G.mode === 'host') { pushState(); sendHands(); }
+  if (G.mode === 'host' || G.mode === 'local') botTalk(st);
   render();
   if (G.mode === 'client') return;
   clearTimeout(G.botT);
@@ -387,7 +409,7 @@ async function createRoom() {
   const code = Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random() * 31 | 0]).join('');
   try { await openChannel(code); } catch (e) { homeErr(t('netErr')); return; }
   homeErr('');
-  G.mode = 'host';
+  G.mode = 'host'; resetTalk();
   G.st = { stage: 'lobby', players: [meP()], hostId: myId, dealer: null, hand: 0, timed: true, variant: prefs.variant, limit: prefs.limit };
   addBots(G.st, prefs.bots); G.st.players.forEach(p => { if (p.bot) p.wait = true; }); // bots de espera: cedem o lugar quando alguém entra
   try { history.replaceState(null, '', '#' + code); } catch (e) {}
@@ -403,30 +425,159 @@ async function joinRoom(code) {
   G.joinT = setTimeout(() => { clearTimeout(retry); if (!G.st) { closeOnline(); homeErr(t('notFound')); } }, 7000);
 }
 // chat da sala online
+const IC = {
+  cam: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>',
+  send: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 20l18-8L3 4l2 7 9 1-9 1z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'
+};
+const hhmm = ts => { const d = new Date(ts || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const MAXMEDIA = 240000; // limite de uma mensagem na sala (o Supabase aceita até 256 KB)
 function renderChat() {
   const L = $('#chList'), mine = id => id === myId;
-  L.innerHTML = G.chat.length ? G.chat.map(m => `<div class="ch-msg ${mine(m.id) ? 'mine' : ''}"><i style="${avStyle(m.av)}"></i><div>${mine(m.id) ? '' : `<small>${flag(m.cc)} ${esc(m.name)}</small>`}${esc(m.text)}</div></div>`).join('') : `<p class="ch-empty">${esc(t('chatEmpty'))}</p>`;
+  L.innerHTML = G.chat.length ? G.chat.map((m, i) => {
+    let body = '';
+    if (m.kind === 'img') body = `<img class="ch-img" src="${esc(m.data)}" alt="" data-a="viewImg" data-i="${i}">`;
+    else if (m.kind === 'audio') body = `<span class="ch-aud"><button type="button" data-a="playAud" data-i="${i}" aria-label="▶">${G.playing === i ? IC.pause : IC.play}</button><span class="ch-bar"><b id="aud${i}"></b></span><em>${mmss(m.dur || 0)}</em></span>`;
+    else body = esc(m.text);
+    return `<div class="ch-msg ${mine(m.id) ? 'mine' : ''}"><i style="${avStyle(m.av)}"></i><div>${mine(m.id) ? '' : `<small>${flag(m.cc)} ${esc(m.name)}</small>`}${body}<time>${hhmm(m.ts)}</time></div></div>`;
+  }).join('') : `<p class="ch-empty">${esc(t('chatEmpty'))}</p>`;
   L.scrollTop = L.scrollHeight;
   $('#chQuick').innerHTML = t('quick').map(q => `<button type="button" data-a="quick">${esc(q)}</button>`).join('');
   $('#chIn').placeholder = t('chatPh');
+  updSendBtn();
   const b = $('#badge'); b.textContent = G.unread; b.hidden = !G.unread;
 }
 function addChat(m) {
-  const text = String(m.text || '').trim().slice(0, 120); if (!text) return;
-  G.chat.push({ id: String(m.id || ''), name: String(m.name || '?').slice(0, 14), cc: String(m.cc || ''), av: m.av | 0, text });
-  if (G.chat.length > 60) G.chat.shift();
+  const kind = ['img', 'audio'].includes(m.kind) ? m.kind : 'text';
+  const msg = { id: String(m.id || ''), name: String(m.name || '?').slice(0, 14), cc: String(m.cc || ''), av: m.av | 0, kind, ts: Date.now() };
+  if (kind === 'text') { msg.text = String(m.text || '').trim().slice(0, 120); if (!msg.text) return; }
+  else {
+    const d = String(m.data || ''), ok = kind === 'img' ? /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d) : /^data:audio\/[a-z0-9.+-]+(;codecs=[a-z0-9.,+-]+)?;base64,[A-Za-z0-9+/=]+$/i.test(d);
+    if (!ok || d.length > MAXMEDIA + 20000) return;
+    msg.data = d; msg.dur = Math.min(60, Math.max(0, +m.dur || 0));
+  }
+  G.chat.push(msg);
+  if (kind === 'text' && !String(msg.id).startsWith('bot')) botReply(msg);
+  if (G.chat.length > 60) { G.chat.shift(); if (G.playing != null) stopAud(); }
   if (!$('#chat').classList.contains('on') && m.id !== myId) G.unread++;
   renderChat();
   if (G.st && G.st.stage === 'lobby') renderLobby();
 }
 function sendChat(text) {
-  text = String(text || '').trim().slice(0, 120); if (!text || !G.ch) return;
+  text = String(text || '').trim().slice(0, 120); if (!text || (!G.ch && G.mode !== 'local')) return;
   const now = Date.now(); if (now - (G.lastChat || 0) < 800) return; G.lastChat = now;
-  const m = { id: myId, name: myName(), cc: prefs.cc, av: prefs.av, text };
+  const m = { id: myId, name: myName(), cc: prefs.cc, av: prefs.av, kind: 'text', text };
+  if (G.ch) send('chat', m); addChat(m);
+}
+function sendMedia(kind, data, dur) {
+  if (!G.ch) return;
+  if (data.length > MAXMEDIA) { toast(t('tooBig')); return; }
+  const now = Date.now(); if (now - (G.lastChat || 0) < 1500) { toast(t('wait')); return; } G.lastChat = now;
+  const m = { id: myId, name: myName(), cc: prefs.cc, av: prefs.av, kind, data, dur };
   send('chat', m); addChat(m);
 }
-function openChat(on) { $('#chat').classList.toggle('on', on); if (on) { G.unread = 0; renderChat(); setTimeout(() => $('#chIn').focus(), 260); } }
-$('#chForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('#chIn').value); $('#chIn').value = ''; });
+// foto: reduz no aparelho antes de enviar
+function pickPhoto(file) {
+  if (!file || !/^image\//.test(file.type)) return;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    let side = 900, q = .74, out = '';
+    for (let k = 0; k < 6; k++) {
+      const sc = Math.min(1, side / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/jpeg', q);
+      if (out.length <= MAXMEDIA) break;
+      side *= .8; q = Math.max(.45, q - .08);
+    }
+    URL.revokeObjectURL(url); sendMedia('img', out, 0);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast(t('tooBig')); };
+  img.src = url;
+}
+// áudio: toque no microfone para gravar (até 30 s)
+async function recStart() {
+  if (G.rec) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast(t('noMic')); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { toast(t('noMic')); return; }
+  const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find(x => { try { return MediaRecorder.isTypeSupported(x); } catch (e) { return false; } });
+  let rec; try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }); } catch (e) { rec = new MediaRecorder(stream); }
+  const chunks = []; G.wasMusic = window.MUSIC && window.MUSIC.on; if (G.wasMusic) window.MUSIC.stop();
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    stream.getTracks().forEach(tr => tr.stop());
+    const dur = (Date.now() - G.recT0) / 1000, cancel = G.recCancel;
+    G.rec = null; clearInterval(G.recTick); $('#chat').classList.remove('rec');
+    if (G.wasMusic && prefs.music) window.MUSIC.start();
+    if (cancel || dur < .8) return;
+    const blob = new Blob(chunks, { type: (rec.mimeType || 'audio/webm').split(';')[0] });
+    const fr = new FileReader(); fr.onload = () => sendMedia('audio', String(fr.result).replace(/^data:audio\/([a-z0-9.+-]+);[^,]*,/i, 'data:audio/$1;base64,'), Math.round(dur)); fr.readAsDataURL(blob);
+  };
+  G.rec = rec; G.recCancel = false; G.recT0 = Date.now(); rec.start(250);
+  $('#chat').classList.add('rec'); $('#recT').textContent = '0:00';
+  G.recTick = setInterval(() => { const s = (Date.now() - G.recT0) / 1000; $('#recT').textContent = mmss(s); if (s >= 30) recStop(false); }, 250);
+}
+function recStop(cancel) { if (!G.rec) return; G.recCancel = cancel; try { G.rec.stop(); } catch (e) {} }
+function stopAud() { if (G.aud) { G.aud.pause(); G.aud = null; } G.playing = null; }
+function playAud(i) {
+  const m = G.chat[i]; if (!m || m.kind !== 'audio') return;
+  if (G.playing === i) { stopAud(); renderChat(); return; }
+  stopAud(); const a = new Audio(m.data); G.aud = a; G.playing = i;
+  a.ontimeupdate = () => { const b = document.getElementById('aud' + i); if (b && a.duration && isFinite(a.duration)) b.style.width = (a.currentTime / a.duration * 100) + '%'; };
+  a.onended = () => { stopAud(); renderChat(); };
+  a.play().catch(() => { stopAud(); renderChat(); });
+  renderChat();
+}
+function updSendBtn() { const has = !!$('#chIn').value.trim(); const b = $('#chMain'); b.innerHTML = has ? IC.send : IC.mic; b.dataset.a = has ? 'chSend' : 'recStart'; b.setAttribute('aria-label', has ? t('send') : t('record')); }
+// bots conversando no chat (só quem roda a mesa: jogo local ou anfitrião)
+function resetTalk() { G.talk = { hi: null, allin: new Set(), bust: new Set(), done: 0, hand: 0, last: 0 }; }
+const pickOne = a => a.length ? a[Math.random() * a.length | 0] : null;
+function botSay(p, cat, a, b) {
+  if (!p || !window.BOTCHAT) return;
+  const recent = new Set(G.chat.slice(-8).map(x => x.text)); let text = BOTCHAT.line(p.cc, cat, a, b);
+  for (let i = 0; i < 6 && recent.has(text); i++) text = BOTCHAT.line(p.cc, cat, a, b);
+  if (recent.has(text)) return;
+  const m = { id: p.id, name: p.name, cc: p.cc, av: p.av, kind: 'text', text };
+  if (G.mode === 'host') send('chat', m); addChat(m);
+}
+function botTalk(st) {
+  if (!G.talk) resetTalk();
+  const T = G.talk, bots = st.players.filter(p => p.bot && !p.left), now = Date.now();
+  if (!bots.length) return;
+  const say = (p, cat, a, b, ms) => setTimeout(() => { if (G.st === st) botSay(p, cat, a, b); }, ms);
+  const other = x => pickOne(bots.filter(q => q !== x));
+  if (st.hand >= 1 && T.hi !== st) { T.hi = st; T.last = now; const p = pickOne(bots); say(p, 'hi', '', '', 1200); const q = other(p); if (q && Math.random() < .9) say(q, 'hi', '', '', 3400); }
+  st.players.forEach(p => { const k = st.hand + ':' + p.id; if (p.bot && p.lastAct === 'allin' && !T.allin.has(k)) { T.allin.add(k); if (Math.random() < .6) say(p, 'allin', '', '', 500); } });
+  if (st.stage === 'done' && st.result && T.done !== st.hand) {
+    T.done = st.hand;
+    const w = st.players.find(p => p.id === st.result.winners[0].id), amt = st.result.winners[0].amt;
+    const losers = st.players.filter(p => p !== w && p.total > 0), loser = pickOne(losers.length ? losers : st.players.filter(p => p !== w));
+    if (w && (amt >= 200 || Math.random() < .6) && now - T.last > 4000) {
+      T.last = now;
+      if (w.bot) { say(w, 'win', w.name, loser ? loser.name : '', 900); const t2 = other(w); if (t2 && Math.random() < .75) say(t2, 'tease', w.name, '', 2700); }
+      else say(pickOne(bots), 'humanWin', w.name, '', 1100);
+    }
+    st.players.forEach(p => { const k = p.id; if (p.bot && p.chips <= 0 && !T.bust.has(k)) { T.bust.add(k); if (Math.random() < .7) say(p, 'bust', '', '', 1900); } });
+  } else if (st.hand > 1 && T.hand !== st.hand && st.stage !== 'done') {
+    T.hand = st.hand;
+    if (Math.random() < .35 && now - T.last > 7000) { T.last = now; const p = pickOne(bots); say(p, 'banter', '', '', 1500); const q = other(p); if (q && Math.random() < .7) say(q, 'answer', p.name, '', 3800); }
+  }
+}
+function botReply(msg) {
+  if ((G.mode !== 'host' && G.mode !== 'local') || !G.st || Math.random() > .85) return;
+  const bots = G.st.players.filter(p => p.bot && !p.left), p = pickOne(bots), q = pickOne(bots.filter(x => x !== p));
+  if (p) setTimeout(() => botSay(p, 'reply', msg.name, ''), 1200 + Math.random() * 1200);
+  if (q && Math.random() < .4) setTimeout(() => botSay(q, 'reply', msg.name, ''), 3200 + Math.random() * 1500);
+}
+function openChat(on) { $('#chat').classList.toggle('on', on); if (!on) { recStop(true); stopAud(); } if (on) { G.unread = 0; renderChat(); } }
+$('#chForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('#chIn').value); $('#chIn').value = ''; updSendBtn(); });
+$('#chIn').addEventListener('input', updSendBtn);
+$('#chFile').addEventListener('change', e => { pickPhoto(e.target.files[0]); e.target.value = ''; });
 // lugares ocupados (sem contar quem já saiu) e bot de espera que cede o lugar
 const seated = st => st.players.filter(p => !p.left).length;
 function freeSeat(st) {
@@ -493,7 +644,7 @@ const cardHtml = (c, cls = '', dly = 0) => {
 function render() {
   const st = G.st; if (!st) return;
   if (st.stage === 'lobby') { show('lobby'); renderLobby(); return; }
-  show('game'); $('.chatb').hidden = !G.ch; renderTable(); renderBar();
+  show('game'); $('.chatb').hidden = !G.mode; $('#chat').classList.toggle('local', G.mode === 'local'); renderTable(); renderBar();
   if (st.stage === 'over') renderOver(); else if ($('#modal').dataset.k === 'over') closeModal();
 }
 function renderLobby() {
@@ -659,6 +810,13 @@ document.addEventListener('click', async e => {
   else if (a === 'chat') openChat(true);
   else if (a === 'chatClose') openChat(false);
   else if (a === 'quick') sendChat(b.textContent);
+  else if (a === 'chSend') { sendChat($('#chIn').value); $('#chIn').value = ''; updSendBtn(); }
+  else if (a === 'recStart') recStart();
+  else if (a === 'recSend') recStop(false);
+  else if (a === 'recCancel') recStop(true);
+  else if (a === 'playAud') playAud(+b.dataset.i);
+  else if (a === 'viewImg') { const m = G.chat[+b.dataset.i]; if (m) { $('#viewer img').src = m.data; $('#viewer').classList.add('on'); } }
+  else if (a === 'closeImg') $('#viewer').classList.remove('on');
   else if (a === 'music') { prefs.music = !window.MUSIC.on; save(); prefs.music ? window.MUSIC.start() : window.MUSIC.stop(); updMus(); }
   else if (a === 'skip') endStory();
   else if (a === 'story') playStory();
