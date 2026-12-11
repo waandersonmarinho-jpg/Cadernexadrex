@@ -1,7 +1,7 @@
 import numpy as np, cv2, sys
 from PIL import Image
 GOLD=np.array([255,198,92.])
-BLUE=[(0,(3,8,26)),(0.28,(8,34,98)),(0.52,(18,78,190)),(0.76,(70,145,240)),(0.9,(170,210,255)),(1,(245,250,255))]  # azul Ferrari metálico (cavalo)
+BLUE=[(0,(48,50,58)),(0.28,(120,123,132)),(0.52,(188,190,198)),(0.76,(232,233,238)),(0.9,(248,248,250)),(1,(255,255,255))]  # cavalo preto em branco
 def lerp_pal(t,stops):
   t=np.clip(t,0,1);xs=[s[0] for s in stops];out=np.zeros(t.shape+(3,))
   for c in range(3): out[...,c]=np.interp(t,xs,[s[1][c] for s in stops])
