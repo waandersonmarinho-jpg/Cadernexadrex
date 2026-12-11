@@ -509,6 +509,7 @@ const fitRO = new ResizeObserver(fitStage); fitRO.observe($('#tbl'));
 renderHome();
 const hc = (location.hash || '').slice(1).toUpperCase();
 if (/^[A-Z0-9]{5}$/.test(hc)) $('#fCode').value = hc;
+if (hc === 'BOTS') { try { history.replaceState(null, '', location.pathname); } catch (e) {} startLocal(); }
 }
 </script>
 </body>
