@@ -57,7 +57,7 @@ def proc(src,dst,red=False,pal=None):
   # contorno dourado fino na silhueta da figura (recorte contra as casas escuras)
   am=(a>128).astype(np.uint8)
   edge=(am-cv2.erode(am,np.ones((3,3),np.uint8))).astype(np.float32)*fig
-  if red:  # soldados sem base: remove o pedestal e desce a figura até o chão
+  if True:  # todas as pretas sem base: remove o pedestal e desce a figura até o chão
     bd=cv2.dilate(base.astype(np.uint8),np.ones((5,5),np.uint8)).astype(bool)
     a=np.where(bd,0,a).astype(np.float32)
     a[(rows[:,None]>=ytop)&(a<150)]=0
@@ -67,9 +67,10 @@ def proc(src,dst,red=False,pal=None):
     a=np.where(keep,a,0)
     am=a>60;ys=np.where(am.any(1))[0];yb=ys.max()
     # limpa sobras finas (borda da base, pontas soltas) perto dos pés
-    zone=rows[:,None]>=yb-22
-    op5=cv2.morphologyEx(am.astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5),np.uint8)).astype(bool)
+    zone=rows[:,None]>=yb-40
+    op5=cv2.morphologyEx(am.astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5),np.uint8)).astype(bool)&cv2.morphologyEx(am.astype(np.uint8),cv2.MORPH_OPEN,np.ones((15,1),np.uint8)).astype(bool)
     a=np.where(zone&~op5,0,a)
+    a=np.where(zone&~cv2.dilate(op5.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool),0,a)
     n,lab,st,_=cv2.connectedComponentsWithStats((a>60).astype(np.uint8),8)
     big=1+int(np.argmax(st[1:,4]));a=np.where(cv2.dilate((lab==big).astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool),a,0)
     am=a>60;ys=np.where(am.any(1))[0];yb=ys.max()
@@ -77,13 +78,16 @@ def proc(src,dst,red=False,pal=None):
     # corta restos finos da base abaixo dos pés
     sh=H-1-yb
     res=np.roll(res,sh,0);a=np.roll(a,sh,0);a[:sh]=0
-    print('desce',sh)
+    SH[dst]=sh
   o=np.dstack([np.clip(res,0,255),a]).astype(np.uint8)
   Image.fromarray(o).save(dst)
   return ytop
+SH={}
 for k in 'PRNBQK':
   print(k,proc(f'/tmp/bp/orig/b{k}.png',f'/tmp/bp/b{k}.png',red=(k=='P'),pal=(BLUE if k=='N' else None)))
 ims=[Image.open(f'/tmp/bp/b{k}.png') for k in 'PRNBQK']
 W=sum(i.width for i in ims);c=Image.new('RGBA',(W,400),(140,110,80,255));x=0
 for i in ims:c.alpha_composite(i,(x,0));x+=i.width
 c.convert('RGB').save('/tmp/bp/new.png')
+
+import json;print(json.dumps({k[-6:-4]:int(v) for k,v in SH.items()}))
