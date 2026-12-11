@@ -13,7 +13,7 @@
 
   function setup() {
     const ctx = M.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.knee.value = 10; comp.connect(ctx.destination);
     M.master = ctx.createGain(); M.master.gain.value = 0; M.master.connect(comp);
     const len = ctx.sampleRate; const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; M.noise = buf;
@@ -83,7 +83,7 @@
       if (M.on) return; if (!M.ctx) setup();
       const ctx = M.ctx; ctx.resume();
       M.on = true; M.step = 0; M.next = ctx.currentTime + .08;
-      M.master.gain.cancelScheduledValues(ctx.currentTime); M.master.gain.setValueAtTime(M.master.gain.value, ctx.currentTime); M.master.gain.linearRampToValueAtTime(.22, ctx.currentTime + 2.5);
+      M.master.gain.cancelScheduledValues(ctx.currentTime); M.master.gain.setValueAtTime(M.master.gain.value, ctx.currentTime); M.master.gain.linearRampToValueAtTime(.5, ctx.currentTime + 2);
       startPad(ctx.currentTime); M.timer = setInterval(sched, 25);
     } catch (e) { M.on = false; }
   }
