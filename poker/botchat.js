@@ -3,6 +3,7 @@
   const LANG = { BR: 'pt', PT: 'pt', AO: 'pt', MZ: 'pt', CV: 'pt', MX: 'es', AR: 'es', ES: 'es', CL: 'es', CO: 'es', FR: 'fr', MA: 'fr', BE: 'fr', DE: 'de', AT: 'de', CH: 'de', IT: 'it', JP: 'ja' };
   const L = {
     pt: {
+      bio: ["Jogo desde os 15 anos. Nunca blefo… ou blefo?", "Pescador de dia, jogador de poker à noite.", "Meu sonho é ganhar a mesa da Ilha das Cartas."],
       hi: ['Boa noite, mesa!', 'Hoje eu levo tudo.', 'Cheguei pra jogar sério.', 'Quem embaralhou essas cartas?'],
       win: ['Obrigado pelas fichas, {b}!', 'Essa foi fácil.', 'Pode chorar, {b}.', 'Pote meu!'],
       tease: ['Sorte de principiante, {a}.', 'Aproveita enquanto dura, {a}.', 'Na próxima é minha, {a}.', 'Que mão, hein, {a}...'],
@@ -14,6 +15,7 @@
       answer: ['Não sou eu, {a}.', 'Quentíssima, {a}!', 'Sonha, {a}.', 'Eu também, {a}!']
     },
     es: {
+      bio: ["Juego desde niño. Nunca farolleo… ¿o sí?", "De día marinero, de noche jugador.", "Vine a la isla por el oro."],
       hi: ['¡Buenas noches, mesa!', 'Hoy me lo llevo todo.', '¿Quién barajó estas cartas?'],
       win: ['¡Gracias por las fichas, {b}!', 'Fue fácil.', '¡El bote es mío!'],
       tease: ['Suerte de principiante, {a}.', 'La próxima es mía, {a}.', '¡Qué mano, {a}!'],
@@ -25,6 +27,7 @@
       answer: ['Yo no, {a}.', '¡Sueña, {a}!', '¡Yo también, {a}!']
     },
     fr: {
+      bio: ["Je joue depuis toujours. Le bluff, c'est mon art.", "Marin le jour, joueur la nuit.", "Je suis venu pour l'or de l'île."],
       hi: ['Bonsoir la table !', 'Ce soir, je rafle tout.', 'Qui a mélangé ces cartes ?'],
       win: ['Merci pour les jetons, {b} !', 'Trop facile.', 'Le pot est à moi !'],
       tease: ['La chance du débutant, {a}.', 'La prochaine est pour moi, {a}.', 'Quelle main, {a} !'],
@@ -36,6 +39,7 @@
       answer: ['Pas moi, {a}.', 'Tu rêves, {a} !', 'Moi aussi, {a} !']
     },
     de: {
+      bio: ["Ich spiele seit Jahren. Bluffen ist meine Kunst.", "Tagsüber Seemann, nachts Spieler.", "Ich bin wegen des Goldes hier."],
       hi: ['Guten Abend, Tisch!', 'Heute räume ich ab.', 'Wer hat diese Karten gemischt?'],
       win: ['Danke für die Chips, {b}!', 'Das war leicht.', 'Der Pot gehört mir!'],
       tease: ['Anfängerglück, {a}.', 'Die nächste gehört mir, {a}.', 'Was für eine Hand, {a}!'],
@@ -47,6 +51,7 @@
       answer: ['Ich nicht, {a}.', 'Träum weiter, {a}!', 'Ich auch, {a}!']
     },
     it: {
+      bio: ["Gioco da sempre. Il bluff è la mia arte.", "Marinaio di giorno, giocatore di notte.", "Sono venuto per l'oro dell'isola."],
       hi: ['Buonasera, tavolo!', 'Stasera vinco tutto.', 'Chi ha mescolato queste carte?'],
       win: ['Grazie per le fiches, {b}!', 'Troppo facile.', 'Il piatto è mio!'],
       tease: ['Fortuna del principiante, {a}.', 'La prossima è mia, {a}.', 'Che mano, {a}!'],
@@ -58,6 +63,7 @@
       answer: ['Non io, {a}.', 'Sogna, {a}!', 'Anch’io, {a}!']
     },
     ja: {
+      bio: ["ポーカー歴10年。ブラフは得意です。", "昼は船乗り、夜はポーカー。", "島の金貨を狙っています。"],
       hi: ['こんばんは、みなさん！', '今夜は全部いただくよ。', 'よろしくお願いします！'],
       win: ['チップありがとう、{b}！', '楽勝だね。', 'このポットはもらった！'],
       tease: ['ビギナーズラックだね、{a}。', '次は僕の番だ、{a}。', 'すごい手だね、{a}！'],
@@ -69,6 +75,7 @@
       answer: ['僕じゃないよ、{a}。', '夢見すぎだよ、{a}！', '僕もだ、{a}！']
     },
     en: {
+      bio: ["Been playing since I was a kid. I never bluff… or do I?", "Sailor by day, poker player by night.", "Came to the Isle of Cards for the gold."],
       hi: ['Evening, table!', "Tonight I'm taking it all.", 'Who shuffled these cards?', "Let's play some poker!"],
       win: ['Thanks for the chips, {b}!', 'Too easy.', 'Pot is mine!', 'Read you like a book, {b}.'],
       tease: ["Beginner's luck, {a}.", 'Next one is mine, {a}.', 'What a hand, {a}...', 'Enjoy it while it lasts, {a}.'],

@@ -145,7 +145,8 @@ html.app .dl{display:none!important}
       <label><span data-t="country"></span><select id="fCountry"></select></label>
       <label><span data-t="lang"></span><select id="fLang"></select></label>
     </div>
-    <div class="avpick"><span data-t="avatar"></span><div id="fAv" role="radiogroup"></div></div>
+    <div class="avpick"><span data-t="avatar"></span><div id="fAv" role="radiogroup"></div><input type="file" id="fPhoto" accept="image/*" hidden></div>
+    <label><span data-t="bio"></span><input id="fBio" maxlength="80" autocomplete="off"></label>
     <div class="row"><label><span data-t="mode"></span><select id="fMode"></select></label><label><span data-t="limit"></span><select id="fLimit"></select></label></div>
     <label><span data-t="bots"></span><select id="fBots"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
     <button class="btn" data-a="local" data-t="playBots"></button>
@@ -167,8 +168,14 @@ html.app .dl{display:none!important}
 .plist .fl{width:44px;height:44px;border-radius:50%;background:center/cover;position:relative;flex:none;border:2px solid #a07a34}
 .fb{position:absolute;right:-11px;top:50%;margin-top:-11px;width:22px;height:22px;border-radius:50%;background:#1a0b07;display:grid;place-items:center;font-size:13px;line-height:1;box-shadow:0 1px 3px #000a}
 .avpick{display:grid;gap:6px;font-size:13px;color:var(--mut)}
-#fAv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#fAv{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 #fAv button{aspect-ratio:1;border-radius:50%;border:3px solid transparent;background:center/cover;cursor:pointer;padding:0;min-height:44px;opacity:.7;transition:opacity .15s,border-color .15s}
+#fAv .phb{display:grid;place-items:center;align-content:center;gap:0;background:#2c1610 center/cover;color:var(--gold);border:2px dashed #a07a34;font-size:9px;line-height:1.1}
+#fAv .phb small{font:600 9px Rubik,system-ui,sans-serif}
+.seat .av,.plist li{cursor:pointer}
+.prof{display:grid;gap:8px;justify-items:center}
+.prof .bio{color:var(--ink);font-size:15px;max-width:28ch;text-wrap:balance;margin:0}
+.prof .chp2{color:var(--gold);font-weight:600}
 #fAv button[aria-checked=true]{border-color:var(--gold);opacity:1;box-shadow:0 0 0 3px #e9c46a40}
 .plist small{color:var(--mut);margin-left:auto}
 </style>
@@ -304,9 +311,13 @@ const BOTS = [[['Sven', 'SE'], ['Jonas', 'DE'], ['Tiago', 'PT']], [['Chloé', 'F
 const NAV = BOTS.length;
 const avUrl = n => `a${Math.max(0, Math.min(NAV - 1, n | 0))}.jpg`;
 const avStyle = n => `background-image:url(${avUrl(n)})`;
-function makeBot(usedAv, usedNames) { const free = [...Array(NAV).keys()].filter(a => !usedAv.has(a)); const av = free.length ? free[Math.random() * free.length | 0] : Math.random() * NAV | 0; const opts = BOTS[av].filter(b => !usedNames.has(b[0])); const b = (opts.length ? opts : BOTS[av])[Math.random() * (opts.length || 3) | 0]; const p = PK.mkPlayer('bot' + Math.random().toString(36).slice(2, 7), b[0], b[1], true); p.av = av; return p; }
+// foto de perfil (só JPEG pequeno, validado) ou personagem
+const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+const okPhoto = d => typeof d === 'string' && d.length < 40000 && PHOTO_RE.test(d);
+const avOf = (id, av) => G.photos[id] ? `background-image:url(${G.photos[id]})` : avStyle(av);
+function makeBot(usedAv, usedNames) { const free = [...Array(NAV).keys()].filter(a => !usedAv.has(a)); const av = free.length ? free[Math.random() * free.length | 0] : Math.random() * NAV | 0; const opts = BOTS[av].filter(b => !usedNames.has(b[0])); const b = (opts.length ? opts : BOTS[av])[Math.random() * (opts.length || 3) | 0]; const p = PK.mkPlayer('bot' + Math.random().toString(36).slice(2, 7), b[0], b[1], true); p.av = av; p.bio = window.BOTCHAT ? BOTCHAT.line(b[1], 'bio') : ''; return p; }
 function addBots(st, n) { for (let i = 0; i < n; i++) st.players.push(makeBot(new Set(st.players.map(p => p.av)), new Set(st.players.map(p => p.name)))); }
-const meP = () => { const p = PK.mkPlayer(myId, myName(), prefs.cc, false); p.av = prefs.av; return p; };
+const meP = () => { const p = PK.mkPlayer(myId, myName(), prefs.cc, false); p.av = prefs.av; p.bio = (prefs.bio || '').slice(0, 80); return p; };
 const SLOTS_V = [[50, 87], [13, 68], [13, 31], [50, 10], [87, 31], [87, 68], [13, 35], [87, 35]];
 const SLOTS_H = [[50, 84], [17, 76], [17, 26], [50, 14], [83, 26], [83, 76], [9, 50], [91, 50]];
 const SLOTMAP = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 6, 3, 7], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
@@ -315,7 +326,7 @@ const flag = c => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].ma
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-let prefs = { music: true, name: '', cc: '', lang: '', bots: 5, av: Math.random() * 12 | 0, variant: 'holdem', limit: 'nl' };
+let prefs = { photo: '', usePhoto: false, bio: '', music: true, name: '', cc: '', lang: '', bots: 5, av: Math.random() * 12 | 0, variant: 'holdem', limit: 'nl' };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('pkc') || '{}')); } catch (e) {}
 if (!prefs.v5) { prefs.bots = 5; prefs.v5 = 1; }
 const save = () => { try { localStorage.setItem('pkc', JSON.stringify(prefs)); } catch (e) {} };
@@ -323,7 +334,7 @@ if (!prefs.cc) { const nl = (navigator.language || 'pt-BR').split('-'); prefs.cc
 let L = prefs.lang || LANG_OF[prefs.cc] || 'en';
 const t = k => (T[L] && T[L][k]) ?? T.en[k];
 
-const G = { revealed: new Set(), chat: [], unread: 0, sel: new Set(), mode: null, st: null, ch: null, myCards: [], myHand: 0, raiseOpen: false, rv: 0, shownBoard: 0, shownHand: 0, botT: 0, joinT: 0 };
+const G = { photos: {}, revealed: new Set(), chat: [], unread: 0, sel: new Set(), mode: null, st: null, ch: null, myCards: [], myHand: 0, raiseOpen: false, rv: 0, shownBoard: 0, shownHand: 0, botT: 0, joinT: 0 };
 
 /* ---------- Tela inicial ---------- */
 function regionName(c) { try { return new Intl.DisplayNames([L], { type: 'region' }).of(c); } catch (e) { return c; } }
@@ -339,6 +350,7 @@ function renderHome() {
   $('#helloName').textContent = myName(); $('#spNick').value = prefs.name || ''; $('#spNick').placeholder = t('nick');
   $('#fMode').innerHTML = Object.entries(PK.VARIANTS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join(''); $('#fMode').value = prefs.variant;
   $('#fLimit').innerHTML = Object.entries(PK.LIMITS).map(([k, v]) => `<option value="${k}">${v}</option>`).join(''); $('#fLimit').value = prefs.limit;
+  $('#fBio').value = prefs.bio || ''; $('#fBio').placeholder = t('bioPh');
   $('#fBots').value = prefs.bots; $('#fCode').placeholder = t('codePh');
 }
 $('#spForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#spNick').value.trim(); if (v.length < 2) { $('#spErr').textContent = t('nickShort'); return; } $('#spErr').textContent = ''; prefs.name = v.slice(0, 14); save(); renderHome(); show('home'); });
@@ -347,8 +359,10 @@ $('#fLang').addEventListener('change', e => { prefs.lang = L = e.target.value; s
 $('#fBots').addEventListener('change', e => { prefs.bots = +e.target.value; save(); });
 $('#fMode').addEventListener('change', e => { prefs.variant = e.target.value; save(); });
 $('#fLimit').addEventListener('change', e => { prefs.limit = e.target.value; save(); });
-$('#fAv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; prefs.av = +b.dataset.v; save(); renderAv(); });
-function renderAv() { $('#fAv').innerHTML = [...Array(NAV).keys()].map(i => `<button type="button" role="radio" aria-checked="${prefs.av === i}" aria-label="${i + 1}" data-v="${i}" style="${avStyle(i)}"></button>`).join(''); }
+$('#fAv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'photo') { if (prefs.photo && !prefs.usePhoto) { prefs.usePhoto = true; save(); renderAv(); } else $('#fPhoto').click(); return; } prefs.av = +b.dataset.v; prefs.usePhoto = false; save(); renderAv(); });
+$('#fPhoto').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const url = URL.createObjectURL(f), img = new Image(); img.onload = () => { const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const k = Math.min(img.width, img.height); c.getContext('2d').drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, S, S); URL.revokeObjectURL(url); const d = c.toDataURL('image/jpeg', .8); if (okPhoto(d)) { prefs.photo = d; prefs.usePhoto = true; save(); renderAv(); } }; img.src = url; });
+$('#fBio').addEventListener('input', e => { prefs.bio = e.target.value.slice(0, 80); save(); });
+function renderAv() { syncMyPhoto(); $('#fAv').innerHTML = `<button type="button" role="radio" class="phb" aria-checked="${!!prefs.usePhoto}" aria-label="${esc(t('photoAdd'))}" data-v="photo" style="${prefs.photo ? `background-image:url(${prefs.photo})` : ''}">${prefs.photo ? '' : `<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg><small>${esc(t('photoAdd'))}</small>`}</button>` + [...Array(NAV).keys()].map(i => `<button type="button" role="radio" aria-checked="${!prefs.usePhoto && prefs.av === i}" aria-label="${i + 1}" data-v="${i}" style="${avStyle(i)}"></button>`).join(''); }
 $('#fCode').addEventListener('input', e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const myName = () => (prefs.name || '').trim() || (t('you')[0].toUpperCase() + t('you').slice(1));
 const show = id => document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
@@ -397,7 +411,7 @@ async function openChannel(code) {
   await loadSB();
   if (!G.sb) G.sb = supabase.createClient(SB_URL, SB_KEY);
   const ch = G.sb.channel('poker-' + code, { config: { broadcast: { self: false }, presence: { key: myId } } });
-  ['join', 'state', 'hand', 'act', 'need', 'bye', 'full', 'chat'].forEach(ev => ch.on('broadcast', { event: ev }, m => onMsg(ev, m.payload || {})));
+  ['join', 'state', 'hand', 'act', 'need', 'bye', 'full', 'chat', 'photo'].forEach(ev => ch.on('broadcast', { event: ev }, m => onMsg(ev, m.payload || {})));
   ch.on('presence', { event: 'leave' }, ({ key }) => onLeave(key));
   await new Promise((res, rej) => { const to = setTimeout(() => rej('timeout'), 12000); ch.subscribe(s => { if (s === 'SUBSCRIBED') { clearTimeout(to); res(); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') { clearTimeout(to); rej(s); } }); });
   await ch.track({ id: myId });
@@ -419,7 +433,7 @@ async function joinRoom(code) {
   homeErr(t('connecting'));
   try { await openChannel(code); } catch (e) { homeErr(t('netErr')); return; }
   G.mode = 'client'; G.st = null;
-  const hello = () => send('join', { id: myId, name: myName(), cc: prefs.cc, av: prefs.av });
+  const hello = () => send('join', { id: myId, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80), photo: prefs.usePhoto && okPhoto(prefs.photo) ? prefs.photo : '' });
   hello(); const retry = setTimeout(hello, 2500);
   G.joinT = setTimeout(() => { clearTimeout(retry); if (!G.st) { closeOnline(); homeErr(t('notFound')); } }, 7000);
 }
@@ -441,7 +455,7 @@ function renderChat() {
     if (m.kind === 'img') body = `<img class="ch-img" src="${esc(m.data)}" alt="" data-a="viewImg" data-i="${i}">`;
     else if (m.kind === 'audio') body = `<span class="ch-aud"><button type="button" data-a="playAud" data-i="${i}" aria-label="▶">${G.playing === i ? IC.pause : IC.play}</button><span class="ch-bar"><b id="aud${i}"></b></span><em>${mmss(m.dur || 0)}</em></span>`;
     else body = esc(m.text);
-    return `<div class="ch-msg ${mine(m.id) ? 'mine' : ''}"><i style="${avStyle(m.av)}"></i><div>${mine(m.id) ? '' : `<small>${flag(m.cc)} ${esc(m.name)}</small>`}${body}<time>${hhmm(m.ts)}</time></div></div>`;
+    return `<div class="ch-msg ${mine(m.id) ? 'mine' : ''}"><i style="${avOf(m.id, m.av)}"></i><div>${mine(m.id) ? '' : `<small>${flag(m.cc)} ${esc(m.name)}</small>`}${body}<time>${hhmm(m.ts)}</time></div></div>`;
   }).join('') : `<p class="ch-empty">${esc(t('chatEmpty'))}</p>`;
   L.scrollTop = L.scrollHeight;
   $('#chQuick').innerHTML = t('quick').map(q => `<button type="button" data-a="quick">${esc(q)}</button>`).join('');
@@ -597,13 +611,16 @@ function pushState() {
 function sendHands(only) { const st = G.st; G.sig = G.sig || {}; st.players.forEach(p => { if (p.bot || p.id === myId || !p.cards.length) return; const sig = st.hand + ':' + p.cards.join(''); if (only ? only !== p.id : G.sig[p.id] === sig) return; G.sig[p.id] = sig; send('hand', { to: p.id, cards: p.cards, hand: st.hand }); }); }
 function onMsg(ev, m) {
   if (ev === 'chat') return addChat(m);
+  if (ev === 'photo') { if (G.mode === 'client' && okPhoto(m.d) && m.id !== myId) { G.photos[String(m.id)] = m.d; render(); } return; }
   if (G.mode === 'host') {
     const st = G.st;
     if (ev === 'join') {
       const ex = st.players.find(p => p.id === m.id);
       if (ex) ex.left = false;
       else if (seated(st) >= 6 && !freeSeat(st)) { send('full', { to: m.id }); return; }
-      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
+      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); np.bio = String(m.bio || '').slice(0, 80); st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
+      if (okPhoto(m.photo)) G.photos[String(m.id).slice(0, 12)] = m.photo;
+      Object.entries(G.photos).forEach(([id, d]) => { if (st.players.some(p => p.id === id && !p.left)) send('photo', { id, d }); });
       after();
     } else if (ev === 'act') { const i = st.players.findIndex(p => p.id === m.id); if (i >= 0 && (st.turn === i || PK.PHASES.includes(st.stage)) && PK.act(st, i, m.type, m.amt)) after(); }
     else if (ev === 'need') { sendHands(m.id); pushState(); }
@@ -654,7 +671,7 @@ function renderLobby() {
     <p class="note" style="margin-top:-4px"><b>${esc(PK.V(st).name)} · ${esc(PK.LIMITS[st.limit] || '')}</b><br>${esc(t('share'))}</p>
     <button class="btn sec" data-a="copy" data-link="${esc(link)}">${esc(t('copy'))}</button>
     <div class="sep">${esc(t('players'))} · ${seated(st)}/6</div>
-    <ul class="plist">${st.players.map(p => `<li><span class="fl" style="${avStyle(p.av)}"><span class="fb">${flag(p.cc)}</span></span><span>${esc(p.name)}</span><small>${p.id === st.hostId ? esc(t('host')) : p.bot ? esc(p.wait ? t('waitBot') : 'bot') : p.id === myId ? esc(t('you')) : ''}</small></li>`).join('')}</ul>
+    <ul class="plist">${st.players.map(p => `<li data-a="profile" data-id="${esc(p.id)}"><span class="fl" style="${avOf(p.id, p.av)}"><span class="fb">${flag(p.cc)}</span></span><span>${esc(p.name)}</span><small>${p.id === st.hostId ? esc(t('host')) : p.bot ? esc(p.wait ? t('waitBot') : 'bot') : p.id === myId ? esc(t('you')) : ''}</small></li>`).join('')}</ul>
     ${host ? `<button class="btn sec" data-a="addbot" ${seated(st) >= 6 ? 'disabled' : ''}>${esc(t('addBot'))}</button>
       <button class="btn" data-a="start" ${st.players.length < 2 ? 'disabled' : ''}>${esc(st.players.length < 2 ? t('needTwo') : t('start'))}</button>`
       : `<p class="note">${esc(t('waitHost'))}</p>`}
@@ -679,7 +696,7 @@ function renderTable() {
     const tag = waiting ? t('waiting') : PK.PHASES.includes(st.stage) && !p.folded && p.cards.length && !p.drawn ? '…' : (p.lastAct || '').startsWith('drew:') ? t('drew') + ' ' + p.lastAct.slice(5) : p.lastAct ? t(p.lastAct) : '';
     h += `<div data-id="${esc(p.id)}" class="seat ${me ? 'me' : ''} ${turn ? 'turn' : ''} ${winners.has(p.id) ? 'win' : ''} ${p.folded || (p.chips + p.total === 0 && !winners.has(p.id)) ? 'fold' : ''}" style="left:${x}%;top:${y}%">
       <div class="sc ${cards.length > 3 ? 'many' : ''}">${cards.map((c, k) => cardHtml(c, me && stud && !shown && !(p.up && p.up[k]) ? 'dn' : shown && !me && !G.revealed.has(st.hand + p.id) && !(p.up && p.up[k]) ? 'flip' : '', shown && !me ? +(k * .15).toFixed(2) : 0)).join('')}</div>
-      <div class="av" style="${avStyle(p.av)}"><span class="fb">${flag(p.cc)}</span>${tag ? `<span class="la">${esc(tag)}</span>` : ''}</div>
+      <div class="av" data-a="profile" data-id="${esc(p.id)}" style="${avOf(p.id, p.av)}"><span class="fb">${flag(p.cc)}</span>${tag ? `<span class="la">${esc(tag)}</span>` : ''}</div>
       <div class="nm">${esc(p.name)}</div><div class="chp">${p.chips}</div>
       ${turn && st.deadline ? '<div class="tm"><b></b></div>' : ''}</div>`;
     if (p.bet > 0) h += `<div class="bet" style="left:${x + (50 - x) * .42}%;top:${y + (46 - y) * .42}%"><i class="bc" style="background-image:url(${chipImg(p.bet)})"></i>${p.bet}</div>`;
@@ -775,7 +792,7 @@ function renderOver() {
   const st = G.st, alive = st.players.filter(p => p.chips > 0), w = alive.length === 1 ? alive[0] : null, me = st.players[meIdx()];
   const won = w && w.id === myId;
   const again = G.mode === 'local' || G.mode === 'host';
-  modal(`${w ? `<div class="bigav" style="${avStyle(w.av)}"><span class="fb">${won ? '🏆' : flag(w.cc)}</span></div>` : CHIPS}<h2>${esc(won ? t('youWon') : me && me.chips <= 0 ? t('busted') : t('over'))}</h2>
+  modal(`${w ? `<div class="bigav" style="${avOf(w.id, w.av)}"><span class="fb">${won ? '🏆' : flag(w.cc)}</span></div>` : CHIPS}<h2>${esc(won ? t('youWon') : me && me.chips <= 0 ? t('busted') : t('over'))}</h2>
     ${w && !won ? `<p class="note">${esc(t('winner'))}: ${esc(w.name)}</p>` : ''}
     ${again ? `<button class="btn" data-a="again">${esc(t('again'))}</button>` : ''}<button class="btn sec" data-a="menu">${esc(t('menu'))}</button><p class="note">${esc(t('madeBy'))} Cadernex Labs</p>`, 'over');
 }
@@ -783,6 +800,11 @@ const CHIPS = (() => {
   const chip = (y, c) => `<g transform="translate(0 ${y})"><ellipse cx="60" cy="14" rx="46" ry="14" fill="#0006" transform="translate(0 4)"/><path d="M14 14v8a46 14 0 0 0 92 0v-8" fill="${c}"/><path d="M14 14v8a46 14 0 0 0 92 0v-8" fill="url(#ed)"/><ellipse cx="60" cy="14" rx="46" ry="14" fill="${c}"/><ellipse cx="60" cy="14" rx="42" ry="12" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 12"/><ellipse cx="60" cy="14" rx="30" ry="9" fill="none" stroke="#fff8" stroke-width="1.5"/><ellipse cx="60" cy="14" rx="24" ry="7" fill="#fff2"/></g>`;
   return `<svg class="chips" viewBox="0 0 120 112" aria-hidden="true"><defs><linearGradient id="ed" x1="0" x2="1"><stop offset="0" stop-color="#0005"/><stop offset=".5" stop-color="#fff0"/><stop offset="1" stop-color="#0006"/></linearGradient></defs>${chip(76, '#1f4fa8')}${chip(58, '#1d7a46')}${chip(40, '#b8232f')}${chip(22, '#222')}${chip(4, '#c9a24a')}</svg>`;
 })();
+function syncMyPhoto() { if (prefs.usePhoto && okPhoto(prefs.photo)) G.photos[myId] = prefs.photo; else delete G.photos[myId]; }
+function showProfile(id) {
+  const st = G.st; const p = st && st.players.find(x => x.id === id); if (!p) return;
+  modal(`<div class="prof"><div class="bigav" style="${avOf(p.id, p.av)}"><span class="fb">${flag(p.cc)}</span></div><h2>${esc(p.name)}</h2><p class="note">${esc(regionName(p.cc))}${p.bot ? ' · bot' : ''}</p>${p.bio ? `<p class="bio">“${esc(p.bio)}”</p>` : ''}<p class="chp2">${p.chips} ${esc(t('chipsW'))}</p></div><button class="btn" data-a="close">OK</button>`);
+}
 function modal(html, k) { $('#mbox').innerHTML = html; $('#modal').classList.add('on'); $('#modal').dataset.k = k || ''; }
 function closeModal() { $('#modal').classList.remove('on'); $('#modal').dataset.k = ''; }
 function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; d.style.marginBottom = document.querySelectorAll('.toast').length * 44 + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
@@ -817,6 +839,7 @@ document.addEventListener('click', async e => {
   else if (a === 'viewImg') { const m = G.chat[+b.dataset.i]; if (m) { $('#viewer img').src = m.data; $('#viewer').classList.add('on'); } }
   else if (a === 'closeImg') $('#viewer').classList.remove('on');
   else if (a === 'music') { prefs.music = !window.MUSIC.on; save(); prefs.music ? window.MUSIC.start() : window.MUSIC.stop(); updMus(); }
+  else if (a === 'profile') showProfile(b.dataset.id);
   else if (a === 'skip') endStory();
   else if (a === 'story') playStory();
   else if (a === 'logout') { renderHome(); show('splash'); setTimeout(() => $('#spNick').select(), 50); }
