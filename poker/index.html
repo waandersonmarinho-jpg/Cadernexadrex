@@ -110,6 +110,22 @@ html.app .dl{display:none!important}
 .sp-back{position:absolute;z-index:6;top:calc(14px + env(safe-area-inset-top));right:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:99px;border:1px solid #ffffff40;background:#0006;color:#f6efe4;font:600 14px Rubik,system-ui,sans-serif;text-decoration:none}
 #splash>.sp-back{position:absolute}
 .sp-back[hidden],#splash>.sp-back[hidden]{display:none}
+.bank{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,#3a2410,#1f0f0b);border:1px solid #7a5a22}
+.bank>span:nth-child(2){flex:1;display:grid;line-height:1.2}.bank small{color:var(--mut);font-size:12px}.bank b{font-size:20px;color:var(--gold);font-variant-numeric:tabular-nums}
+.bank .btn{min-height:44px;padding:0 14px;font-size:14px}
+.store{display:grid;gap:12px;text-align:center}
+.store .amts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.store .amts button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#2c1610;cursor:pointer;display:grid;line-height:1.15;font-weight:600}
+.store .amts button small{font-weight:400;color:var(--mut);font-size:11px}
+.store .amts button[aria-pressed=true]{border-color:var(--gold);background:#4a3212;box-shadow:0 0 0 2px #e9c46a55}
+.store .got{font-size:15px;color:var(--mut);margin:0}.store .got b{color:var(--gold);font-size:22px}
+.store .qr{width:220px;height:220px;margin:0 auto;border-radius:12px;background:#fff;padding:8px;display:block}
+.store .code{font:12px/1.3 ui-monospace,monospace;background:#0006;border-radius:8px;padding:8px;word-break:break-all;max-height:64px;overflow:auto;text-align:left;color:var(--mut)}
+.store .wait{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mut);font-size:14px;margin:0}
+.store .wait i{width:10px;height:10px;border-radius:50%;background:var(--gold);animation:blink 1s infinite}
+.store .ok{font-size:44px;line-height:1}
+.store .fine{font-size:12px;color:var(--mut);margin:0}
+.mbox{max-height:calc(100dvh - 40px);overflow-y:auto}
 .hello{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--mut)}
 .hello b{color:var(--ink)}
 .hello button{background:none;border:0;color:var(--gold);font:600 14px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px}
@@ -141,6 +157,7 @@ html.app .dl{display:none!important}
   <p class="sub" data-t="sub"></p>
   <div class="form">
     <div class="hello"><span><span data-t="hello"></span>, <b id="helloName"></b></span><button type="button" data-a="logout" data-t="change"></button></div>
+    <div class="bank"><span class="bk-ic"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#c9a24a"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff8" stroke-width="1.5"/></svg></span><span><small data-t="bank"></small><b id="bankVal">…</b></span><button type="button" class="btn" data-a="store" data-t="buyChips"></button></div>
     <div class="row">
       <label><span data-t="country"></span><select id="fCountry"></select></label>
       <label><span data-t="lang"></span><select id="fLang"></select></label>
@@ -356,7 +373,7 @@ function renderHome() {
   $('#fBio').value = prefs.bio || ''; $('#fBio').placeholder = t('bioPh');
   $('#fBots').value = prefs.bots; $('#fCode').placeholder = t('codePh');
 }
-$('#spForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#spNick').value.trim(); if (v.length < 2) { $('#spErr').textContent = t('nickShort'); return; } $('#spErr').textContent = ''; prefs.name = v.slice(0, 14); save(); renderHome(); show('home'); });
+$('#spForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#spNick').value.trim(); if (v.length < 2) { $('#spErr').textContent = t('nickShort'); return; } $('#spErr').textContent = ''; prefs.name = v.slice(0, 14); save(); renderHome(); show('home'); ensureWallet(); });
 $('#fCountry').addEventListener('change', e => { prefs.cc = e.target.value; if (!prefs.lang) L = LANG_OF[prefs.cc] || 'en'; save(); renderHome(); });
 $('#fLang').addEventListener('change', e => { prefs.lang = L = e.target.value; save(); renderHome(); });
 $('#fBots').addEventListener('change', e => { prefs.bots = +e.target.value; save(); });
@@ -372,6 +389,89 @@ const show = id => document.querySelectorAll('.scr').forEach(s => s.classList.to
 const homeErr = m => { $('#homeErr').textContent = m || ''; };
 
 /* ---------- Modo local ---------- */
+// ---------- Banca de fichas e loja (Pix Woovi) ----------
+const PIX_URL = SB_URL + '/functions/v1/poker-pix';
+async function pix(action, extra = {}, keep = false) {
+  const r = await fetch(PIX_URL, { method: 'POST', keepalive: keep, headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ action, wid: prefs.wid, secret: prefs.wsec, ...extra }) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'erro'); return d;
+}
+const fmt = n => Number(n || 0).toLocaleString(L === 'en' ? 'en-US' : 'pt-BR');
+function showBank() { const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); }
+async function ensureWallet() {
+  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; }
+  catch (e) { G.bank = null; }
+  showBank(); return G.bank;
+}
+// tira fichas da banca para sentar; sem internet, joga mesmo assim (sem banca)
+async function buyIn() {
+  if (G.seated) return true;
+  try {
+    if (!prefs.wid) await ensureWallet();
+    const d = await pix('buyin'); G.bank = d.chips; showBank();
+    if (!d.ok) { openStore(t('needChips')); return false; }
+    G.seated = true; return true;
+  } catch (e) { G.seated = false; return true; }
+}
+function cashOut(amount, keep) {
+  if (!G.seated) return; G.seated = false;
+  const n = Math.max(0, Math.floor(amount || 0));
+  pix('cashout', { amount: n }, keep).then(d => { G.bank = d.chips; showBank(); }).catch(() => {});
+}
+const myChipsNow = () => { const st = G.st, me = st && st.players.find(p => p.id === myId); return me ? me.chips + (['done', 'over', 'lobby'].includes(st.stage) ? 0 : me.bet) : 0; };
+const AMTS = [10, 20, 50, 100];
+function openStore(msg) {
+  G.buyR = G.buyR || 10; clearInterval(G.payT);
+  const r = G.buyR;
+  modal(`<div class="store"><h2>${esc(t('buyChips'))}</h2>${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <p class="note">${esc(t('bank'))}: <b style="color:var(--gold)">${G.bank == null ? '—' : fmt(G.bank)}</b></p>
+    <div class="amts">${AMTS.map(v => `<button type="button" data-a="amt" data-v="${v}" aria-pressed="${r === v}">R$ ${v}<small>${fmt(v * 100)}</small></button>`).join('')}</div>
+    <label class="note" style="display:grid;gap:6px;text-align:left">${esc(t('otherValue'))}<input id="amtIn" type="number" inputmode="numeric" min="10" max="500" step="1" value="${r}"></label>
+    <p class="got">${esc(t('youGet'))} <b id="amtChips">${fmt(r * 100)}</b> ${esc(t('chipsW'))}</p>
+    <p class="err" id="storeErr"></p>
+    <button class="btn" data-a="genPix">${esc(t('genPix'))} · R$ ${r}</button>
+    <p class="fine">${esc(t('noCash'))}</p>
+    <button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'store');
+  const inp = $('#amtIn');
+  inp.oninput = () => {
+    const v = Math.floor(+inp.value || 0); G.buyR = v;
+    $('#amtChips').textContent = v >= 10 ? fmt(v * 100) : '—';
+    document.querySelectorAll('[data-a=amt]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === v)));
+    const g = document.querySelector('[data-a=genPix]'); g.textContent = t('genPix') + ' · R$ ' + (v || 0); g.disabled = v < 10 || v > 500;
+    $('#storeErr').textContent = v && v < 10 ? t('minValue') : v > 500 ? t('maxValue') : '';
+  };
+}
+async function genPix() {
+  const v = Math.floor(G.buyR || 0); if (v < 10) { $('#storeErr').textContent = t('minValue'); return; }
+  const g = document.querySelector('[data-a=genPix]'); if (g) { g.disabled = true; g.textContent = t('connecting'); }
+  try {
+    if (!prefs.wid) await ensureWallet();
+    const c = await pix('buy', { reais: v }); G.charge = c; showPix(c);
+  } catch (e) { if (g) { g.disabled = false; g.textContent = t('genPix') + ' · R$ ' + v; } const er = $('#storeErr'); if (er) er.textContent = t('payErr'); }
+}
+function showPix(c) {
+  const qr = /^https:\/\//.test(c.qrImage || '') ? c.qrImage : '';
+  modal(`<div class="store"><h2>Pix · R$ ${fmt(c.amount / 100)}</h2>
+    <p class="got">${esc(t('youGet'))} <b>${fmt(c.chips)}</b> ${esc(t('chipsW'))}</p>
+    ${qr ? `<img class="qr" src="${esc(qr)}" alt="QR Code Pix">` : ''}
+    <button class="btn" data-a="copyPix">${esc(t('copyPix'))}</button>
+    <div class="code">${esc(c.brCode || '')}</div>
+    ${/^https:\/\//.test(c.paymentLink || '') ? `<a class="btn sec" style="display:grid;place-items:center;text-decoration:none" href="${esc(c.paymentLink)}" target="_blank" rel="noopener">${esc(t('openBank'))}</a>` : ''}
+    <p class="wait" id="payWait"><i></i>${esc(t('waitingPay'))}</p>
+    <button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'store');
+  clearInterval(G.payT); let n = 0;
+  G.payT = setInterval(async () => {
+    if (++n > 450 || $('#modal').dataset.k !== 'store') { clearInterval(G.payT); return; }
+    try {
+      const d = await pix('status', { corr: c.correlationID });
+      if (d.status === 'paid') {
+        clearInterval(G.payT); G.bank = d.balance; showBank();
+        modal(`<div class="store"><div class="ok">✅</div><h2>${esc(t('paid'))}</h2><p class="got">+<b>${fmt(d.chips)}</b> ${esc(t('chipsW'))}</p><p class="note">${esc(t('bank'))}: <b style="color:var(--gold)">${fmt(d.balance)}</b></p><button class="btn" data-a="close">OK</button></div>`);
+        toast('+' + fmt(d.chips) + ' ' + t('chipsW'));
+      } else if (d.status === 'expired') { clearInterval(G.payT); const w = $('#payWait'); if (w) w.textContent = t('expired'); }
+    } catch (e) {}
+  }, 4000);
+}
+async function startLocalPaid() { if (await buyIn()) startLocal(); }
 function startLocal() {
   const st = { players: [meP()], dealer: null, hand: 0, timed: false, variant: prefs.variant, limit: prefs.limit };
   addBots(st, prefs.bots);
@@ -421,6 +521,7 @@ async function openChannel(code) {
   G.ch = ch; G.code = code;
 }
 async function createRoom() {
+  if (!(await buyIn())) return;
   homeErr(t('connecting'));
   const code = Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random() * 31 | 0]).join('');
   try { await openChannel(code); } catch (e) { homeErr(t('netErr')); return; }
@@ -433,6 +534,7 @@ async function createRoom() {
 }
 async function joinRoom(code) {
   if (!/^[A-Z0-9]{5}$/.test(code)) { homeErr(t('codePh')); return; }
+  if (!(await buyIn())) return;
   homeErr(t('connecting'));
   try { await openChannel(code); } catch (e) { homeErr(t('netErr')); return; }
   G.mode = 'client'; G.st = null;
@@ -816,7 +918,11 @@ function toast(m) { const d = document.createElement('div'); d.className = 'toas
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, st = G.st;
-  if (a === 'local') startLocal();
+  if (a === 'local') startLocalPaid();
+  else if (a === 'store') openStore();
+  else if (a === 'amt') { G.buyR = +b.dataset.v; const i = $('#amtIn'); if (i) { i.value = G.buyR; i.oninput(); } }
+  else if (a === 'genPix') genPix();
+  else if (a === 'copyPix') { try { await navigator.clipboard.writeText(G.charge.brCode); toast(t('copiedPix')); } catch (er) { toast(t('copyFail')); } }
   else if (a === 'create') createRoom();
   else if (a === 'join') joinRoom($('#fCode').value.trim());
   else if (a === 'install') installApp();
@@ -830,7 +936,7 @@ document.addEventListener('click', async e => {
   else if (a === 'addbot' && G.mode === 'host' && seated(st) < 6) { addBots(st, 1); st.players[st.players.length - 1].wait = true; after(); }
   else if (a === 'start' && G.mode === 'host' && st.players.length >= 2) nextHand();
   else if (a === 'copy') { try { await navigator.clipboard.writeText(b.dataset.link); toast(t('copied')); } catch (er) { toast(b.dataset.link); } }
-  else if (a === 'again') { closeModal(); if (G.mode === 'local') startLocal(); else if (G.mode === 'host') { st.players.forEach(p => p.chips = PK.START); st.dealer = null; nextHand(); } }
+  else if (a === 'again') { closeModal(); if (G.mode === 'local') { cashOut(myChipsNow()); startLocalPaid(); } else if (G.mode === 'host') { st.players.forEach(p => p.chips = PK.START); st.dealer = null; nextHand(); } }
   else if (a === 'chat') openChat(true);
   else if (a === 'chatClose') openChat(false);
   else if (a === 'quick') sendChat(b.textContent);
@@ -846,7 +952,7 @@ document.addEventListener('click', async e => {
   else if (a === 'skip') endStory();
   else if (a === 'story') playStory();
   else if (a === 'logout') { renderHome(); show('splash'); setTimeout(() => $('#spNick').select(), 50); }
-  else if (a === 'leave' || a === 'menu') { closeModal(); if (G.mode === 'host' || G.mode === 'client') closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
+  else if (a === 'leave' || a === 'menu') { closeModal(); cashOut(myChipsNow()); if (G.mode === 'host' || G.mode === 'client') closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
 });
 setInterval(() => {
   const st = G.st;
@@ -854,7 +960,7 @@ setInterval(() => {
   else if (G.mode === 'host' && st && st.deadline && Date.now() > st.deadline && st.turn >= 0) { const p = st.players[st.turn]; PK.act(st, st.turn, st.currentBet - p.bet > 0 ? 'fold' : 'check'); after(); }
   updTimer();
 }, 400);
-addEventListener('pagehide', () => { if (G.ch) send('bye', { id: myId }); });
+addEventListener('pagehide', () => { if (G.ch) send('bye', { id: myId }); if (G.seated && G.st) cashOut(myChipsNow(), true); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.bip = e; document.documentElement.classList.add('can-install'); });
 addEventListener('appinstalled', () => { G.bip = null; document.documentElement.classList.remove('can-install'); document.documentElement.classList.add('app'); toast(t('installed')); });
 // baixar o app: instala direto onde o navegador deixa; no iPhone mostra o passo a passo
@@ -906,6 +1012,7 @@ $('#story').addEventListener('click', e => { if (!e.target.closest('.st-skip')) 
 const fitRO = new ResizeObserver(fitStage); fitRO.observe($('#tbl'));
 if (/^\/poker(\/|$)/.test(location.pathname)) document.querySelectorAll('.sp-back').forEach(e => e.hidden = false);
 renderHome();
+if (prefs.name) ensureWallet();
 const hc = (location.hash || '').slice(1).toUpperCase();
 if (/^[A-Z0-9]{5}$/.test(hc)) $('#fCode').value = hc;
 if (hc === 'BOTS' && prefs.name) { try { history.replaceState(null, '', location.pathname); } catch (e) {} startLocal(); }

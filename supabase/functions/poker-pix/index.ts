@@ -1,0 +1,160 @@
+// Cadernex Poker · banca de fichas + compra por Pix (Woovi)
+// Fichas são virtuais: só valem dentro do jogo, não há saque em dinheiro.
+// Ações (POST JSON { action, wid, secret, ... }):
+//   wallet  → devolve a banca (cria uma nova com 1.000 fichas se não existir)
+//   buy     → cria (ou reaproveita) a cobrança Pix: valor escolhido (mínimo R$ 10), R$ 1 = 100 fichas
+//   status  → consulta a Woovi e credita as fichas quando o Pix for pago
+//   buyin   → tira fichas da banca para sentar na mesa
+//   cashout → devolve à banca as fichas que sobraram na mesa
+// Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
+//   https://pwmnczoiybktyxavjbjl.supabase.co/functions/v1/poker-pix
+// Nunca confia no corpo do webhook: reconsulta a cobrança na Woovi antes de creditar.
+// Segredo usado: WOOVI_APP_ID (já existe no projeto).
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+
+const API = "https://api.woovi.com/api/v1";
+const MIN_REAIS = 10, MAX_REAIS = 500; // valor da compra
+const CHIPS_PER_REAL = 100;            // R$ 10 = 1.000 fichas
+const TABLE_BUYIN = 1000;   // fichas para sentar na mesa
+const MAX_CASHOUT = 200000; // teto de devolução por vez (6 jogadores × fichas da mesa)
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+
+async function sha(s: string) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function woovi(path: string, init: RequestInit = {}) {
+  const r = await fetch(API + path, {
+    ...init,
+    headers: { Authorization: Deno.env.get("WOOVI_APP_ID")!, "Content-Type": "application/json", Accept: "application/json" },
+  });
+  const t = await r.text();
+  let d: any = {};
+  try { d = JSON.parse(t); } catch { d = { raw: t }; }
+  if (!r.ok) throw new Error(d?.error || d?.message || `Woovi ${r.status}`);
+  return d;
+}
+const uuidRe = /^[0-9a-f-]{36}$/i;
+async function auth(wid: unknown, secret: unknown) {
+  if (typeof wid !== "string" || !uuidRe.test(wid) || typeof secret !== "string" || secret.length < 20) return null;
+  const { data } = await db.from("pk_wallets").select("id,chips,secret_hash").eq("id", wid).maybeSingle();
+  if (!data || data.secret_hash !== (await sha(secret))) return null;
+  return data;
+}
+const pub = (c: any, chips?: number) => ({
+  correlationID: c.correlation_id, status: c.status, amount: c.amount_cents, chips: c.chips,
+  brCode: c.br_code, qrImage: c.qr_image, paymentLink: c.payment_link, expiresAt: c.expires_at, paidAt: c.paid_at,
+  balance: chips,
+});
+
+async function sync(c: any) {
+  if (c.status !== "pending") return { c, bal: null };
+  const d = await woovi(`/charge/${encodeURIComponent(c.correlation_id)}`);
+  const st = d?.charge?.status;
+  if (st === "COMPLETED") {
+    const { data: bal } = await db.rpc("pk_credit", { p_corr: c.correlation_id, p_paid: d.charge.paidAt || new Date().toISOString() });
+    return { c: { ...c, status: "paid", paid_at: d.charge.paidAt }, bal };
+  }
+  if (st === "EXPIRED") {
+    await db.from("pk_charges").update({ status: "expired" }).eq("correlation_id", c.correlation_id).eq("status", "pending");
+    return { c: { ...c, status: "expired" }, bal: null };
+  }
+  return { c, bal: null };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+  let body: any = {};
+  try { body = JSON.parse(await req.text()); } catch { return json({ error: "JSON inválido" }, 400); }
+
+  try {
+    // Webhook da Woovi: sem "action", com a cobrança no corpo
+    if (!body.action) {
+      const corr: string | undefined = body?.charge?.correlationID || body?.pix?.charge?.correlationID;
+      if (!corr || !corr.startsWith("pk-")) return json({ ignored: true });
+      const { data: c } = await db.from("pk_charges").select("*").eq("correlation_id", corr).maybeSingle();
+      if (!c || c.status !== "pending") return json({ ignored: "state" });
+      const r = await sync(c);
+      return json({ status: r.c.status });
+    }
+
+    const action = String(body.action);
+    if (action === "wallet") {
+      const w = await auth(body.wid, body.secret);
+      if (w) return json({ wid: w.id, chips: w.chips });
+      const secret = crypto.randomUUID() + crypto.randomUUID();
+      const name = String(body.name ?? "").replace(/[<>]/g, "").slice(0, 14) || null;
+      const { data, error } = await db.from("pk_wallets").insert({ secret_hash: await sha(secret), name }).select("id,chips").single();
+      if (error) return json({ error: "Não foi possível criar a banca" }, 500);
+      return json({ wid: data.id, secret, chips: data.chips, created: true });
+    }
+
+    const w = await auth(body.wid, body.secret);
+    if (!w) return json({ error: "Banca não encontrada" }, 401);
+
+    if (action === "buy") {
+      if (!Deno.env.get("WOOVI_APP_ID")) return json({ error: "Pagamento indisponível" }, 503);
+      const reais = Math.floor(Number(body.reais ?? MIN_REAIS));
+      if (!Number.isFinite(reais) || reais < MIN_REAIS) return json({ error: `Valor mínimo: R$ ${MIN_REAIS}` }, 400);
+      if (reais > MAX_REAIS) return json({ error: `Valor máximo: R$ ${MAX_REAIS}` }, 400);
+      const cents = reais * 100, chips = reais * CHIPS_PER_REAL;
+      const { data: cur } = await db.from("pk_charges").select("*").eq("wallet_id", w.id).eq("status", "pending")
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (cur) {
+        const r = await sync(cur);
+        if (r.c.status === "pending" && r.c.amount_cents === cents && new Date(r.c.expires_at) > new Date(Date.now() + 60000)) return json(pub(r.c, w.chips));
+      }
+      const corr = `pk-${crypto.randomUUID()}`, expiresIn = 30 * 60;
+      const d = await woovi("/charge", {
+        method: "POST",
+        body: JSON.stringify({ correlationID: corr, value: cents, expiresIn, comment: `${chips.toLocaleString("pt-BR")} fichas Cadernex Poker` }),
+      });
+      const ch = d.charge || {};
+      const row = {
+        correlation_id: corr, wallet_id: w.id, amount_cents: cents, chips, status: "pending",
+        br_code: d.brCode || ch.brCode, qr_image: ch.qrCodeImage, payment_link: ch.paymentLinkUrl,
+        expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
+      };
+      const { data: c, error } = await db.from("pk_charges").insert(row).select().single();
+      if (error) return json({ error: "Não foi possível registrar a cobrança" }, 500);
+      return json(pub(c, w.chips));
+    }
+
+    if (action === "status") {
+      const { data: c } = await db.from("pk_charges").select("*").eq("correlation_id", String(body.corr || "")).eq("wallet_id", w.id).maybeSingle();
+      if (!c) return json({ error: "Cobrança não encontrada" }, 404);
+      const r = await sync(c);
+      return json(pub(r.c, r.bal ?? w.chips));
+    }
+
+    if (action === "buyin") {
+      const { data: bal } = await db.rpc("pk_move", { p_wallet: w.id, p_delta: -TABLE_BUYIN });
+      if (bal === null || bal === undefined) return json({ ok: false, chips: w.chips, need: TABLE_BUYIN });
+      return json({ ok: true, chips: bal, seat: TABLE_BUYIN });
+    }
+
+    if (action === "cashout") {
+      const amt = Math.floor(Number(body.amount));
+      if (!Number.isFinite(amt) || amt < 0 || amt > MAX_CASHOUT) return json({ error: "Valor inválido" }, 400);
+      if (amt === 0) return json({ ok: true, chips: w.chips });
+      const { data: bal } = await db.rpc("pk_move", { p_wallet: w.id, p_delta: amt });
+      return json({ ok: true, chips: bal });
+    }
+
+    return json({ error: "Ação inválida" }, 400);
+  } catch (err) {
+    return json({ error: (err as Error).message || "Erro" }, 502);
+  }
+});
