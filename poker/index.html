@@ -51,6 +51,11 @@ input,select{font:16px Rubik,system-ui,sans-serif;padding:0 14px;border-radius:1
 .cd.bk{background:#2f3f86;background-image:repeating-linear-gradient(45deg,#ffffff38 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,#ffffff38 0 1px,transparent 1px 4px);border:calc(var(--w)*.08) solid #fbf8ee;color:transparent}
 .cd.em{background:transparent;box-shadow:inset 0 0 0 2px #c9a24acc}
 .cd.deal{animation:dl .38s cubic-bezier(.2,.8,.3,1.2) both}
+/* carta caindo virada e girando até mostrar a face */
+.cd.flip{position:relative;animation:flip .75s cubic-bezier(.3,.7,.3,1) var(--d,0s) both}
+.cd.flip::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;background:#2f3f86;background-image:repeating-linear-gradient(45deg,#ffffff38 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,#ffffff38 0 1px,transparent 1px 4px);box-shadow:inset 0 0 0 calc(var(--w)*.08) #fbf8ee;animation:flipback .75s var(--d,0s) both}
+@keyframes flip{0%{transform:translateY(-34px) rotateY(180deg) scale(.85);opacity:0}25%{transform:translateY(0) rotateY(180deg) scale(1);opacity:1}100%{transform:rotateY(0) scale(1);opacity:1}}
+@keyframes flipback{0%,61%{opacity:1}62%,100%{opacity:0}}
 .cd.hi{box-shadow:0 0 0 3px var(--gold),0 6px 14px #0008}
 @keyframes dl{from{transform:translateY(-40px) rotate(-8deg) scale(.7);opacity:0}}
 #home{background:linear-gradient(#120606f0,#120606b8 30%,#120606f2 62%,var(--bg)),url(mesa.jpg) center 30%/cover no-repeat;flex-direction:column;align-items:center;min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
@@ -294,7 +299,7 @@ if (!prefs.cc) { const nl = (navigator.language || 'pt-BR').split('-'); prefs.cc
 let L = prefs.lang || LANG_OF[prefs.cc] || 'en';
 const t = k => (T[L] && T[L][k]) ?? T.en[k];
 
-const G = { chat: [], unread: 0, sel: new Set(), mode: null, st: null, ch: null, myCards: [], myHand: 0, raiseOpen: false, rv: 0, shownBoard: 0, shownHand: 0, botT: 0, joinT: 0 };
+const G = { revealed: new Set(), chat: [], unread: 0, sel: new Set(), mode: null, st: null, ch: null, myCards: [], myHand: 0, raiseOpen: false, rv: 0, shownBoard: 0, shownHand: 0, botT: 0, joinT: 0 };
 
 /* ---------- Tela inicial ---------- */
 function regionName(c) { try { return new Intl.DisplayNames([L], { type: 'region' }).of(c); } catch (e) { return c; } }
@@ -472,13 +477,14 @@ function onLeave(id) {
 function hostGone() { closeOnline(); modal(`<div class="big">🚪</div><h2>${esc(t('hostLeft'))}</h2><button class="btn" data-a="menu">${esc(t('menu'))}</button>`); }
 
 /* ---------- Render ---------- */
-const cardHtml = (c, cls = '') => {
+const cardHtml = (c, cls = '', dly = 0) => {
   if (!c) return `<div class="cd em ${cls}"></div>`;
   if (c === '?') return `<div class="cd bk ${cls}"></div>`;
+  const dv = dly ? `--d:${dly}s;` : '';
   const r = c[0] === 'T' ? '10' : c[0], s = { s: '♠', h: '♥', d: '♦', c: '♣' }[c[1]];
   const rd = 'hd'.includes(c[1]) ? 'r' : '';
-  if ('JQK'.includes(c[0])) return `<div class="cd fc ${rd} ${cls}" style="background-image:url(cards/${c}.jpg)"><b class="ix">${r}<i>${s}</i></b></div>`;
-  return `<div class="cd ${rd} ${cls}">${r}<i>${s}</i></div>`;
+  if ('JQK'.includes(c[0])) return `<div class="cd fc ${rd} ${cls}" style="${dv}background-image:url(cards/${c}.jpg)"><b class="ix">${r}<i>${s}</i></b></div>`;
+  return `<div class="cd ${rd} ${cls}"${dv ? ` style="${dv}"` : ''}>${r}<i>${s}</i></div>`;
 };
 function render() {
   const st = G.st; if (!st) return;
@@ -518,20 +524,21 @@ function renderTable() {
     const waiting = !p.cards.length && p.chips > 0 && PK.ACTIVE.includes(st.stage);
     const tag = waiting ? t('waiting') : PK.PHASES.includes(st.stage) && !p.folded && p.cards.length && !p.drawn ? '…' : (p.lastAct || '').startsWith('drew:') ? t('drew') + ' ' + p.lastAct.slice(5) : p.lastAct ? t(p.lastAct) : '';
     h += `<div data-id="${esc(p.id)}" class="seat ${me ? 'me' : ''} ${turn ? 'turn' : ''} ${winners.has(p.id) ? 'win' : ''} ${p.folded || (p.chips + p.total === 0 && !winners.has(p.id)) ? 'fold' : ''}" style="left:${x}%;top:${y}%">
-      <div class="sc ${cards.length > 3 ? 'many' : ''}">${cards.map((c, k) => cardHtml(c, me && stud && !shown && !(p.up && p.up[k]) ? 'dn' : '')).join('')}</div>
+      <div class="sc ${cards.length > 3 ? 'many' : ''}">${cards.map((c, k) => cardHtml(c, me && stud && !shown && !(p.up && p.up[k]) ? 'dn' : shown && !me && !G.revealed.has(st.hand + p.id) && !(p.up && p.up[k]) ? 'flip' : '', shown && !me ? +(k * .15).toFixed(2) : 0)).join('')}</div>
       <div class="av" style="${avStyle(p.av)}"><span class="fb">${flag(p.cc)}</span>${tag ? `<span class="la">${esc(tag)}</span>` : ''}</div>
       <div class="nm">${esc(p.name)}</div><div class="chp">${p.chips}</div>
       ${turn && st.deadline ? '<div class="tm"><b></b></div>' : ''}</div>`;
     if (p.bet > 0) h += `<div class="bet" style="left:${x + (50 - x) * .42}%;top:${y + (46 - y) * .42}%"><i class="bc" style="background-image:url(${chipImg(p.bet)})"></i>${p.bet}</div>`;
     if (pi === st.dealer && st.stage !== 'over' && !stud) h += `<div class="dbtn" style="left:${x + (x < 50 ? 13 : x > 50 ? -13 : -19)}%;top:${y + (y > 50 ? 3 : 5)}%">DEALER</div>`;
   }
-  const vb = PK.V(st).board, board = (vb ? [0, 1, 2, 3, 4] : st.board.map((_, i) => i)).map(i => cardHtml(st.board[i], i >= G.shownBoard && st.board[i] ? 'deal' : '')).join('');
+  const vb = PK.V(st).board, board = (vb ? [0, 1, 2, 3, 4] : st.board.map((_, i) => i)).map(i => cardHtml(st.board[i], i >= G.shownBoard && st.board[i] ? 'flip' : '', i >= G.shownBoard ? +((i - G.shownBoard) * .28).toFixed(2) : 0)).join('');
   G.shownBoard = st.board.length;
   let msg = PK.ACTIVE.includes(st.stage) || PK.PHASES.includes(st.stage) ? esc(t(st.stage)) : '';
   if (st.stage === 'done' && st.result) msg = st.result.winners.map(w => { const p = st.players.find(q => q.id === w.id); return `<b>${p ? flag(p.cc) + ' ' + esc(p.name) : ''}</b> ${esc(t('wins'))} ${w.amt}${w.h >= 0 ? ' · ' + esc(t('hands')[w.h]) : ''}`; }).join('<br>');
   const pot = PK.potOf(st);
   h += `<div class="mid"><div class="pot">${pot ? `<i class="bc" style="background-image:url(${chipImg(pot)})"></i>` : ''}${esc(t('pot'))} ${pot}</div><div class="board">${board}</div><div class="msg">${msg}</div></div>`;
   $('#seats').innerHTML = h;
+  if (st.result && st.result.shown) Object.keys(st.result.shown).forEach(id => G.revealed.add(st.hand + id));
   if (st.stage === 'done' && st.result && G.flown !== st.hand) { G.flown = st.hand; requestAnimationFrame(() => flyChips(st)); }
   $('#info').textContent = (G.code && G.mode !== 'local' ? t('room') + ' ' + G.code + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + PK.ANTE : PK.SBL + '/' + PK.BBL);
   updTimer();
