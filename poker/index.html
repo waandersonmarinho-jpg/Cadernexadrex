@@ -132,6 +132,13 @@ html.app .dl{display:none!important}
 .mbox{max-height:calc(100dvh - 40px);overflow-y:auto}
 .hello{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--mut)}
 .hello b{color:var(--ink)}
+.acct{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);padding:8px 12px;border-radius:14px;border:1px dashed #7a5a2288}
+.acct b{color:var(--ink);word-break:break-all}.acct .btn{min-height:40px;padding:0 14px;font-size:13px;width:auto}
+.acct button.lnk{background:none;border:0;color:var(--gold);font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px;white-space:nowrap}
+.acf{display:grid;gap:10px;text-align:left}.acf label{display:grid;gap:5px;font-size:13px;color:var(--mut)}
+.acf input{min-height:46px;font-size:16px}.tabs2{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0006;border-radius:12px;padding:4px}
+.tabs2 button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mut);font:600 14px Rubik,system-ui,sans-serif;cursor:pointer}
+.tabs2 button[aria-pressed=true]{background:var(--gold);color:#1a0f08}
 .hello button{background:none;border:0;color:var(--gold);font:600 14px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px}
 </style>
 <section id="splash" class="scr on">
@@ -161,6 +168,7 @@ html.app .dl{display:none!important}
   <p class="sub" data-t="sub"></p>
   <div class="form">
     <div class="hello"><span><span data-t="hello"></span>, <b id="helloName"></b></span><button type="button" data-a="logout" data-t="change"></button></div>
+    <div class="acct" id="acct"></div>
     <div class="bank"><span class="bk-ic"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#c9a24a"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff8" stroke-width="1.5"/></svg></span><span><small data-t="bank"></small><b id="bankVal">…</b><button type="button" class="bk-code" data-a="copyCode" id="bankCode"></button></span><span class="bk-btns"><button type="button" class="btn" data-a="store" data-t="buyChips"></button><button type="button" class="btn sec" data-a="send" data-t="sendChips"></button></span></div>
     <div class="row">
       <label><span data-t="country"></span><select id="fCountry"></select></label>
@@ -363,6 +371,7 @@ const G = { photos: {}, revealed: new Set(), chat: [], unread: 0, sel: new Set()
 /* ---------- Tela inicial ---------- */
 function regionName(c) { try { return new Intl.DisplayNames([L], { type: 'region' }).of(c); } catch (e) { return c; } }
 function renderHome() {
+  showAcct();
   renderAv();
   document.documentElement.lang = L === 'pt' ? 'pt-BR' : L;
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
@@ -400,9 +409,14 @@ async function pix(action, extra = {}, keep = false) {
   const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'erro'); return d;
 }
 const fmt = n => Number(n || 0).toLocaleString(L === 'en' ? 'en-US' : 'pt-BR');
-function showBank() { const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
+function showAcct() {
+  const a = $('#acct'); if (!a) return;
+  a.innerHTML = G.email ? `<span>✉️ <b>${esc(G.email)}</b></span><button type="button" class="lnk" data-a="acctOut">${esc(t('logoutAcct'))}</button>`
+    : `<span>${esc(t('acctHint'))}</span><button type="button" class="btn sec" data-a="acct">${esc(t('signup'))}</button>`;
+}
+function showBank() { showAcct(); const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
 async function ensureWallet() {
-  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; }
+  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.email = d.email || ''; }
   catch (e) { G.bank = null; }
   showBank(); return G.bank;
 }
@@ -476,6 +490,85 @@ function showPix(c) {
     } catch (e) {}
   }, 4000);
 }
+// ---------- Cadastro e login (e-mail + senha, nascimento 18+, CPF) ----------
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+function cpfValid(v) {
+  const c = String(v || '').replace(/\D/g, ''); if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  for (const n of [9, 10]) { let s = 0; for (let i = 0; i < n; i++) s += +c[i] * (n + 1 - i); if (((s * 10) % 11) % 10 !== +c[n]) return false; }
+  return true;
+}
+function ageOf(v) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return -1; const n = new Date(); let a = n.getFullYear() - +m[1]; if (n.getMonth() + 1 < +m[2] || (n.getMonth() + 1 === +m[2] && n.getDate() < +m[3])) a--; return +m[1] < 1900 ? -1 : a; }
+const maskCpf = v => { const d = v.replace(/\D/g, '').slice(0, 11); return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2'); };
+const ACCT_ERR = { email: 'badEmail', senhaCurta: 'shortPass', senhaFraca: 'weakPass', data: 'badBirth', menor: 'under18', cpf: 'badCpf', cpfExiste: 'cpfUsed', emailExiste: 'emailUsed', confirmar: 'notConfirmed', senha: 'wrongLogin', muitas: 'tooMany' };
+async function sbAuth() {
+  await loadSB();
+  if (!G.sbA) G.sbA = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'pk-acct' } });
+  return G.sbA.auth;
+}
+function openAcct(tab = 'up', msg = '', profile = false) {
+  G.acTab = tab; const up = tab === 'up', maxB = new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10);
+  const prof = up || profile;
+  modal(`<div class="store"><h2>${esc(up ? t('signup') : t('login'))}</h2>
+    <div class="tabs2"><button type="button" data-a="acTab" data-v="up" aria-pressed="${up}">${esc(t('signup'))}</button><button type="button" data-a="acTab" data-v="in" aria-pressed="${!up}">${esc(t('login'))}</button></div>
+    <form class="acf" id="acForm" novalidate>
+      <label>${esc(t('email'))}<input id="acEmail" type="email" autocomplete="email" inputmode="email" maxlength="254" value="${esc(G.acEmail || '')}" required></label>
+      <label>${esc(t('password'))}<input id="acPass" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="8" maxlength="72" required></label>
+      ${prof ? `<label>${esc(t('birth'))}<input id="acBirth" type="date" max="${maxB}" min="1900-01-01" required></label>
+      <label>CPF<input id="acCpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" required></label>
+      <p class="fine">${esc(t('cpfNote'))}</p>` : ''}
+      <p class="err" id="acErr" role="alert">${esc(msg)}</p>
+      <button class="btn" type="submit" id="acGo">${esc(up ? t('createAcct') : t('login'))}</button>
+    </form>
+    <button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'acct');
+  G.acProfile = profile;
+  const c = $('#acCpf'); if (c) c.addEventListener('input', () => c.value = maskCpf(c.value));
+  $('#acForm').addEventListener('submit', e => { e.preventDefault(); acctGo(); });
+}
+async function acctGo() {
+  const up = G.acTab === 'up', er = $('#acErr'), btn = $('#acGo');
+  const email = $('#acEmail').value.trim().toLowerCase(), password = $('#acPass').value;
+  const birth = $('#acBirth') ? $('#acBirth').value : undefined, cpf = $('#acCpf') ? $('#acCpf').value.replace(/\D/g, '') : undefined;
+  G.acEmail = email;
+  const fail = k => { er.textContent = t(k); btn.disabled = false; btn.textContent = up ? t('createAcct') : t('login'); };
+  if (!EMAIL_RE.test(email)) return fail('badEmail');
+  if (password.length < 8) return fail(up ? 'shortPass' : 'wrongLogin');
+  if (birth !== undefined) { const a = ageOf(birth); if (a < 0) return fail('badBirth'); if (a < 18) return fail('under18'); if (!cpfValid(cpf)) return fail('badCpf'); }
+  btn.disabled = true; btn.textContent = t('connecting'); er.textContent = '';
+  try {
+    if (!prefs.wid) await ensureWallet();
+    const A = await sbAuth();
+    if (up) {
+      const c = await pix('check', { email, birth, cpf }); if (!c.ok) return fail(ACCT_ERR[c.reason] || 'genErr');
+      const { data, error } = await A.signUp({ email, password, options: { emailRedirectTo: location.origin + '/' } });
+      if (error) { const m = (error.message || '').toLowerCase(); return fail(m.includes('already') ? 'emailUsed' : m.includes('password') ? 'weakPass' : (m.includes('rate') || error.status === 429) ? 'tooMany' : 'genErr'); }
+      if (!data.user || !(data.user.identities || []).length) return fail('emailUsed');
+      const r = await pix('register', { user_id: data.user.id, email, birth, cpf }); if (!r.ok) return fail(ACCT_ERR[r.reason] || 'genErr');
+      if (data.session) return acctLogin(data.session.access_token, {});
+      G.email = ''; modal(`<div class="store"><div class="ok">📧</div><h2>${esc(t('acctOk'))}</h2><p class="note">${esc(t('confirmEmail'))}</p><p class="got"><b>${esc(email)}</b></p><button class="btn" data-a="acTab" data-v="in">${esc(t('login'))}</button><button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'acct');
+      return;
+    }
+    const { data, error } = await A.signInWithPassword({ email, password });
+    if (error) { const m = (error.message || '').toLowerCase(); return fail(m.includes('confirm') ? 'notConfirmed' : (m.includes('rate') || error.status === 429) ? 'tooMany' : 'wrongLogin'); }
+    await acctLogin(data.session.access_token, birth !== undefined ? { birth, cpf } : {});
+    A.signOut({ scope: 'local' }).catch(() => {});
+  } catch (e) { fail('genErr'); }
+}
+async function acctLogin(token, extra) {
+  const d = await pix('login', { token, ...extra });
+  if (!d.ok) {
+    if (d.reason === 'perfil') return openAcct('in', t('needProfile'), true);
+    const er = $('#acErr'); if (er) { er.textContent = t(ACCT_ERR[d.reason] || 'genErr'); const b = $('#acGo'); if (b) { b.disabled = false; b.textContent = t('login'); } } return;
+  }
+  prefs.wid = d.wid; prefs.wsec = d.secret; save();
+  G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.email = d.email || ''; showBank();
+  modal(`<div class="store"><div class="ok">✅</div><h2>${esc(t('welcomeBack'))}</h2><p class="got"><b>${esc(G.email)}</b></p><p class="note">${esc(t('bank'))}: <b style="color:var(--gold)">${fmt(G.bank)}</b></p><button class="btn" data-a="close">OK</button></div>`);
+}
+async function acctOut() {
+  try { await pix('logout'); } catch (e) {}
+  prefs.wid = null; prefs.wsec = null; save(); G.email = ''; G.code = ''; G.mod = false;
+  await ensureWallet(); toast(t('loggedOut'));
+}
+
 // enviar fichas para outra banca pelo código
 function openSend(msg) {
   modal(`<div class="store"><h2>${esc(t('sendChips'))}</h2>
@@ -952,6 +1045,9 @@ document.addEventListener('click', async e => {
   const a = b.dataset.a, st = G.st;
   if (a === 'local') startLocalPaid();
   else if (a === 'store') openStore();
+  else if (a === 'acct') openAcct('up');
+  else if (a === 'acTab') openAcct(b.dataset.v);
+  else if (a === 'acctOut') acctOut();
   else if (a === 'send') { if (!prefs.wid) await ensureWallet(); openSend(); }
   else if (a === 'sendAmt') { const i = $('#sendAmt'); if (i) i.value = b.dataset.v; }
   else if (a === 'sendGo') sendGo();

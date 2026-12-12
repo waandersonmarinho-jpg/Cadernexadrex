@@ -6,6 +6,10 @@
 //   status  → consulta a Woovi e credita as fichas quando o Pix for pago
 //   buyin   → tira até 1.000 fichas da banca para sentar (com menos, senta com o que tem)
 //   cashout → devolve à banca as fichas que sobraram na mesa
+//   check    → valida e-mail, data de nascimento (18+) e CPF antes de criar a conta
+//   register → grava nascimento e CPF (hash) da conta recém-criada e liga a banca do aparelho a ela
+//   login    → recebe o access_token do login com e-mail e senha; abre a banca da conta neste aparelho
+//   logout   → desliga este aparelho da conta
 //   send    → envia fichas para outra banca pelo código dela (qualquer conta;
 //             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas)
 // Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
@@ -48,11 +52,65 @@ async function woovi(path: string, init: RequestInit = {}) {
   return d;
 }
 const uuidRe = /^[0-9a-f-]{36}$/i;
+const W_COLS = "id,chips,secret_hash,code,is_mod,locked,user_id";
 async function auth(wid: unknown, secret: unknown) {
   if (typeof wid !== "string" || !uuidRe.test(wid) || typeof secret !== "string" || secret.length < 20) return null;
-  const { data } = await db.from("pk_wallets").select("id,chips,secret_hash,code,is_mod,locked").eq("id", wid).maybeSingle();
-  if (!data || data.secret_hash !== (await sha(secret))) return null;
-  return data;
+  const { data } = await db.from("pk_wallets").select(W_COLS).eq("id", wid).maybeSingle();
+  if (!data) return null;
+  const h = await sha(secret);
+  if (data.secret_hash === h) return data;
+  const { data: k } = await db.from("pk_wallet_keys").select("id").eq("wallet_id", wid).eq("secret_hash", h).maybeSingle();
+  return k ? data : null;
+}
+const sendable = (w: any) => Math.max(0, w.chips - Math.min(w.locked, w.chips));
+async function emailOf(w: any) {
+  if (!w.user_id) return null;
+  const { data } = await db.from("pk_accounts").select("email").eq("user_id", w.user_id).maybeSingle();
+  return data?.email ?? null;
+}
+const walletOut = async (w: any, extra: Record<string, unknown> = {}) =>
+  ({ wid: w.id, chips: w.chips, code: w.code, mod: w.is_mod, sendable: sendable(w), email: await emailOf(w), ...extra });
+
+// ---------- cadastro ----------
+const emailRe = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+function cpfOk(raw: unknown) {
+  const c = String(raw ?? "").replace(/\D/g, "");
+  if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  for (const n of [9, 10]) {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += +c[i] * (n + 1 - i);
+    const d = ((s * 10) % 11) % 10;
+    if (d !== +c[n]) return false;
+  }
+  return true;
+}
+function ageOk(raw: unknown) { // "AAAA-MM-DD", 18 anos ou mais
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw ?? ""));
+  if (!m) return "data";
+  const [y, mo, d] = [+m[1], +m[2], +m[3]];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCMonth() !== mo - 1 || y < 1900) return "data";
+  const now = new Date(Date.now() - 3 * 3600e3); // horário de Brasília
+  let age = now.getUTCFullYear() - y;
+  if (now.getUTCMonth() + 1 < mo || (now.getUTCMonth() + 1 === mo && now.getUTCDate() < d)) age--;
+  if (age < 0) return "data";
+  return age >= 18 ? "" : "menor";
+}
+async function cpfHash(cpf: unknown) {
+  const { data } = await db.rpc("pk_cpf_hash", { p_cpf: String(cpf) });
+  return data as string;
+}
+async function checkProfile(b: any) {
+  const a = ageOk(b.birth);
+  if (a) return a;
+  if (!cpfOk(b.cpf)) return "cpf";
+  const { data } = await db.from("pk_accounts").select("user_id").eq("cpf_hash", await cpfHash(b.cpf)).maybeSingle();
+  return data ? "cpfExiste" : "";
+}
+async function newKey(walletId: string) {
+  const secret = crypto.randomUUID() + crypto.randomUUID();
+  await db.from("pk_wallet_keys").insert({ wallet_id: walletId, secret_hash: await sha(secret) });
+  return secret;
 }
 const pub = (c: any, chips?: number) => ({
   correlationID: c.correlation_id, status: c.status, amount: c.amount_cents, chips: c.chips,
@@ -95,16 +153,80 @@ Deno.serve(async (req) => {
     const action = String(body.action);
     if (action === "wallet") {
       const w = await auth(body.wid, body.secret);
-      if (w) return json({ wid: w.id, chips: w.chips, code: w.code, mod: w.is_mod, sendable: Math.max(0, w.chips - Math.min(w.locked, w.chips)) });
+      if (w) return json(await walletOut(w));
       const secret = crypto.randomUUID() + crypto.randomUUID();
       const name = String(body.name ?? "").replace(/[<>]/g, "").slice(0, 14) || null;
       const { data, error } = await db.from("pk_wallets").insert({ secret_hash: await sha(secret), name }).select("id,chips,code,locked").single();
       if (error) return json({ error: "Não foi possível criar a banca" }, 500);
-      return json({ wid: data.id, secret, chips: data.chips, code: data.code, mod: false, sendable: Math.max(0, data.chips - data.locked), created: true });
+      return json({ wid: data.id, secret, chips: data.chips, code: data.code, mod: false, sendable: sendable(data), email: null, created: true });
+    }
+
+    // cadastro: o app cria o usuário (supabase.auth.signUp, no IP do jogador) e depois manda
+    // { user_id, email, birth, cpf } aqui; "check" valida antes de criar
+    if (action === "check") {
+      const email = String(body.email ?? "").trim().toLowerCase();
+      if (!emailRe.test(email) || email.length > 254) return json({ ok: false, reason: "email" });
+      const bad = await checkProfile(body);
+      return json(bad ? { ok: false, reason: bad } : { ok: true });
+    }
+
+    if (action === "register") {
+      const uid = String(body.user_id ?? "");
+      if (!uuidRe.test(uid)) return json({ ok: false, reason: "erro" });
+      const { data: ud } = await db.auth.admin.getUserById(uid);
+      const u = ud?.user;
+      const email = String(body.email ?? "").trim().toLowerCase();
+      // só aceita usuário recém-criado, com o mesmo e-mail
+      if (!u || (u.email || "").toLowerCase() !== email || Date.now() - new Date(u.created_at).getTime() > 15 * 60e3) return json({ ok: false, reason: "erro" });
+      const { data: acc } = await db.from("pk_accounts").select("user_id").eq("user_id", uid).maybeSingle();
+      if (acc) return json({ ok: false, reason: "emailExiste" });
+      const bad = await checkProfile(body);
+      if (bad) return json({ ok: false, reason: bad });
+      const { error: e2 } = await db.from("pk_accounts").insert({ user_id: uid, email, cpf_hash: await cpfHash(body.cpf), birth: body.birth });
+      if (e2) return json({ ok: false, reason: "cpfExiste" });
+      const w = await auth(body.wid, body.secret); // a banca deste aparelho passa a ser da conta
+      if (w && !w.user_id) await db.from("pk_wallets").update({ user_id: uid }).eq("id", w.id).is("user_id", null);
+      return json({ ok: true, email });
+    }
+
+    // entrar: o app faz supabase.auth.signInWithPassword e manda o access_token
+    if (action === "login") {
+      const { data, error } = await db.auth.getUser(String(body.token ?? ""));
+      if (error || !data.user) return json({ ok: false, reason: "senha" });
+      const email = (data.user.email || "").toLowerCase();
+      const uid = data.user.id;
+      const { data: acc } = await db.from("pk_accounts").select("user_id").eq("user_id", uid).maybeSingle();
+      if (!acc) { // e-mail já existia (outro app Cadernex): completa o cadastro do poker
+        if (body.birth == null && body.cpf == null) return json({ ok: false, reason: "perfil" });
+        const bad = await checkProfile(body);
+        if (bad) return json({ ok: false, reason: bad });
+        const { error: e2 } = await db.from("pk_accounts").insert({ user_id: uid, email, cpf_hash: await cpfHash(body.cpf), birth: body.birth });
+        if (e2) return json({ ok: false, reason: "cpfExiste" });
+      }
+      const dev = await auth(body.wid, body.secret);
+      let { data: w } = await db.from("pk_wallets").select(W_COLS).eq("user_id", uid).maybeSingle();
+      if (!w && dev && !dev.user_id) {
+        await db.from("pk_wallets").update({ user_id: uid }).eq("id", dev.id).is("user_id", null);
+        w = { ...dev, user_id: uid };
+      } else if (!w) {
+        const { data: nw } = await db.from("pk_wallets").insert({ secret_hash: await sha(crypto.randomUUID()), user_id: uid }).select(W_COLS).single();
+        w = nw;
+      } else if (dev && dev.id !== w.id && !dev.user_id) {
+        const { data: bal } = await db.rpc("pk_merge", { p_from: dev.id, p_to: w.id });
+        if (typeof bal === "number") w = { ...w, chips: bal };
+      }
+      if (!w) return json({ ok: false, reason: "erro" });
+      const secret = dev && dev.id === w.id ? String(body.secret) : await newKey(w.id);
+      return json({ ok: true, secret, ...(await walletOut(w)) });
     }
 
     const w = await auth(body.wid, body.secret);
     if (!w) return json({ error: "Banca não encontrada" }, 401);
+
+    if (action === "logout") {
+      await db.from("pk_wallet_keys").delete().eq("wallet_id", w.id).eq("secret_hash", await sha(String(body.secret)));
+      return json({ ok: true });
+    }
 
     if (action === "buy") {
       if (!Deno.env.get("WOOVI_APP_ID")) return json({ error: "Pagamento indisponível" }, 503);
