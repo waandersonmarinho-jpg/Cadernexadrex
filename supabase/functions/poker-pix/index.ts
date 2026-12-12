@@ -15,7 +15,7 @@
 //   wd_mine  → últimos pedidos de saque do jogador
 //   wd_list / wd_decide → painel do moderador: lista os pedidos com o extrato da conta; marca pago ou recusa
 //   send    → envia fichas para outra banca pelo código dela (qualquer conta;
-//             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas)
+//             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas; fichas grátis nunca são sacadas)
 // Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
 //   https://pwmnczoiybktyxavjbjl.supabase.co/functions/v1/poker-pix
 // Nunca confia no corpo do webhook: reconsulta a cobrança na Woovi antes de creditar.
@@ -57,7 +57,7 @@ async function woovi(path: string, init: RequestInit = {}) {
   return d;
 }
 const uuidRe = /^[0-9a-f-]{36}$/i;
-const W_COLS = "id,chips,secret_hash,code,is_mod,locked,user_id";
+const W_COLS = "id,chips,secret_hash,code,is_mod,locked,nowd,user_id";
 async function auth(wid: unknown, secret: unknown) {
   if (typeof wid !== "string" || !uuidRe.test(wid) || typeof secret !== "string" || secret.length < 20) return null;
   const { data } = await db.from("pk_wallets").select(W_COLS).eq("id", wid).maybeSingle();
@@ -68,13 +68,15 @@ async function auth(wid: unknown, secret: unknown) {
   return k ? data : null;
 }
 const sendable = (w: any) => Math.max(0, w.chips - Math.min(w.locked, w.chips));
+// fichas grátis (nowd) nunca viram saque, nem depois de enviadas para outra conta
+const withdrawable = (w: any) => Math.max(0, w.chips - Math.min(Math.max(w.nowd ?? 0, w.locked ?? 0), w.chips));
 async function emailOf(w: any) {
   if (!w.user_id) return null;
   const { data } = await db.from("pk_accounts").select("email").eq("user_id", w.user_id).maybeSingle();
   return data?.email ?? null;
 }
 const walletOut = async (w: any, extra: Record<string, unknown> = {}) =>
-  ({ wid: w.id, chips: w.chips, code: w.code, mod: w.is_mod, sendable: sendable(w), email: await emailOf(w), minWithdraw: MIN_WITHDRAW, ...extra });
+  ({ wid: w.id, chips: w.chips, code: w.code, mod: w.is_mod, sendable: sendable(w), withdrawable: withdrawable(w), email: await emailOf(w), minWithdraw: MIN_WITHDRAW, ...extra });
 
 // ---------- cadastro ----------
 const emailRe = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -163,7 +165,7 @@ Deno.serve(async (req) => {
       const name = String(body.name ?? "").replace(/[<>]/g, "").slice(0, 14) || null;
       const { data, error } = await db.from("pk_wallets").insert({ secret_hash: await sha(secret), name }).select("id,chips,code,locked").single();
       if (error) return json({ error: "Não foi possível criar a banca" }, 500);
-      return json({ wid: data.id, secret, chips: data.chips, code: data.code, mod: false, sendable: sendable(data), email: null, created: true });
+      return json({ wid: data.id, secret, chips: data.chips, code: data.code, mod: false, sendable: sendable(data), withdrawable: 0, email: null, minWithdraw: MIN_WITHDRAW, created: true });
     }
 
     // cadastro: o app cria o usuário (supabase.auth.signUp, no IP do jogador) e depois manda
