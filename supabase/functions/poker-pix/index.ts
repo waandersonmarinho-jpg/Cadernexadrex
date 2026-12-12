@@ -443,7 +443,7 @@ Deno.serve(async (req) => {
     // ---------- comunidades ----------
     if (action.startsWith("cm_")) {
       if (!w.user_id) return json({ ok: false, reason: "conta" });
-      const PUBC = "id,code,name,av,cc";
+      const PUBC = "id,code,name,av,cc,kind";
       const cid = Math.floor(Number(body.id) || 0);
       const isMember = async (c: number) => !!(await db.from("pk_comm_members").select("comm").eq("comm", c).eq("wallet", w.id).maybeSingle()).data;
       const cmOut = (c: any, mine: Set<number>) => ({ id: c.id, name: c.name, descr: c.descr, icon: c.icon, members: c.members, member: mine.has(c.id), owner: c.owner === w.id });
@@ -490,7 +490,7 @@ Deno.serve(async (req) => {
         const canMod = comm.owner === w.id || w.is_mod;
         return json({ ok: true, comm: cmOut(comm, new Set(member ? [cid] : [])), posts: (ps ?? []).map((x: any) => {
           const a = m.get(x.wallet) as any;
-          return { id: x.id, text: x.body, photo: x.photo, at: x.created_at, by: a ? { code: a.code, name: a.name, av: a.av, cc: a.cc } : null, canDel: canMod || x.wallet === w.id };
+          return { id: x.id, text: x.body, photo: x.photo, at: x.created_at, by: a ? { code: a.code, name: a.name, av: a.av, cc: a.cc, kind: a.kind ?? null } : null, canDel: canMod || x.wallet === w.id };
         }) });
       }
       if (action === "cm_post") {
