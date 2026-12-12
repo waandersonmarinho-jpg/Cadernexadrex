@@ -114,7 +114,23 @@
   const canAct = p => !p.folded && !p.allin;
   function post(p, a, ante) { a = Math.max(0, Math.min(a, p.chips)); p.chips -= a; if (!ante) p.bet += a; p.total += a; if (p.chips <= 0) { p.chips = 0; p.allin = true; } }
   function setTurn(st, i) { st.turn = i; const p = st.players[i]; st.deadline = st.timed && p && !p.bot ? Date.now() + TURN_MS : 0; }
-  function finish(st, winners, shown) { st.stage = 'done'; st.turn = -1; st.deadline = 0; st.players.forEach(p => p.bet = 0); st.result = { winners, shown }; }
+  // rake: taxa da casa sobre o dinheiro de PESSOAS no pote (bots não contam), só com 2+ pessoas na mão
+  // e só depois do flop (sem flop, sem taxa). Teto por mão: 3 big blinds.
+  function takeRake(st, winners) {
+    const R = st.rake; if (!R || !winners.length) return 0;
+    const humans = st.players.filter(p => !p.bot && p.total > 0);
+    if (humans.length < 2) return 0;
+    const v = V(st); if (v.board ? st.board.length < 3 : potOf(st) < BB(st) * 4) return 0;
+    const base = humans.reduce((a, p) => a + p.total, 0);
+    let rk = Math.min(Math.floor(base * R.pct), Math.round(BB(st) * (R.capBB || 3)));
+    if (rk <= 0) return 0;
+    const ws = winners.filter(w => w.amt > 0).sort((a, b) => b.amt - a.amt), tot = ws.reduce((a, w) => a + w.amt, 0);
+    let left = rk;
+    ws.forEach((w, k) => { const cut = k === ws.length - 1 ? left : Math.min(left, Math.floor(rk * w.amt / tot)); const pl = st.players.find(p => p.id === w.id); if (pl) { pl.chips -= cut; w.amt -= cut; } left -= cut; });
+    st.rakeTotal = (st.rakeTotal || 0) + rk;
+    return rk;
+  }
+  function finish(st, winners, shown) { const rake = takeRake(st, winners); st.stage = 'done'; st.turn = -1; st.deadline = 0; st.players.forEach(p => p.bet = 0); st.result = { winners, shown, rake }; }
   const isBig = st => { const v = V(st), i = streetsOf(v).indexOf(st.stage); return v.draw ? i >= 1 : i >= 2; };
   // tamanho das apostas por mesa: st.bbl (padrão 20). Mesas com bots usam valores menores (5/10)
   const BB = st => st.bbl || BBL, SB = st => Math.round(BB(st) / 2), ANT = st => Math.max(1, Math.round(BB(st) / 4)), BRG = st => SB(st);

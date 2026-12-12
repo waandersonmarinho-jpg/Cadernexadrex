@@ -414,6 +414,7 @@ const ROOMS = {
   vipex: { name: 'Vipex', icon: '👑', code: 'VPX0', variant: 'omaha', limit: 'pl', pool: 'LAT' },
   toplex: { name: 'Toplex', icon: '🏆', code: 'TOP0', variant: 'holdem', limit: 'fl', pool: 'INT' }
 };
+const RAKE = { pct: 0.05, capBB: 3 }; // taxa da casa: 5% do pote entre pessoas, teto de 3 big blinds por mão
 const roomOfCode = c => Object.keys(ROOMS).find(k => c && c.startsWith(ROOMS[k].code));
 // bot com nome e país da sala (Vip: maioria brasileira)
 function roomBot(st, key) {
@@ -960,7 +961,7 @@ async function createRoom() {
   try { await openChannel(code); } catch (e) { homeErr(t('netErr')); return; }
   homeErr('');
   G.mode = 'host'; resetTalk();
-  G.st = { stage: 'lobby', players: [meP()], hostId: myId, dealer: null, hand: 0, timed: true, variant: prefs.variant, limit: prefs.limit };
+  G.st = { stage: 'lobby', players: [meP()], hostId: myId, dealer: null, hand: 0, timed: true, variant: prefs.variant, limit: prefs.limit, rake: RAKE };
   addBots(G.st, prefs.bots); G.st.players.forEach(p => { if (p.bot) p.wait = true; }); // bots de espera: cedem o lugar quando alguém entra
   try { history.replaceState(null, '', '#' + code); } catch (e) {}
   after();
@@ -979,7 +980,7 @@ async function enterPublic(key, n = 1, keepSeat = false) {
   G.joinT = setTimeout(() => {
     clearTimeout(retry); if (G.st || G.mode !== 'client') return;
     homeErr(''); G.mode = 'host'; resetTalk();
-    G.st = { stage: 'lobby', players: [meP()], hostId: myId, dealer: null, hand: 0, timed: true, variant: R.variant, limit: R.limit, room: key, table: n, bbl: 10 }; // salas com bots: 5/10
+    G.st = { stage: 'lobby', players: [meP()], hostId: myId, dealer: null, hand: 0, timed: true, variant: R.variant, limit: R.limit, room: key, table: n, bbl: 10, rake: RAKE }; // salas com bots: 5/10
     addBots(G.st, 5); G.st.players.forEach(p => { if (p.bot) p.wait = true; });
     try { history.replaceState(null, '', '#' + code); } catch (e) {}
     after(); setTimeout(() => { if (G.mode === 'host' && G.st && G.st.stage === 'lobby') nextHand(); }, 1500); // sala fixa começa sozinha
@@ -1277,12 +1278,13 @@ function renderTable() {
   G.shownBoard = st.board.length;
   let msg = PK.ACTIVE.includes(st.stage) || PK.PHASES.includes(st.stage) ? esc(t(st.stage)) : st.stage === 'pause' ? esc(t('paused')) : '';
   if (st.stage === 'done' && st.result) msg = st.result.winners.map(w => { const p = st.players.find(q => q.id === w.id); return `<b>${p ? flag(p.cc) + ' ' + esc(p.name) : ''}</b> ${esc(t('wins'))} ${w.amt}${w.h >= 0 ? ' · ' + esc(t('hands')[w.h]) : ''}`; }).join('<br>');
+  if (st.stage === 'done' && st.result && st.result.rake) msg += `<br><small style="opacity:.7">Rake: ${st.result.rake}</small>`;
   const pot = PK.potOf(st);
   h += `<div class="mid"><div class="pot">${pot ? `<i class="bc" style="background-image:url(${chipImg(pot)})"></i>` : ''}${esc(t('pot'))} ${pot}</div><div class="board">${board}</div><div class="msg">${msg}</div></div>`;
   $('#seats').innerHTML = h;
   if (st.result && st.result.shown) Object.keys(st.result.shown).forEach(id => G.revealed.add(st.hand + id));
   if (st.stage === 'done' && st.result && G.flown !== st.hand) { G.flown = st.hand; requestAnimationFrame(() => flyChips(st)); }
-  $('#info').textContent = (G.roomCode && G.mode !== 'local' ? (st.room && ROOMS[st.room] ? ROOMS[st.room].icon + ' ' + ROOMS[st.room].name + ' · ' + t('table') + ' ' + (st.table || 1) : t('room') + ' ' + G.roomCode) + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + Math.max(1, Math.round(PK.BB(st) / 4)) : PK.SB(st) + '/' + PK.BB(st));
+  $('#info').textContent = (G.roomCode && G.mode !== 'local' ? (st.room && ROOMS[st.room] ? ROOMS[st.room].icon + ' ' + ROOMS[st.room].name + ' · ' + t('table') + ' ' + (st.table || 1) : t('room') + ' ' + G.roomCode) + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + Math.max(1, Math.round(PK.BB(st) / 4)) : PK.SB(st) + '/' + PK.BB(st)) + (st.rake ? ' · rake ' + Math.round(st.rake.pct * 100) + '%' : '');
   updTimer();
 }
 // fichas de verdade: 5, 25, 100, 500 e 1.000
