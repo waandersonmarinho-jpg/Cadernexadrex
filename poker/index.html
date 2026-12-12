@@ -90,7 +90,7 @@ h1 b{color:var(--gold);font-weight:800}
 .cm-head h3{margin:0;font-size:19px}.cm-head small{color:var(--mut);font-size:12px}
 .icons{display:flex;flex-wrap:wrap;gap:6px}.icons button{width:44px;height:44px;font-size:22px;border-radius:12px;border:1px solid var(--line);background:#2a140c;cursor:pointer}.icons button[aria-pressed=true]{border-color:var(--gold);background:#4a2c12}
 .soc-btn{display:flex;align-items:center;justify-content:center;gap:8px;position:relative}.soc-btn i{background:#e5484d;color:#fff;font:700 11px Rubik,sans-serif;border-radius:10px;padding:2px 6px;font-style:normal}
-.room .on{color:#3ddc84;font-weight:600}
+.room .on{color:#3ddc84;font-weight:600}.room .on:not(:empty){animation:pulseOn 1.8s ease-in-out infinite}@keyframes pulseOn{50%{opacity:.55}}
 .rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .room{display:grid;gap:3px;justify-items:center;text-align:center;padding:12px 6px;border-radius:16px;border:1px solid #c9a24a66;background:linear-gradient(160deg,#3a2310,#1c0f08);color:var(--ink);cursor:pointer;min-height:118px;font:inherit}
 .room:active{transform:scale(.97)}.room .ri{font-size:26px;line-height:1}.room b{font-size:16px;color:var(--gold)}.room small{font-size:11px;color:var(--mut);line-height:1.3}
@@ -429,7 +429,7 @@ const G = { photos: {}, revealed: new Set(), chat: [], unread: 0, sel: new Set()
 function regionName(c) { try { return new Intl.DisplayNames([L], { type: 'region' }).of(c); } catch (e) { return c; } }
 function renderRooms() {
   const el = $('#rooms'); if (!el) return;
-  el.innerHTML = Object.entries(ROOMS).map(([k, R]) => `<button type="button" class="room ${k}" data-a="pubRoom" data-v="${k}"><span class="ri">${R.icon}</span><b>${R.name}</b><small class="on">● <span data-room-count="${k}">${roomCount(k)}</span> ${esc(t('playersOn'))}</small></button>`).join('');
+  el.innerHTML = Object.entries(ROOMS).map(([k, R]) => `<button type="button" class="room ${k}" data-a="pubRoom" data-v="${k}"><span class="ri">${R.icon}</span><b>${R.name}</b><small class="on" data-room-count="${k}">${roomLabel(k)}</small></button>`).join('');
 }
 function renderHome() {
   showAcct(); renderBack(); renderRooms();
@@ -703,7 +703,9 @@ async function wdDecide(id, paid) {
 // ---------- Social: presença (quem está online), amigos, recados e comunidades ----------
 G.online = new Map(); // código da banca -> { room }
 function roomCount(k) { let n = 0; G.online.forEach(v => { if (v.room === k) n++; }); return n; }
-function updRoomCounts() { document.querySelectorAll('[data-room-count]').forEach(e => e.textContent = roomCount(e.dataset.roomCount)); }
+// sem ninguém na sala: mostra "Jogue agora" em vez de 0
+const roomLabel = k => { const n = roomCount(k); return n ? '● ' + n + ' ' + t('playersOn') : '▶ ' + t('playNow'); };
+function updRoomCounts() { document.querySelectorAll('[data-room-count]').forEach(e => e.textContent = roomLabel(e.dataset.roomCount)); }
 async function lobbyJoin() {
   if (G.lobby || !G.code) return;
   try {
