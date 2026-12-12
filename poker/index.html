@@ -67,6 +67,10 @@ h1 b{color:var(--gold);font-weight:800}
 .form{width:100%;max-width:420px;display:grid;gap:12px}
 .form label{font-size:13px;color:var(--mut);display:grid;gap:6px}
 .row{display:flex;gap:10px}.row>*{flex:1}
+.rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.room{display:grid;gap:3px;justify-items:center;text-align:center;padding:12px 6px;border-radius:16px;border:1px solid #c9a24a66;background:linear-gradient(160deg,#3a2310,#1c0f08);color:var(--ink);cursor:pointer;min-height:118px;font:inherit}
+.room:active{transform:scale(.97)}.room .ri{font-size:26px;line-height:1}.room b{font-size:16px;color:var(--gold)}.room small{font-size:11px;color:var(--mut);line-height:1.3}
+.room.vip{border-color:#e9c46a}.room.vipex{border-color:#b98cff88}.room.toplex{border-color:#6fd3ff88}
 .sep{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin-top:8px}
 .sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
 .code{text-transform:uppercase;letter-spacing:.2em;font-weight:600}
@@ -182,6 +186,8 @@ html.app .dl{display:none!important}
     <div class="row"><label><span data-t="mode"></span><select id="fMode"></select></label><label><span data-t="limit"></span><select id="fLimit"></select></label></div>
     <label><span data-t="bots"></span><select id="fBots"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
     <button class="btn" data-a="local" data-t="playBots"></button>
+    <div class="sep" data-t="rooms"></div>
+    <div class="rooms" id="rooms"></div>
     <div class="sep" data-t="online"></div>
     <button class="btn" data-a="backRoom" id="backRoom" hidden></button>
     <button class="btn sec" data-a="create" data-t="createRoom"></button>
@@ -353,7 +359,28 @@ const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 const okPhoto = d => typeof d === 'string' && d.length < 40000 && PHOTO_RE.test(d);
 const avOf = (id, av) => G.photos[id] ? `background-image:url(${G.photos[id]})` : avStyle(av);
 function makeBot(usedAv, usedNames) { const free = [...Array(NAV).keys()].filter(a => !usedAv.has(a)); const av = free.length ? free[Math.random() * free.length | 0] : Math.random() * NAV | 0; const opts = BOTS[av].filter(b => !usedNames.has(b[0])); const b = (opts.length ? opts : BOTS[av])[Math.random() * (opts.length || 3) | 0]; const p = PK.mkPlayer('bot' + Math.random().toString(36).slice(2, 7), b[0], b[1], true); p.av = av; p.bio = window.BOTCHAT ? BOTCHAT.line(b[1], 'bio') : ''; return p; }
-function addBots(st, n) { for (let i = 0; i < n; i++) st.players.push(makeBot(new Set(st.players.map(p => p.av)), new Set(st.players.map(p => p.name)))); }
+// salas fixas para escolher (cada uma com até 5 mesas de 6 lugares)
+const AV_F = [1, 3, 5, 7, 10]; // rostos femininos
+const NAMES = {
+  BR: { m: ['Rafa', 'Juninho', 'Thiago', 'Dudu', 'Marcão', 'Léo', 'Caio', 'Gui', 'Pedrão', 'Vini'], f: ['Carla', 'Bia', 'Paulinha', 'Fernanda', 'Jéssica', 'Lu', 'Camila', 'Rê', 'Tati', 'Duda'] },
+  LAT: { m: [['Santi', 'AR'], ['Diego', 'MX'], ['Andrés', 'CO'], ['Matías', 'CL'], ['Joaquín', 'UY'], ['Rodrigo', 'BR'], ['Javier', 'PE'], ['Nico', 'AR']], f: [['Valentina', 'CO'], ['Camila', 'CL'], ['Lupita', 'MX'], ['Martina', 'AR'], ['Renata', 'BR'], ['Daniela', 'PE'], ['Sofía', 'UY']] },
+  INT: { m: [['Jake', 'US'], ['Oliver', 'GB'], ['Hans', 'DE'], ['Pierre', 'FR'], ['Marco', 'IT'], ['Hiro', 'JP'], ['Lars', 'SE'], ['Ethan', 'CA']], f: [['Emma', 'US'], ['Charlotte', 'GB'], ['Léa', 'FR'], ['Anna', 'DE'], ['Chiara', 'IT'], ['Yuki', 'JP'], ['Freya', 'NO']] }
+};
+const ROOMS = {
+  vip: { name: 'Vip', icon: '💎', code: 'VIP0', variant: 'holdem', limit: 'nl', pool: 'BR', br: 0.8 },
+  vipex: { name: 'Vipex', icon: '👑', code: 'VPX0', variant: 'omaha', limit: 'pl', pool: 'LAT' },
+  toplex: { name: 'Toplex', icon: '🏆', code: 'TOP0', variant: 'holdem', limit: 'fl', pool: 'INT' }
+};
+const roomOfCode = c => Object.keys(ROOMS).find(k => c && c.startsWith(ROOMS[k].code));
+// bot com nome e país da sala (Vip: maioria brasileira)
+function roomBot(st, key) {
+  const R = ROOMS[key], b = makeBot(new Set(st.players.map(p => p.av)), new Set(st.players.map(p => p.name)));
+  const used = new Set(st.players.map(p => p.name)), fem = AV_F.includes(b.av), pick = a => { const f = a.filter(x => !used.has(Array.isArray(x) ? x[0] : x)); return (f.length ? f : a)[Math.random() * (f.length || a.length) | 0]; };
+  if (R.pool === 'BR') { if (Math.random() < R.br) { b.name = pick(NAMES.BR[fem ? 'f' : 'm']); b.cc = 'BR'; } }
+  else { const [n, cc] = pick(NAMES[R.pool][fem ? 'f' : 'm']); b.name = n; b.cc = cc; }
+  return b;
+}
+function addBots(st, n) { for (let i = 0; i < n; i++) st.players.push(st.room ? roomBot(st, st.room) : makeBot(new Set(st.players.map(p => p.av)), new Set(st.players.map(p => p.name)))); }
 const meP = () => { const p = PK.mkPlayer(myId, myName(), prefs.cc, false); p.chips = G.seat || PK.START; p.av = prefs.av; p.bio = (prefs.bio || '').slice(0, 80); return p; };
 const SLOTS_V = [[50, 87], [13, 68], [13, 31], [50, 10], [87, 31], [87, 68], [13, 35], [87, 35]];
 const SLOTS_H = [[50, 84], [17, 76], [17, 26], [50, 14], [83, 26], [83, 76], [9, 50], [91, 50]];
@@ -375,8 +402,12 @@ const G = { photos: {}, revealed: new Set(), chat: [], unread: 0, sel: new Set()
 
 /* ---------- Tela inicial ---------- */
 function regionName(c) { try { return new Intl.DisplayNames([L], { type: 'region' }).of(c); } catch (e) { return c; } }
+function renderRooms() {
+  const el = $('#rooms'); if (!el) return;
+  el.innerHTML = Object.entries(ROOMS).map(([k, R]) => `<button type="button" class="room ${k}" data-a="pubRoom" data-v="${k}"><span class="ri">${R.icon}</span><b>${R.name}</b><small>${esc(PK.VARIANTS[R.variant].name)} · ${esc(PK.LIMITS[R.limit])}</small><small>${esc(t('rb_' + k))}</small></button>`).join('');
+}
 function renderHome() {
-  showAcct(); renderBack();
+  showAcct(); renderBack(); renderRooms();
   renderAv();
   document.documentElement.lang = L === 'pt' ? 'pt-BR' : L;
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
@@ -758,6 +789,26 @@ async function createRoom() {
   try { history.replaceState(null, '', '#' + code); } catch (e) {}
   after();
 }
+async function enterPublic(key, n = 1, keepSeat = false) {
+  const R = ROOMS[key]; if (!R || n > 5) { homeErr(t('full')); if (keepSeat) cashOut(G.seat); return; }
+  const code = R.code + n;
+  if (!keepSeat && roomFresh() && prefs.room.code !== code) { homeErr(t('stillSeated') + ' ' + prefs.room.code); return; }
+  if (!keepSeat && !(await buyIn())) return;
+  homeErr(t('connecting'));
+  try { await openChannel(code); } catch (e) { homeErr(t('netErr')); if (!keepSeat) cashOut(G.seat); return; }
+  G.mode = 'client'; G.st = null; G.pub = { key, n };
+  const hello = () => send('join', { id: myId, seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80), photo: prefs.usePhoto && okPhoto(prefs.photo) ? prefs.photo : '' });
+  hello(); const retry = setTimeout(hello, 1200);
+  // ninguém respondeu: esta mesa está vazia, então você abre ela (com bots de espera)
+  G.joinT = setTimeout(() => {
+    clearTimeout(retry); if (G.st || G.mode !== 'client') return;
+    homeErr(''); G.mode = 'host'; resetTalk();
+    G.st = { stage: 'lobby', players: [meP()], hostId: myId, dealer: null, hand: 0, timed: true, variant: R.variant, limit: R.limit, room: key, table: n };
+    addBots(G.st, 5); G.st.players.forEach(p => { if (p.bot) p.wait = true; });
+    try { history.replaceState(null, '', '#' + code); } catch (e) {}
+    after(); setTimeout(() => { if (G.mode === 'host' && G.st && G.st.stage === 'lobby') nextHand(); }, 1500); // sala fixa começa sozinha
+  }, 2600);
+}
 async function joinRoom(code, resume) {
   if (!/^[A-Z0-9]{5}$/.test(code)) { homeErr(t('codePh')); return; }
   if (!resume && roomFresh() && prefs.room.code !== code) { homeErr(t('stillSeated') + ' ' + prefs.room.code); return; }
@@ -933,7 +984,7 @@ function freeSeat(st) {
   toast(b.name + ' ' + t('gaveSeat'));
   return true;
 }
-function closeOnline(quit) { G.chat = []; G.unread = 0; openChat(false); $('.chatb').hidden = true; clearTimeout(G.hostWaitT); try { if (G.ch) { send('bye', { id: myId, quit: !!quit }); G.ch.unsubscribe(); } } catch (e) {} G.ch = null; G.mode = null; G.st = null; clearTimeout(G.botT); clearTimeout(G.joinT); }
+function closeOnline(quit) { if (quit) G.pub = null; G.chat = []; G.unread = 0; openChat(false); $('.chatb').hidden = true; clearTimeout(G.hostWaitT); try { if (G.ch) { send('bye', { id: myId, quit: !!quit }); G.ch.unsubscribe(); } } catch (e) {} G.ch = null; G.mode = null; G.st = null; clearTimeout(G.botT); clearTimeout(G.joinT); }
 function pushState() {
   const st = G.st; const pub = JSON.parse(JSON.stringify(st)); delete pub.deck;
   pub.players.forEach(p => { if (!(st.result && st.result.shown && st.result.shown[p.id])) p.cards = p.cards.map((c, k) => p.up && p.up[k] ? c : '?'); });
@@ -946,6 +997,10 @@ function onMsg(ev, m) {
   if (ev === 'photo') { if (G.mode === 'client' && okPhoto(m.d) && m.id !== myId) { G.photos[String(m.id)] = m.d; render(); } return; }
   if (G.mode === 'host') {
     const st = G.st;
+    if (ev === 'state' && m.hostId && m.hostId !== myId) {
+      if (m.hostId < myId && G.pub) { const keep = st.players.find(p => p.id === myId); G.seat = keep ? keep.chips + (keep.bet || 0) : G.seat; G.mode = 'client'; G.st = null; clearTimeout(G.botT); send('join', { id: myId, seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av }); }
+      return;
+    }
     if (ev === 'join') {
       const ex = st.players.find(p => p.id === m.id);
       if (ex) { ex.left = false; ex.away = false; if (G.sig) delete G.sig[ex.id]; if (st.stage === 'pause') { setTimeout(() => { if (G.st === st && st.stage === 'pause') nextHand(); }, 800); } }
@@ -965,7 +1020,7 @@ function onMsg(ev, m) {
       if (me && me.cards.length && (G.myHand !== m.hand || G.myCards.length !== me.cards.length) && !(m.result && m.result.shown && m.result.shown[myId])) send('need', { id: myId });
       render();
     } else if (ev === 'hand' && m.to === myId) { G.myCards = m.cards; G.myHand = m.hand; render(); }
-    else if (ev === 'full' && m.to === myId) { closeOnline(true); forgetRoom(); show('home'); homeErr(t('full')); }
+    else if (ev === 'full' && m.to === myId) { clearTimeout(G.joinT); const pb = G.pub; closeOnline(true); if (pb) { enterPublic(pb.key, pb.n + 1, true); return; } cashOut(G.seat); forgetRoom(); show('home'); homeErr(t('full')); }
     else if (ev === 'bye' && G.st && m.id === G.st.hostId) { if (m.quit) hostGone(); else hostAway(); }
   }
 }
@@ -1051,7 +1106,7 @@ function renderTable() {
   $('#seats').innerHTML = h;
   if (st.result && st.result.shown) Object.keys(st.result.shown).forEach(id => G.revealed.add(st.hand + id));
   if (st.stage === 'done' && st.result && G.flown !== st.hand) { G.flown = st.hand; requestAnimationFrame(() => flyChips(st)); }
-  $('#info').textContent = (G.roomCode && G.mode !== 'local' ? t('room') + ' ' + G.roomCode + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + PK.ANTE : PK.SBL + '/' + PK.BBL);
+  $('#info').textContent = (G.roomCode && G.mode !== 'local' ? (st.room && ROOMS[st.room] ? ROOMS[st.room].icon + ' ' + ROOMS[st.room].name + ' · ' + t('table') + ' ' + (st.table || 1) : t('room') + ' ' + G.roomCode) + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + PK.ANTE : PK.SBL + '/' + PK.BBL);
   updTimer();
 }
 // fichas de verdade: 5, 25, 100, 500 e 1.000
@@ -1203,6 +1258,7 @@ document.addEventListener('click', async e => {
   }
   else if (a === 'keepLeave') { closeModal(); keepRoom(); closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
   else if (a === 'backRoom') resumeRoom();
+  else if (a === 'pubRoom') enterPublic(b.dataset.v);
   else if (a === 'leave' || a === 'menu') { closeModal(); const online = G.mode === 'host' || G.mode === 'client'; cashOut(G.st ? myChipsNow() : (G.lastMine || 0)); G.lastMine = 0; if (online) closeOnline(true); forgetRoom(); if (G.mode === 'host' || G.mode === 'client') closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
 });
 setInterval(() => {
