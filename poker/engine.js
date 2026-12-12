@@ -68,7 +68,7 @@
   const suitRank = c => 'cdhs'.indexOf(c[1]);
 
   /* ---------- Equidade por Monte Carlo (bots) ---------- */
-  function equity(st, i, it) {
+  function equity(st, i, it, ranged, cap) {
     const v = V(st), me = st.players[i];
     const opps = st.players.filter((q, k) => k !== i && !q.folded && q.cards.length);
     const oppUp = opps.map(q => v.stud ? upCards(q) : []);
@@ -84,9 +84,21 @@
     // limite de tempo: o cálculo nunca trava a tela por mais de ~16 ms
     const now = () => (typeof performance !== 'undefined' ? performance : Date).now(), t0 = now(); let done = 0;
     for (let k = 0; k < it; k++) {
-      if (k >= 12 && now() - t0 > 16) break;
+      if (k >= 12 && now() - t0 > (cap || 16)) break;
       done++;
       for (let j = 0; j < take; j++) { const r = j + Math.floor(Math.random() * (rest.length - j)); [rest[j], rest[r]] = [rest[r], rest[j]]; }
+      // bot esperto: rival que aumentou recebe mãos iniciais mais fortes (descarta mão fraca e sorteia de novo)
+      if (ranged && v.hole === 2 && !v.stud) {
+        let oo = bNeed + myNeed;
+        for (let q = 0; q < opps.length; q++) {
+          const need = ranged[q] || 0;
+          if (need > 0) for (let tries = 0; tries < 5 && preScore(rest[oo], rest[oo + 1]) < need; tries++) {
+            const r1 = take + Math.floor(Math.random() * (rest.length - take)), r2 = take + Math.floor(Math.random() * (rest.length - take));
+            if (r1 === r2) continue; [rest[oo], rest[r1]] = [rest[r1], rest[oo]]; [rest[oo + 1], rest[r2]] = [rest[r2], rest[oo + 1]];
+          }
+          oo += oNeed[q];
+        }
+      }
       let o = 0; const b = st.board.concat(rest.slice(o, o += bNeed)); const mine = scoreHand(v, me.cards.concat(rest.slice(o, o += myNeed)), b);
       let res = 1;
       for (let q = 0; q < opps.length; q++) { const h = scoreHand(v, oppUp[q].concat(rest.slice(o, o += oNeed[q])), b); const c = cmp(h, mine); if (c > 0) { res = 0; break; } if (c === 0) res = .5; }
@@ -104,7 +116,9 @@
   function setTurn(st, i) { st.turn = i; const p = st.players[i]; st.deadline = st.timed && p && !p.bot ? Date.now() + TURN_MS : 0; }
   function finish(st, winners, shown) { st.stage = 'done'; st.turn = -1; st.deadline = 0; st.players.forEach(p => p.bet = 0); st.result = { winners, shown }; }
   const isBig = st => { const v = V(st), i = streetsOf(v).indexOf(st.stage); return v.draw ? i >= 1 : i >= 2; };
-  const betUnit = st => isBig(st) ? BBL * 2 : BBL;
+  // tamanho das apostas por mesa: st.bbl (padrão 20). Mesas com bots usam valores menores (5/10)
+  const BB = st => st.bbl || BBL, SB = st => Math.round(BB(st) / 2), ANT = st => Math.max(1, Math.round(BB(st) / 4)), BRG = st => SB(st);
+  const betUnit = st => isBig(st) ? BB(st) * 2 : BB(st);
 
   function newHand(st) {
     const v = V(st);
@@ -114,24 +128,24 @@
     if (live.length < 2 && st.players.some(p => p.away && p.chips > 0)) { st.stage = 'pause'; st.turn = -1; st.deadline = 0; st.players.forEach(p => { p.cards = []; p.up = []; p.bet = 0; p.folded = true; }); return; }
     if (live.length < 2) { st.stage = 'over'; st.turn = -1; st.deadline = 0; st.players.forEach(p => { p.cards = []; p.up = []; p.bet = 0; }); return; }
     st.hand = (st.hand || 0) + 1; st.deck = shuffle(deckOf(v));
-    for (const p of st.players) Object.assign(p, { bet: 0, total: 0, acted: false, allin: false, cards: [], up: [], drawn: true, folded: p.chips <= 0 || !!p.away, lastAct: '' });
+    for (const p of st.players) Object.assign(p, { bet: 0, total: 0, acted: false, allin: false, cards: [], up: [], drawn: true, folded: p.chips <= 0 || !!p.away, lastAct: '', aggHand: 0 });
     st.dealer = nextIdx(st, st.dealer == null ? -1 : st.dealer, p => p.chips > 0 && !p.away);
     if (v.stud) {
       st.stage = 'third';
-      live.forEach(p => post(p, ANTE, true));
+      live.forEach(p => post(p, ANT(st), true));
       live.forEach(p => { p.cards = [st.deck.pop(), st.deck.pop(), st.deck.pop()]; p.up = [false, false, true]; });
       let bi = -1, low = null;
       st.players.forEach((p, k) => { if (p.folded) return; const c = p.cards[2], s = [rv(c), suitRank(c)]; if (!low || s[0] < low[0] || (s[0] === low[0] && s[1] < low[1])) { low = s; bi = k; } });
-      const bp = st.players[bi]; post(bp, BRING); bp.lastAct = 'bring';
-      st.currentBet = Math.max(...st.players.map(p => p.bet)); st.minRaise = BBL - st.currentBet > 0 ? BBL - st.currentBet : BBL; st.bb = bi;
+      const bp = st.players[bi]; post(bp, BRG(st)); bp.lastAct = 'bring';
+      st.currentBet = Math.max(...st.players.map(p => p.bet)); st.minRaise = BB(st) - st.currentBet > 0 ? BB(st) - st.currentBet : BB(st); st.bb = bi;
       const nx = nextIdx(st, bi, needs(st)); if (nx < 0) progress(st, bi); else setTurn(st, nx);
       return;
     }
     for (const p of live) for (let k = 0; k < v.hole; k++) p.cards.push(st.deck.pop());
     const sb = live.length === 2 ? st.dealer : nextIdx(st, st.dealer, p => !p.folded);
     const bb = nextIdx(st, sb, p => !p.folded);
-    post(st.players[sb], SBL); post(st.players[bb], BBL);
-    st.currentBet = BBL; st.minRaise = BBL; st.bb = bb;
+    post(st.players[sb], SB(st)); post(st.players[bb], BB(st));
+    st.currentBet = BB(st); st.minRaise = BB(st); st.bb = bb;
     if (v.discard) { st.stage = 'discard'; st.turn = -1; live.forEach(p => p.drawn = false); st.deadline = st.timed ? Date.now() + TURN_MS : 0; return; }
     st.stage = streetsOf(v)[0];
     const nx = nextIdx(st, bb, needs(st));
@@ -140,7 +154,7 @@
 
   function resetStreet(st) {
     st.players.forEach(p => { p.bet = 0; p.acted = false; if (p.lastAct !== 'fold' && p.lastAct !== 'allin') p.lastAct = ''; });
-    st.currentBet = 0; st.minRaise = BBL; st.raises = 0;
+    st.currentBet = 0; st.minRaise = BB(st); st.raises = 0;
   }
   function nextStreet(st) {
     const v = V(st), ss = streetsOf(v);
@@ -148,7 +162,7 @@
     st.stage = ss[ss.indexOf(st.stage) + 1];
     if (v.board) { const n = st.stage === 'flop' ? 3 : 1; st.deck.pop(); for (let k = 0; k < n; k++) st.board.push(st.deck.pop()); }
     else if (v.stud) dealStud(st);
-    if (isBig(st)) st.minRaise = BBL * 2;
+    if (isBig(st)) st.minRaise = BB(st) * 2;
   }
   function dealStud(st) {
     const live = st.players.filter(p => !p.folded && p.cards.length);
@@ -219,7 +233,7 @@
       const nx = nextIdx(st, st.bb, needs(st));
       if (nx < 0) progress(st, st.bb); else setTurn(st, nx);
     } else if (st.stage === 'draw') {
-      st.stage = 'postdraw'; resetStreet(st); st.minRaise = BBL * 2;
+      st.stage = 'postdraw'; resetStreet(st); st.minRaise = BB(st) * 2;
       if (st.players.filter(canAct).length <= 1) return showdown(st);
       setTurn(st, firstActor(st));
     }
@@ -245,7 +259,7 @@
     if (lim === 'fl') {
       if (st.raises >= CAP) return null;
       let tg = st.currentBet + betUnit(st);
-      if (V(st).stud && st.stage === 'third' && st.currentBet < BBL) tg = BBL; // completar o bring-in
+      if (V(st).stud && st.stage === 'third' && st.currentBet < BB(st)) tg = BB(st); // completar o bring-in
       tg = Math.min(tg, maxT); return { min: tg, max: tg, fixed: true };
     }
     let mx = maxT; if (lim === 'pl') mx = Math.min(maxT, st.currentBet + potOf(st) + toCall);
@@ -272,6 +286,8 @@
       }
     } else return false;
     p.acted = true; p.lastAct = p.folded ? 'fold' : p.allin ? 'allin' : type;
+    if (!st.stats) st.stats = {}; const sx = st.stats[p.id] || (st.stats[p.id] = { n: 0, r: 0, c: 0 }); sx.n++; if (type === 'raise' || type === 'allin') sx.r++; else if (type === 'call') sx.c++;
+    if (type === 'raise' || type === 'allin') p.aggHand = (p.aggHand || 0) + 1;
     progress(st, i); return true;
   }
 
@@ -298,26 +314,81 @@
     const order = cs.map((c, k) => [rv(c), k]).sort((a, b) => b[0] - a[0]);
     return order.slice(2).map(x => x[1]);
   }
+  // ---------- Bot super inteligente ----------
+  // lê a força real da mão contra a faixa provável de cada rival, a posição, as odds do pote,
+  // o tamanho das pilhas e o estilo de cada adversário; varia blefes e armadilhas para não ser previsível
+  function smartDecide(st, i) {
+    const v = V(st), p = st.players[i], toCall = Math.min(st.currentBet - p.bet, p.chips), pot = potOf(st);
+    const opps = st.players.filter(q => !q.folded && q !== p && q.cards.length), nOpp = opps.length;
+    const rr = raiseRange(st, i), r = Math.random(), street = st.board.length, pre = v.board && street === 0;
+    // estilo do rival: quem aumenta muito blefa mais (faixa mais larga); quem só paga tem mão quando aumenta
+    const style = q => { const sx = st.stats && st.stats[q.id]; return sx && sx.n >= 6 ? sx.r / sx.n : .2; };
+    const ranged = opps.map(q => { const a = q.aggHand || 0; if (!a) return 0; const loose = style(q); return Math.max(0, (a >= 2 ? 36 : 30) - loose * 25); });
+    const eq = equity(st, i, v.omaha ? 70 : v.stud ? 120 : 260, ranged, 24);
+    const odds = toCall / (pot + toCall || 1), spr = p.chips / Math.max(1, pot);
+    const active = st.players.filter(q => !q.folded);
+    const seatsAfter = (() => { let n = 0, k = i; for (let s2 = 1; s2 < st.players.length; s2++) { k = (i + s2) % st.players.length; if (k === st.dealer) { n = s2; break; } } return n; })();
+    const late = seatsAfter <= 1 || i === st.dealer; // fala por último: pode jogar mais solto
+    const fair = 1 / (nOpp + 1);
+    const strong = eq > Math.max(.6, fair * 1.8), monster = eq > .82, decent = eq > fair * 1.15;
+    const draw = !pre && street < 5 && eq > .28 && eq < .5; // projeto (sequência/flush): semi-blefe
+    const size = f => { let tg = st.currentBet + Math.max(st.minRaise, Math.round(pot * f / SB(st)) * SB(st)); if (!rr) return 0; if (rr.fixed) return rr.min; tg = Math.max(rr.min, Math.min(rr.max, tg)); if (tg >= (p.bet + p.chips) * .7) tg = rr.max; return tg; };
+    const go = tg => ({ type: tg >= p.bet + p.chips ? 'allin' : 'raise', amt: tg });
+    if (pre && v.hole === 2) { // pré-flop pela força das cartas (fórmula de força + posição)
+      const ps = preScore(p.cards[0], p.cards[1]), pair = p.cards[0][0] === p.cards[1][0], need = late ? 24 : 28;
+      if (rr && pair && ps >= 46) return go(size(r < .3 ? 1.2 : .9));               // pares altos (88+)
+      if (rr && ps >= 37 && st.raises < 3) return go(size(.8 + r * .4));             // mãos premium (AK, AQ…)
+      if (rr && toCall <= BB(st) && ps >= need && st.raises === 0 && r < .7) return go(size(.6 + r * .3)); // abre o pote
+      if (rr && toCall <= BB(st) && late && st.raises === 0 && r < .14) return go(size(.6));  // roubo de blinds
+      if (toCall === 0) return { type: 'check' };
+      if (ps >= need && odds < .34) return { type: 'call' };
+      if ((ps >= 32 || pair) && odds < .45) return { type: 'call' };
+      return { type: 'fold' };
+    }
+    if (pre) { // pré-flop de Omaha / outras: pela equidade contra a mesa
+      if (rr && eq > fair * 1.7 && st.raises < 2) return go(size(.7));
+      if (toCall === 0) return { type: 'check' };
+      if (eq > fair * .95 && odds < eq + .06) return { type: 'call' };
+      return { type: 'fold' };
+    }
+    if (monster && rr) {
+      if (toCall === 0 && street < 5 && nOpp <= 2 && r < .22) return { type: 'check' };   // armadilha: deixa o rival apostar
+      return go(size(spr < 1.5 ? 9 : .65 + r * .45));
+    }
+    if (strong && rr && st.raises < 3) return go(size(.55 + r * .3));
+    if (toCall === 0) {
+      if (draw && rr && nOpp <= 2 && r < .45) return go(size(.5 + r * .25));                // semi-blefe
+      if (rr && street === 5 && nOpp === 1 && eq < .25 && r < .22) return go(size(.7));      // blefe no river (frequência equilibrada)
+      if (rr && nOpp === 1 && late && st.raises === 0 && r < .3) return go(size(.4));        // aposta de continuação
+      return { type: 'check' };
+    }
+    const implied = draw && spr > 3 ? .06 : 0;
+    if (eq + implied > odds + .02) return { type: 'call' };
+    if (decent && toCall <= pot * .25) return { type: 'call' };
+    if (draw && rr && nOpp === 1 && st.raises === 1 && r < .12) return go(size(1));           // semi-blefe de check-raise
+    return { type: 'fold' };
+  }
   function botDecide(st, i) {
+    if (st.players[i] && st.players[i].smart) return smartDecide(st, i);
     const v = V(st), p = st.players[i], toCall = Math.min(st.currentBet - p.bet, p.chips), pot = potOf(st);
     const opp = st.players.filter(q => !q.folded && q !== p && q.cards.length).length;
     const eq = equity(st, i, v.omaha ? 45 : v.stud ? 90 : st.board.length ? 140 : 100);
     const base = 1 / (opp + 1), r = Math.random(), agg = p.agg || 1, odds = toCall / (pot + toCall || 1);
     const rr = raiseRange(st, i);
     let raise = !!rr && (eq > Math.max(.62, base * 1.9) || (eq > base * 1.35 && r < .28 * agg) || (r < .05 * agg && toCall === 0));
-    if (raise && st.currentBet >= BBL * 12 && eq < .72) raise = false;
+    if (raise && st.currentBet >= BB(st) * 12 && eq < .72) raise = false;
     if (raise) {
-      let tg = st.currentBet + Math.max(st.minRaise, Math.round(pot * (.45 + r * .6) / 10) * 10);
+      let tg = st.currentBet + Math.max(st.minRaise, Math.round(pot * (.45 + r * .6) / SB(st)) * SB(st));
       if (eq > .85 && r < .25) tg = rr.max;
       tg = Math.max(rr.min, Math.min(rr.max, tg)); if (rr.fixed) tg = rr.min;
       if (tg >= (p.bet + p.chips) * .8) tg = rr.max;
       return { type: tg >= p.bet + p.chips ? 'allin' : 'raise', amt: tg };
     }
     if (toCall === 0) return { type: 'check' };
-    if (eq > odds + .04 || (toCall <= BBL && eq > base * .7)) return { type: 'call' };
+    if (eq > odds + .04 || (toCall <= BB(st) && eq > base * .7)) return { type: 'call' };
     return { type: 'fold' };
   }
 
-  const E = { RANKS, START, SBL, BBL, ANTE, TURN_MS, VARIANTS, LIMITS, ACTIVE, PHASES, V, eval5, best, cmp, scoreHand, handIdx, equity, mkPlayer, potOf, newHand, act, discard, forceFold, raiseRange, botDecide, botDiscard };
+  const E = { RANKS, START, SBL, BBL, BB, SB, ANTE, TURN_MS, VARIANTS, LIMITS, ACTIVE, PHASES, V, eval5, best, cmp, scoreHand, handIdx, equity, mkPlayer, potOf, newHand, act, discard, forceFold, raiseRange, botDecide, botDiscard };
   if (typeof module !== 'undefined') module.exports = E; else root.PK = E;
 })(this);
