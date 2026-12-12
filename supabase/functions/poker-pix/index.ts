@@ -1,5 +1,6 @@
 // Cadernex Poker · banca de fichas + compra por Pix (Woovi)
-// Fichas são virtuais: só valem dentro do jogo, não há saque em dinheiro.
+// 100 fichas = R$ 1. Saque só por pedido aprovado pelo moderador, por Pix para o CPF da conta.
+// Mesas com bot são treino: o app devolve só o que entrou na mesa (fichas de bot não viram saque).
 // Ações (POST JSON { action, wid, secret, ... }):
 //   wallet  → devolve a banca (cria uma nova com 1.000 fichas se não existir)
 //   buy     → cria (ou reaproveita) a cobrança Pix: valor escolhido (mínimo R$ 10), R$ 1 = 100 fichas
@@ -10,6 +11,9 @@
 //   register → grava nascimento e CPF (hash) da conta recém-criada e liga a banca do aparelho a ela
 //   login    → recebe o access_token do login com e-mail e senha; abre a banca da conta neste aparelho
 //   logout   → desliga este aparelho da conta
+//   withdraw → pede saque por Pix para o CPF da conta (mínimo 5.000 fichas = R$ 50; o moderador aprova)
+//   wd_mine  → últimos pedidos de saque do jogador
+//   wd_list / wd_decide → painel do moderador: lista os pedidos com o extrato da conta; marca pago ou recusa
 //   send    → envia fichas para outra banca pelo código dela (qualquer conta;
 //             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas)
 // Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
@@ -22,7 +26,8 @@ const API = "https://api.woovi.com/api/v1";
 const MIN_REAIS = 10, MAX_REAIS = 500; // valor da compra
 const CHIPS_PER_REAL = 100;            // R$ 10 = 1.000 fichas
 const TABLE_BUYIN = 1000;   // fichas para sentar na mesa
-const MAX_CASHOUT = 200000; // teto de devolução por vez (6 jogadores × fichas da mesa)
+const MAX_CASHOUT = 6000;  // teto ao sair da mesa: 6 jogadores × 1.000 fichas
+const MIN_WITHDRAW = 5000; // saque mínimo: 5.000 fichas = R$ 50 (100 fichas = R$ 1)
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -69,7 +74,7 @@ async function emailOf(w: any) {
   return data?.email ?? null;
 }
 const walletOut = async (w: any, extra: Record<string, unknown> = {}) =>
-  ({ wid: w.id, chips: w.chips, code: w.code, mod: w.is_mod, sendable: sendable(w), email: await emailOf(w), ...extra });
+  ({ wid: w.id, chips: w.chips, code: w.code, mod: w.is_mod, sendable: sendable(w), email: await emailOf(w), minWithdraw: MIN_WITHDRAW, ...extra });
 
 // ---------- cadastro ----------
 const emailRe = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -274,9 +279,63 @@ Deno.serve(async (req) => {
     if (action === "cashout") {
       const amt = Math.floor(Number(body.amount));
       if (!Number.isFinite(amt) || amt < 0 || amt > MAX_CASHOUT) return json({ error: "Valor inválido" }, 400);
-      if (amt === 0) return json({ ok: true, chips: w.chips });
-      const { data: bal } = await db.rpc("pk_move", { p_wallet: w.id, p_delta: amt });
-      return json({ ok: true, chips: bal });
+      // só credita se a banca entrou numa mesa (pk_buyin), uma vez, até MAX_CASHOUT
+      const { data: bal } = await db.rpc("pk_cashout", { p_wallet: w.id, p_amount: amt, p_cap: MAX_CASHOUT });
+      return json({ ok: true, chips: bal ?? w.chips });
+    }
+
+    if (action === "withdraw") {
+      if (!w.user_id) return json({ ok: false, reason: "conta" });
+      const { data: acc } = await db.from("pk_accounts").select("cpf_hash").eq("user_id", w.user_id).maybeSingle();
+      const cpf = String(body.cpf ?? "").replace(/\D/g, "");
+      if (!acc || !cpfOk(cpf) || acc.cpf_hash !== (await cpfHash(cpf))) return json({ ok: false, reason: "cpfConta" });
+      const { data: ud } = await db.auth.admin.getUserById(w.user_id);
+      if (!ud?.user?.email_confirmed_at) return json({ ok: false, reason: "confirmar" });
+      const chips = Math.floor(Number(body.chips));
+      const { data } = await db.rpc("pk_withdraw_request", { p_wallet: w.id, p_chips: chips, p_cpf: cpf, p_min: MIN_WITHDRAW });
+      const r = Array.isArray(data) ? data[0] : data;
+      if (!r || !r.ok) return json({ ok: false, reason: r?.msg || "erro", chips: r?.balance ?? null });
+      return json({ ok: true, chips: r.balance, id: r.wd_id });
+    }
+
+    if (action === "wd_mine") {
+      const { data } = await db.from("pk_withdrawals").select("id,chips,cents,status,note,created_at,decided_at")
+        .eq("wallet_id", w.id).order("created_at", { ascending: false }).limit(5);
+      return json({ ok: true, list: data ?? [] });
+    }
+
+    if (action === "wd_list" || action === "wd_decide") {
+      if (!w.is_mod) return json({ error: "Só o moderador" }, 403);
+      if (action === "wd_decide") {
+        const { data } = await db.rpc("pk_withdraw_decide", { p_id: Math.floor(Number(body.id)), p_paid: body.paid === true, p_note: String(body.note ?? "").slice(0, 200) });
+        return json({ ok: data === "ok", reason: data });
+      }
+      const cols = "id,wallet_id,chips,cents,cpf,status,note,created_at,decided_at";
+      const [{ data: open }, { data: done }] = await Promise.all([
+        db.from("pk_withdrawals").select(cols).eq("status", "pending").order("created_at", { ascending: true }).limit(50),
+        db.from("pk_withdrawals").select(cols).neq("status", "pending").order("decided_at", { ascending: false }).limit(20),
+      ]);
+      const list = [...(open ?? []), ...(done ?? [])];
+      const ids: string[] = [...new Set(list.map((x: any) => String(x.wallet_id)))];
+      const info: Record<string, any> = {};
+      for (const id of ids) {
+        const { data: wl } = await db.from("pk_wallets").select("name,code,chips,created_at,user_id").eq("id", id).maybeSingle();
+        const [{ data: acc }, { data: ch }, { data: tin }, { data: tout }, { data: led }] = await Promise.all([
+          db.from("pk_accounts").select("email").eq("user_id", wl?.user_id ?? "00000000-0000-0000-0000-000000000000").maybeSingle(),
+          db.from("pk_charges").select("amount_cents").eq("wallet_id", id).eq("status", "paid"),
+          db.from("pk_transfers").select("amount").eq("to_wallet", id),
+          db.from("pk_transfers").select("amount").eq("from_wallet", id),
+          db.from("pk_ledger").select("kind,delta").eq("wallet_id", id),
+        ]);
+        const sum = (a: any[] | null, k: string) => (a ?? []).reduce((n, x) => n + Number(x[k] || 0), 0);
+        const mesa = (led ?? []).filter((x: any) => x.kind.startsWith("mesa_"));
+        info[id] = {
+          name: wl?.name, code: wl?.code, chips: wl?.chips, since: wl?.created_at, email: acc?.email ?? null,
+          boughtCents: sum(ch, "amount_cents"), received: sum(tin, "amount"), sent: sum(tout, "amount"),
+          tableNet: sum(mesa, "delta"), tables: mesa.filter((x: any) => x.kind === "mesa_entrada").length,
+        };
+      }
+      return json({ ok: true, list: list.map((x: any) => ({ ...x, acct: info[String(x.wallet_id)] })) });
     }
 
     if (action === "send") {

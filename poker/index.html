@@ -113,6 +113,12 @@ html.app .dl{display:none!important}
 .bank{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,#3a2410,#1f0f0b);border:1px solid #7a5a22}
 .bank>span:nth-child(2){flex:1;display:grid;line-height:1.2}.bank small{color:var(--mut);font-size:12px}.bank b{font-size:20px;color:var(--gold);font-variant-numeric:tabular-nums}
 .bank .btn{min-height:40px;padding:0 12px;font-size:13px}
+.bk-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:190px}
+.wdl{display:grid;gap:8px;text-align:left;max-height:46dvh;overflow-y:auto}
+.wdi{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.wdi b{color:var(--ink)}.wdi .st{font-weight:700}.wdi .st.pending{color:var(--gold)}.wdi .st.paid{color:#5fd38a}.wdi .st.rejected{color:#ff8a7a}
+.wdi .row2{display:flex;gap:6px}.wdi .row2 .btn{min-height:40px;font-size:13px;flex:1}
+.wdi code{font-size:15px;color:var(--ink);letter-spacing:.04em}
 .bk-btns{display:grid;gap:6px}
 .bk-code{background:none;border:0;padding:2px 0 0;text-align:left;color:var(--mut);font:500 12px Rubik,system-ui,sans-serif;cursor:pointer;min-height:24px}
 .bk-code b{color:var(--ink);font-size:12px;letter-spacing:.08em}
@@ -169,7 +175,7 @@ html.app .dl{display:none!important}
   <div class="form">
     <div class="hello"><span><span data-t="hello"></span>, <b id="helloName"></b></span><button type="button" data-a="logout" data-t="change"></button></div>
     <div class="acct" id="acct"></div>
-    <div class="bank"><span class="bk-ic"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#c9a24a"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff8" stroke-width="1.5"/></svg></span><span><small data-t="bank"></small><b id="bankVal">…</b><button type="button" class="bk-code" data-a="copyCode" id="bankCode"></button></span><span class="bk-btns"><button type="button" class="btn" data-a="store" data-t="buyChips"></button><button type="button" class="btn sec" data-a="send" data-t="sendChips"></button></span></div>
+    <div class="bank"><span class="bk-ic"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#c9a24a"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff8" stroke-width="1.5"/></svg></span><span><small data-t="bank"></small><b id="bankVal">…</b><button type="button" class="bk-code" data-a="copyCode" id="bankCode"></button></span><span class="bk-btns"><button type="button" class="btn" data-a="store" data-t="buyChips"></button><button type="button" class="btn sec" data-a="send" data-t="sendChips"></button><button type="button" class="btn sec" data-a="wd" data-t="withdraw"></button><button type="button" class="btn sec" data-a="wdAdmin" id="wdAdminBtn" hidden data-t="wdPanel"></button></span></div>
     <div class="row">
       <label><span data-t="country"></span><select id="fCountry"></select></label>
       <label><span data-t="lang"></span><select id="fLang"></select></label>
@@ -414,9 +420,9 @@ function showAcct() {
   a.innerHTML = G.email ? `<span>✉️ <b>${esc(G.email)}</b></span><button type="button" class="lnk" data-a="acctOut">${esc(t('logoutAcct'))}</button>`
     : `<span>${esc(t('acctHint'))}</span><button type="button" class="btn sec" data-a="acct">${esc(t('signup'))}</button>`;
 }
-function showBank() { showAcct(); const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
+function showBank() { showAcct(); const wa = $('#wdAdminBtn'); if (wa) wa.hidden = !G.mod; const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
 async function ensureWallet() {
-  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.email = d.email || ''; }
+  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw; }
   catch (e) { G.bank = null; }
   showBank(); return G.bank;
 }
@@ -428,12 +434,13 @@ async function buyIn() {
     if (!prefs.wid) await ensureWallet();
     const d = await pix('buyin'); G.bank = d.chips; showBank();
     if (!d.ok) { openStore(t('needChips')); return false; }
-    G.seated = true; G.seat = Math.max(1, Math.min(PK.START, d.seat | 0)) || PK.START; return true;
+    G.seated = true; G.botSeen = false; G.seat = Math.max(1, Math.min(PK.START, d.seat | 0)) || PK.START; return true;
   } catch (e) { G.seated = false; G.seat = PK.START; return true; }
 }
 function cashOut(amount, keep) {
   if (!G.seated) return; G.seated = false;
-  const n = Math.max(0, Math.floor(amount || 0));
+  // mesa com bot é treino: volta só o que entrou (fichas de bot não viram saldo nem saque)
+  let n = Math.max(0, Math.floor(amount || 0)); if (G.botSeen) n = G.seat || 0; n = Math.min(n, 6000);
   pix('cashout', { amount: n }, keep).then(d => { G.bank = d.chips; showBank(); }).catch(() => {});
 }
 const myChipsNow = () => { const st = G.st, me = st && st.players.find(p => p.id === myId); return me ? me.chips + (['done', 'over', 'lobby'].includes(st.stage) ? 0 : me.bet) : 0; };
@@ -569,6 +576,72 @@ async function acctOut() {
   await ensureWallet(); toast(t('loggedOut'));
 }
 
+// ---------- Saque por Pix para o CPF da conta (o moderador aprova) ----------
+const brl = c => 'R$ ' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const WD_ERR = { conta: 'wdNeedAcct', cpfConta: 'wdCpf', confirmar: 'notConfirmed', mesa: 'wdTable', aberto: 'wdOpen', minimo: 'wdMin', saldo: 'wdFunds' };
+const wdStatus = st => t({ pending: 'wdPending', paid: 'wdPaid', rejected: 'wdRejected' }[st] || 'wdPending');
+async function openWithdraw(msg) {
+  if (!G.email) { openAcct('up', t('wdNeedAcct')); return; }
+  const min = G.minWd || 5000, can = G.sendable != null ? G.sendable : (G.bank || 0);
+  modal(`<div class="store"><h2>${esc(t('withdraw'))}</h2>
+    <p class="note">${esc(t('wdCan'))}: <b style="color:var(--gold)">${fmt(can)}</b> ${esc(t('chipsW'))} = <b>${brl(can)}</b></p>
+    <form class="acf" id="wdForm" novalidate>
+      <label>${esc(t('howMany'))}<input id="wdAmt" type="number" inputmode="numeric" min="${min}" step="100" value="${Math.max(min, Math.floor(can / 100) * 100)}"></label>
+      <p class="got">${esc(t('youGet'))} <b id="wdBrl">—</b> ${esc(t('wdByPix'))}</p>
+      <label>${esc(t('wdCpfLbl'))}<input id="wdCpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00"></label>
+      <p class="err" id="wdErr" role="alert">${esc(msg || '')}</p>
+      <button class="btn" type="submit" id="wdGo">${esc(t('wdAsk'))}</button>
+    </form>
+    <p class="fine">${esc(t('wdRules'))}</p>
+    <div class="wdl" id="wdMine"></div>
+    <button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'wd');
+  const a = $('#wdAmt'), upd = () => { const v = Math.floor(+a.value || 0); $('#wdBrl').textContent = v >= min ? brl(v) : '—'; };
+  a.oninput = upd; upd();
+  const c = $('#wdCpf'); c.addEventListener('input', () => c.value = maskCpf(c.value));
+  $('#wdForm').addEventListener('submit', e => { e.preventDefault(); wdGo(); });
+  try { const d = await pix('wd_mine'); const box = $('#wdMine'); if (box && d.list && d.list.length) box.innerHTML = `<p class="note" style="margin:6px 0 0">${esc(t('wdHistory'))}</p>` + d.list.map(x => `<div class="wdi"><span><b>${brl(x.cents)}</b> · ${fmt(x.chips)} ${esc(t('chipsW'))}</span><span class="st ${esc(x.status)}">${esc(wdStatus(x.status))}</span><span>${esc(new Date(x.created_at).toLocaleString(L === 'en' ? 'en-US' : 'pt-BR'))}${x.note ? ' · ' + esc(x.note) : ''}</span></div>`).join(''); } catch (e) {}
+}
+async function wdGo() {
+  const er = $('#wdErr'), btn = $('#wdGo'), min = G.minWd || 5000;
+  const chips = Math.floor(+$('#wdAmt').value || 0), cpf = $('#wdCpf').value.replace(/\D/g, '');
+  if (chips < min) { er.textContent = t('wdMin'); return; }
+  if (!cpfValid(cpf)) { er.textContent = t('badCpf'); return; }
+  btn.disabled = true; btn.textContent = t('connecting'); er.textContent = '';
+  try {
+    const d = await pix('withdraw', { chips, cpf });
+    if (d.ok) {
+      G.bank = d.chips; if (G.sendable != null) G.sendable = Math.max(0, G.sendable - chips); showBank();
+      modal(`<div class="store"><div class="ok">✅</div><h2>${esc(t('wdSent'))}</h2><p class="got"><b>${brl(chips)}</b></p><p class="note">${esc(t('wdSentNote'))}</p><button class="btn" data-a="close">OK</button></div>`);
+      return;
+    }
+    if (d.reason === 'saldo' && d.chips != null) G.sendable = d.chips;
+    er.textContent = t(WD_ERR[d.reason] || 'genErr');
+  } catch (e) { er.textContent = t('genErr'); }
+  btn.disabled = false; btn.textContent = t('wdAsk');
+}
+// painel do moderador
+async function openWdAdmin() {
+  modal(`<div class="store"><h2>${esc(t('wdPanel'))}</h2><div class="wdl" id="wdAll"><p class="note">${esc(t('connecting'))}</p></div><button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'wdadmin');
+  try {
+    const d = await pix('wd_list'); const box = $('#wdAll'); if (!box) return;
+    G.wdList = d.list || [];
+    box.innerHTML = G.wdList.length ? G.wdList.map(x => { const a = x.acct || {}; const cpf = String(x.cpf || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'); return `<div class="wdi">
+      <span><b>${brl(x.cents)}</b> · ${fmt(x.chips)} ${esc(t('chipsW'))} · <span class="st ${esc(x.status)}">${esc(wdStatus(x.status))}</span></span>
+      <span><b>${esc(a.name || '—')}</b> · ${esc(a.email || '')} · ${esc(a.code || '')}</span>
+      <span>CPF (chave Pix): <code>${esc(cpf)}</code></span>
+      <span>${esc(t('wdBought'))}: <b>${brl(a.boughtCents || 0)}</b> · ${esc(t('wdRecv'))}: <b>${fmt(a.received)}</b> · ${esc(t('wdSentC'))}: <b>${fmt(a.sent)}</b></span>
+      <span>${esc(t('wdTables'))}: <b>${fmt(a.tables)}</b> · ${esc(t('wdNet'))}: <b style="color:${(a.tableNet || 0) >= 0 ? '#5fd38a' : '#ff8a7a'}">${(a.tableNet || 0) >= 0 ? '+' : ''}${fmt(a.tableNet)}</b> · ${esc(t('bank'))}: <b>${fmt(a.chips)}</b></span>
+      <span>${esc(new Date(x.created_at).toLocaleString('pt-BR'))}${x.note ? ' · ' + esc(x.note) : ''}</span>
+      ${x.status === 'pending' ? `<span class="row2"><button class="btn sec" data-a="wdCopy" data-v="${esc(x.cpf)}">${esc(t('wdCopyCpf'))}</button><button class="btn" data-a="wdPay" data-id="${x.id}">${esc(t('wdMarkPaid'))}</button><button class="btn sec" data-a="wdNo" data-id="${x.id}">${esc(t('wdReject'))}</button></span>` : ''}
+    </div>`; }).join('') : `<p class="note">${esc(t('wdNone'))}</p>`;
+  } catch (e) { const box = $('#wdAll'); if (box) box.innerHTML = `<p class="err">${esc(t('genErr'))}</p>`; }
+}
+async function wdDecide(id, paid) {
+  const x = (G.wdList || []).find(y => String(y.id) === String(id)); if (!x) return;
+  try { const d = await pix('wd_decide', { id: +id, paid, note: paid ? 'Pix enviado' : 'Recusado pelo moderador' }); toast(d.ok ? (paid ? t('wdPaid') : t('wdRejected')) : t('genErr')); } catch (e) { toast(t('genErr')); }
+  openWdAdmin();
+}
+
 // enviar fichas para outra banca pelo código
 function openSend(msg) {
   modal(`<div class="store"><h2>${esc(t('sendChips'))}</h2>
@@ -596,7 +669,7 @@ async function sendGo() {
   } catch (e) { er.textContent = t('payErr'); }
   btn.disabled = false; btn.textContent = t('sendNow');
 }
-async function startLocalPaid() { if (await buyIn()) startLocal(); }
+function startLocalPaid() { startLocal(); toast(t('practice')); } // contra bots é treino: não mexe na banca
 function startLocal() {
   const st = { players: [meP()], dealer: null, hand: 0, timed: false, variant: prefs.variant, limit: prefs.limit };
   addBots(st, prefs.bots);
@@ -888,6 +961,7 @@ const cardHtml = (c, cls = '', dly = 0) => {
   return `<div class="cd ${rd} ${cls}"${dv ? ` style="${dv}"` : ''}>${r}<i>${s}</i></div>`;
 };
 function render() {
+  if (G.st && G.st.stage !== 'lobby' && G.st.players.some(p => p.bot && !p.left)) G.botSeen = true; // mesa com bot = treino
   const st = G.st; if (!st) return;
   if (st.stage === 'lobby') { show('lobby'); renderLobby(); return; }
   show('game'); $('.chatb').hidden = !G.mode; $('#chat').classList.toggle('local', G.mode === 'local'); renderTable(); renderBar();
@@ -1021,7 +1095,7 @@ function updTimer() { const b = document.querySelector('.tm b'); if (b && G.st &
 function renderOver() {
   const st = G.st, alive = st.players.filter(p => p.chips > 0), w = alive.length === 1 ? alive[0] : null, me = st.players[meIdx()];
   const won = w && w.id === myId;
-  const again = G.mode === 'local' || G.mode === 'host';
+  const again = G.mode === 'local' || (G.mode === 'host' && G.botSeen);
   modal(`${w ? `<div class="bigav" style="${avOf(w.id, w.av)}"><span class="fb">${won ? '🏆' : flag(w.cc)}</span></div>` : CHIPS}<h2>${esc(won ? t('youWon') : me && me.chips <= 0 ? t('busted') : t('over'))}</h2>
     ${w && !won ? `<p class="note">${esc(t('winner'))}: ${esc(w.name)}</p>` : ''}
     ${again ? `<button class="btn" data-a="again">${esc(t('again'))}</button>` : ''}<button class="btn sec" data-a="menu">${esc(t('menu'))}</button><p class="note">${esc(t('madeBy'))} Cadernex Labs</p>`, 'over');
@@ -1046,6 +1120,10 @@ document.addEventListener('click', async e => {
   if (a === 'local') startLocalPaid();
   else if (a === 'store') openStore();
   else if (a === 'acct') openAcct('up');
+  else if (a === 'wd') { if (!prefs.wid) await ensureWallet(); openWithdraw(); }
+  else if (a === 'wdAdmin') openWdAdmin();
+  else if (a === 'wdCopy') { try { await navigator.clipboard.writeText(b.dataset.v); toast(t('codeCopied')); } catch (er) { toast(b.dataset.v); } }
+  else if (a === 'wdPay' || a === 'wdNo') { if (b.dataset.sure) wdDecide(b.dataset.id, a === 'wdPay'); else { b.dataset.sure = '1'; b.textContent = t('wdSure'); } }
   else if (a === 'acTab') openAcct(b.dataset.v);
   else if (a === 'acctOut') acctOut();
   else if (a === 'send') { if (!prefs.wid) await ensureWallet(); openSend(); }
