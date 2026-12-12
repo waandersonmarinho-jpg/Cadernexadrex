@@ -512,8 +512,10 @@ async function buyIn() {
 }
 function cashOut(amount, keep) {
   if (!G.seated) return; G.seated = false;
-  // mesa com bot é treino: volta só o que entrou (fichas de bot não viram saldo nem saque)
-  let n = Math.max(0, Math.floor(amount || 0)); if (G.botSeen) n = G.seat || 0; n = Math.min(n, 6000);
+  // mesa com bot: volta o que entrou + o saldo ganho/perdido só contra outras pessoas (nada vem dos bots)
+  let n = Math.max(0, Math.floor(amount || 0));
+  if (G.botSeen) { const me = G.st && G.st.players.find(p => p.id === myId); const real = me ? me.real || 0 : (G.lastReal || 0); n = G.mode === 'local' ? (G.seat || 0) : Math.max(0, (G.seat || 0) + real); }
+  n = Math.min(n, 6000);
   pix('cashout', { amount: n }, keep).then(d => { G.bank = d.chips; showBank(); }).catch(() => {});
 }
 const myChipsNow = () => { const st = G.st, me = st && st.players.find(p => p.id === myId); return me ? me.chips + (['done', 'over', 'lobby', 'pause'].includes(st.stage) ? 0 : me.bet) : 0; };
@@ -869,8 +871,21 @@ function startLocal() {
 
 /* ---------- Ciclo do jogo (local e anfitrião) ---------- */
 const meIdx = () => G.st ? G.st.players.findIndex(p => p.id === myId) : -1;
+// mesa online com bots e várias pessoas: o que cada pessoa ganha ou perde de OUTRAS PESSOAS vale para a banca;
+// o que vem dos bots (ou vai para eles) é neutralizado, mão a mão, sem mudar a soma zero entre as pessoas
+function settleBots(st) {
+  if (st.settled === st.hand) return; st.settled = st.hand;
+  const hs = st.players.filter(p => !p.bot && p.h0 != null), bs = st.players.filter(p => p.bot && p.h0 != null);
+  if (!hs.length) return;
+  const D = hs.map(p => p.chips - p.h0), B = bs.reduce((a, p) => a + (p.chips - p.h0), 0);
+  let A = D.slice();
+  if (B < 0) { const S = D.reduce((a, d) => a + Math.max(0, d), 0); if (S > 0) A = D.map(d => d > 0 ? d - d / S * -B : d); }
+  else if (B > 0) { const S = D.reduce((a, d) => a + Math.max(0, -d), 0); if (S > 0) A = D.map(d => d < 0 ? d + -d / S * B : d); }
+  hs.forEach((p, k) => { p.real = Math.round((p.real || 0) + A[k]); });
+}
 function nextHand() {
   const st = G.st; PK.newHand(st);
+  st.players.forEach(p => { p.h0 = (st.stage === 'pause' || p.folded && !p.total) ? null : p.chips + (p.total || 0); });
   if (G.mode === 'local') { const me = st.players[meIdx()]; if (!me || me.chips <= 0) { st.stage = 'over'; st.turn = -1; } }
   after();
 }
@@ -900,8 +915,9 @@ async function resumeRoom() {
 }
 function after() {
   const st = G.st; if (!st) return;
+  if (G.mode === 'host' && st.stage === 'done') settleBots(st);
   if (G.mode === 'host') { pushState(); sendHands(); }
-  if (G.mode === 'host' || G.mode === 'client') keepRoom();
+  if (G.mode === 'host' || G.mode === 'client') { const me = st.players.find(p => p.id === myId); if (me) G.lastReal = me.real || 0; keepRoom(); }
   lobbyTrack();
   if (G.mode === 'host' || G.mode === 'local') botTalk(st);
   render();
