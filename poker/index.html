@@ -76,19 +76,22 @@ input,select{font:16px Rubik,system-ui,sans-serif;padding:0 14px;border-radius:1
 .cd.hi{box-shadow:0 0 0 3px var(--gold),0 6px 14px #0008}
 @keyframes dl{from{transform:translateY(-40px) rotate(-8deg) scale(.7);opacity:0}}
 #home{background:linear-gradient(#120606f0,#120606b8 30%,#120606f2 62%,var(--bg)),url(mesa.jpg) center 30%/cover no-repeat;flex-direction:column;align-items:center;min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
-@property --ga{syntax:"<angle>";inherits:false;initial-value:0deg}
 .hero{display:flex;justify-content:center;margin:4px 0 -14px;position:relative;isolation:isolate}
 .hero img{position:relative;z-index:1}
-.hero .glow,.hero .ring{position:absolute;left:50%;top:52%;width:min(88%,410px);aspect-ratio:1.75;translate:-50% -50%;border-radius:50%;pointer-events:none;background:conic-gradient(from var(--ga),transparent 0 55%,#8a5a00 64%,#ffd34d 74%,#fff3b0 77%,#ffc400 80%,#8a5a00 88%,transparent 95%);animation:gspin 3.2s linear infinite}
-.hero .glow{z-index:0;filter:blur(22px);opacity:.85}
-.hero .ring{z-index:2;padding:3px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 6px #ffcc33)}
-@keyframes gspin{to{--ga:360deg}}
-@media (prefers-reduced-motion:reduce){.hero .glow,.hero .ring{animation-duration:12s}}
+.hero .hwrap{position:relative;display:block;width:min(94%,440px)}
+.hero .hwrap img{width:100%;display:block}
+.hero .trace{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+.trace path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.trace .base{stroke:#d4a020;stroke-width:2;opacity:.45}
+.trace .run{stroke:url(#gF);stroke-width:5;stroke-dasharray:170 330;animation:gtrace 4s linear infinite}
+.trace .run.glow{stroke:#ffc400;stroke-width:14;opacity:.9}
+@keyframes gtrace{to{stroke-dashoffset:-1000}}
+@media (prefers-reduced-motion:reduce){.trace .run{animation-duration:14s}}
 .kb{font-style:normal;font-size:.7em;font-weight:700;margin-left:6px;padding:1px 6px;border-radius:9px;vertical-align:middle;white-space:nowrap}
 .kb.of{background:#c9a24a;color:#1a1208}
 .kb.ai{color:#bfe8c8;background:#16331f}
 .kb.ai span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2ecc5a;margin-right:4px;box-shadow:0 0 5px #2ecc5a}
-.hero img{width:min(94%,440px);height:auto;filter:drop-shadow(0 10px 18px #0009)}
+.hero img{height:auto;filter:drop-shadow(0 10px 18px #0009)}
 .hero .cd{--w:70px;margin:0 -12px;transform-origin:50% 140%}
 h1{font:800 clamp(38px,9vw,52px)/1.05 Rubik,sans-serif;margin:18px 0 4px;text-align:center;letter-spacing:-.02em}
 h1 b{color:var(--gold);font-weight:800}
@@ -244,7 +247,7 @@ html.app .dl{display:none!important}
 </section>
 
 <section id="home" class="scr">
-  <div class="hero" aria-hidden="true"><i class="glow"></i><i class="ring"></i><img src="hero-cards-v2.webp" alt="" width="900" height="525" decoding="async" fetchpriority="high"></div>
+  <div class="hero" aria-hidden="true"><span class="hwrap"><img src="hero-cards-v2.webp" alt="" width="900" height="525" decoding="async" fetchpriority="high"><svg class="trace" viewBox="0 0 900 525" preserveAspectRatio="none"><defs><linearGradient id="gF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5a00"/><stop offset=".45" stop-color="#ffd34d"/><stop offset=".55" stop-color="#fff3b0"/><stop offset="1" stop-color="#c98a00"/></linearGradient><filter id="gB" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6"/></filter></defs><path class="base" d="M22,145 L22,157 L130,444 L139,453 L152,452 L269,404 L270,391 L343,374 L344,365 L468,365 L555,381 L737,453 L749,454 L758,445 L866,163 L866,152 L856,143 L727,94 L725,78 L715,68 L564,38 L559,26 L552,22 L391,21 L385,17 L344,22 L177,61 L168,70 L165,86 L30,137Z" pathLength="1000"/><path class="run glow" d="M22,145 L22,157 L130,444 L139,453 L152,452 L269,404 L270,391 L343,374 L344,365 L468,365 L555,381 L737,453 L749,454 L758,445 L866,163 L866,152 L856,143 L727,94 L725,78 L715,68 L564,38 L559,26 L552,22 L391,21 L385,17 L344,22 L177,61 L168,70 L165,86 L30,137Z" pathLength="1000" filter="url(#gB)"/><path class="run" d="M22,145 L22,157 L130,444 L139,453 L152,452 L269,404 L270,391 L343,374 L344,365 L468,365 L555,381 L737,453 L749,454 L758,445 L866,163 L866,152 L856,143 L727,94 L725,78 L715,68 L564,38 L559,26 L552,22 L391,21 L385,17 L344,22 L177,61 L168,70 L165,86 L30,137Z" pathLength="1000"/></svg></span></div>
   <h1>Poker <b>Cadernex</b></h1>
   <p class="sub" data-t="sub"></p>
   <div class="form">
@@ -411,10 +414,10 @@ html.app .dl{display:none!important}
 <div id="viewer" data-a="closeImg"><img alt=""></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
-<script src="engine.js?v=57"></script>
-<script src="i18n.js?v=57"></script>
-<script src="music.js?v=57"></script>
-<script src="botchat.js?v=57"></script>
+<script src="engine.js?v=58"></script>
+<script src="i18n.js?v=58"></script>
+<script src="music.js?v=58"></script>
+<script src="botchat.js?v=58"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
