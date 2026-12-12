@@ -84,9 +84,10 @@ h1 b{color:var(--gold);font-weight:800}
 .sp-sub{color:#e8d9c2;margin:10px 0 22px;text-align:center;max-width:30ch;text-wrap:balance;text-shadow:0 2px 8px #000}
 .sp-card{width:100%;max-width:400px;display:grid;gap:12px;padding:18px;border-radius:20px;background:#1a0c08cc;border:1px solid #6b4426;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .sp-card label{font-size:13px;color:var(--mut);display:grid;gap:6px}
-.sp-card input{font-size:18px;text-align:center}
+.sp-card input{font-size:16px}
+#authBox{display:grid;gap:10px}#authBox .acf{gap:9px}#authBox .fine{margin:0}
 .sp-credit{margin-top:16px;font-size:13px;color:var(--mut)}.sp-credit b{color:var(--gold);font-weight:600}
-@media (min-width:900px){#splash{background-position:50% 30%;padding-bottom:28px}#splash::before{background:linear-gradient(#0b050300 40%,#0b0503b8 66%,#0b0503f5 86%)}.sp-title{font-size:58px}.sp-title b{display:inline}.sp-sub{margin:6px 0 14px}.sp-card{grid-template-columns:1fr auto;align-items:end;max-width:560px}.sp-card .err{grid-column:1/-1;order:3;min-height:0}}
+@media (min-width:900px){#splash{background-position:50% 30%;padding-bottom:28px}#splash::before{background:linear-gradient(#0b050300 40%,#0b0503b8 66%,#0b0503f5 86%)}.sp-title{font-size:58px}.sp-title b{display:inline}.sp-sub{margin:6px 0 14px}.sp-card{max-width:460px}.sp-card .err{grid-column:1/-1;order:3;min-height:0}}
 #story{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;padding:0 24px calc(96px + env(safe-area-inset-bottom));overflow:hidden;transition:opacity .9s;cursor:pointer}
 #story[hidden]{display:none}
 #story.out{opacity:0;pointer-events:none}
@@ -138,11 +139,11 @@ html.app .dl{display:none!important}
 .mbox{max-height:calc(100dvh - 40px);overflow-y:auto}
 .hello{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--mut)}
 .hello b{color:var(--ink)}
-.acct{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);padding:8px 12px;border-radius:14px;border:1px dashed #7a5a2288}
+.acct{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mut);padding:4px 12px;margin:14px auto 0;max-width:520px;text-align:center}
 .acct b{color:var(--ink);word-break:break-all}.acct .btn{min-height:40px;padding:0 14px;font-size:13px;width:auto}
 .acct button.lnk{background:none;border:0;color:var(--gold);font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px;white-space:nowrap}
 .acf{display:grid;gap:10px;text-align:left}.acf label{display:grid;gap:5px;font-size:13px;color:var(--mut)}
-.acf input{min-height:46px;font-size:16px}.tabs2{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0006;border-radius:12px;padding:4px}
+.acf input{min-height:46px;font-size:16px}.err.okmsg{color:#7fe0a0}.tabs2{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0006;border-radius:12px;padding:4px}
 .tabs2 button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mut);font:600 14px Rubik,system-ui,sans-serif;cursor:pointer}
 .tabs2 button[aria-pressed=true]{background:var(--gold);color:#1a0f08}
 .hello button{background:none;border:0;color:var(--gold);font:600 14px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 4px}
@@ -152,12 +153,10 @@ html.app .dl{display:none!important}
   <div id="story" hidden><div class="st-bg"></div><p class="st-line" id="stLine" aria-live="polite"></p><button type="button" class="st-skip" data-a="skip"><span data-t="skip"></span> ›</button></div>
   <h1 class="sp-title">Cadernex <b>Poker</b></h1>
   <p class="sp-sub" data-t="spSub"></p>
-  <form class="sp-card" id="spForm">
-    <label><span data-t="nick"></span><input id="spNick" maxlength="14" autocomplete="nickname" enterkeyhint="go"></label>
-    <p class="err" id="spErr" role="alert"></p>
-    <button class="btn" type="submit" data-t="enter"></button>
+  <div class="sp-card" id="spForm">
+    <div id="authBox"></div>
     <button class="btn sec dl" type="button" data-a="install"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span data-t="download"></span></button>
-  </form>
+  </div>
   <a class="sp-back" href="/" hidden>♟ Voltar ao xadrez</a>
   <p class="sp-credit"><button type="button" class="st-again" data-a="story" data-t="replay"></button> · <span data-t="madeBy"></span> <b>Cadernex Labs</b></p>
 </section>
@@ -173,8 +172,6 @@ html.app .dl{display:none!important}
   <h1>Poker <b>Cadernex</b></h1>
   <p class="sub" data-t="sub"></p>
   <div class="form">
-    <div class="hello"><span><span data-t="hello"></span>, <b id="helloName"></b></span><button type="button" data-a="logout" data-t="change"></button></div>
-    <div class="acct" id="acct"></div>
     <div class="bank"><span class="bk-ic"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#c9a24a"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff8" stroke-width="1.5"/></svg></span><span><small data-t="bank"></small><b id="bankVal">…</b><button type="button" class="bk-code" data-a="copyCode" id="bankCode"></button></span><span class="bk-btns"><button type="button" class="btn" data-a="store" data-t="buyChips"></button><button type="button" class="btn sec" data-a="send" data-t="sendChips"></button><button type="button" class="btn sec" data-a="wd" data-t="withdraw"></button><button type="button" class="btn sec" data-a="wdAdmin" id="wdAdminBtn" hidden data-t="wdPanel"></button></span></div>
     <div class="row">
       <label><span data-t="country"></span><select id="fCountry"></select></label>
@@ -192,6 +189,7 @@ html.app .dl{display:none!important}
     <p class="err" id="homeErr" role="alert"></p>
     <button class="btn sec dl" data-a="install"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span data-t="download"></span></button>
   </div>
+  <div class="acct" id="acct"></div>
   <footer class="credit"><span data-t="madeBy"></span> <b>Cadernex Labs</b> · © 2026</footer>
 </section>
 
@@ -387,13 +385,12 @@ function renderHome() {
   $('#fCountry').value = prefs.cc;
   $('#fLang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   $('#fLang').value = L;
-  $('#helloName').textContent = myName(); $('#spNick').value = prefs.name || ''; $('#spNick').placeholder = t('nick');
+  if (!G.email) renderAuth();
   $('#fMode').innerHTML = Object.entries(PK.VARIANTS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join(''); $('#fMode').value = prefs.variant;
   $('#fLimit').innerHTML = Object.entries(PK.LIMITS).map(([k, v]) => `<option value="${k}">${v}</option>`).join(''); $('#fLimit').value = prefs.limit;
   $('#fBio').value = prefs.bio || ''; $('#fBio').placeholder = t('bioPh');
   $('#fBots').value = prefs.bots; $('#fCode').placeholder = t('codePh');
 }
-$('#spForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#spNick').value.trim(); if (v.length < 2) { $('#spErr').textContent = t('nickShort'); return; } $('#spErr').textContent = ''; prefs.name = v.slice(0, 14); save(); renderHome(); show('home'); ensureWallet(); });
 $('#fCountry').addEventListener('change', e => { prefs.cc = e.target.value; if (!prefs.lang) L = LANG_OF[prefs.cc] || 'en'; save(); renderHome(); });
 $('#fLang').addEventListener('change', e => { prefs.lang = L = e.target.value; save(); renderHome(); });
 $('#fBots').addEventListener('change', e => { prefs.bots = +e.target.value; save(); });
@@ -418,12 +415,12 @@ async function pix(action, extra = {}, keep = false) {
 const fmt = n => Number(n || 0).toLocaleString(L === 'en' ? 'en-US' : 'pt-BR');
 function showAcct() {
   const a = $('#acct'); if (!a) return;
-  a.innerHTML = G.email ? `<span>✉️ <b>${esc(G.email)}</b></span><button type="button" class="lnk" data-a="acctOut">${esc(t('logoutAcct'))}</button>`
-    : `<span>${esc(t('acctHint'))}</span><button type="button" class="btn sec" data-a="acct">${esc(t('signup'))}</button>`;
+  a.hidden = !G.email;
+  a.innerHTML = G.email ? `<span>${esc(myName())} · ${esc(G.email)}</span><button type="button" class="lnk" data-a="acctOut">${esc(t('logoutAcct'))}</button>` : '';
 }
 function showBank() { showAcct(); const wa = $('#wdAdminBtn'); if (wa) wa.hidden = !G.mod; const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
-async function ensureWallet() {
-  try { const d = await pix('wallet', { name: myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.withdrawable; G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw; }
+async function ensureWallet(nameArg) {
+  try { const d = await pix('wallet', { name: nameArg || myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.withdrawable; G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw; if (d.email && d.name) { prefs.name = d.name; save(); } }
   catch (e) { G.bank = null; }
   showBank(); return G.bank;
 }
@@ -513,12 +510,13 @@ async function sbAuth() {
   if (!G.sbA) G.sbA = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'pk-acct' } });
   return G.sbA.auth;
 }
-function openAcct(tab = 'up', msg = '', profile = false) {
-  G.acTab = tab; const up = tab === 'up', maxB = new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10);
-  const prof = up || profile;
-  modal(`<div class="store"><h2>${esc(up ? t('signup') : t('login'))}</h2>
-    <div class="tabs2"><button type="button" data-a="acTab" data-v="up" aria-pressed="${up}">${esc(t('signup'))}</button><button type="button" data-a="acTab" data-v="in" aria-pressed="${!up}">${esc(t('login'))}</button></div>
+function renderAuth(tab, msg = '', profile = false) {
+  if (tab) G.acTab = tab; else G.acTab = G.acTab || (prefs.wasAuthed ? 'in' : 'up');
+  const up = G.acTab === 'up', box = $('#authBox'); if (!box) return;
+  const maxB = new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10), prof = up || profile;
+  box.innerHTML = `<div class="tabs2"><button type="button" data-a="acTab" data-v="in" aria-pressed="${!up}">${esc(t('login'))}</button><button type="button" data-a="acTab" data-v="up" aria-pressed="${up}">${esc(t('signup'))}</button></div>
     <form class="acf" id="acForm" novalidate>
+      ${up ? `<label>${esc(t('nick'))}<input id="acNick" maxlength="14" autocomplete="nickname" value="${esc(G.acNick || prefs.name || '')}" required></label>` : ''}
       <label>${esc(t('email'))}<input id="acEmail" type="email" autocomplete="email" inputmode="email" maxlength="254" value="${esc(G.acEmail || '')}" required></label>
       <label>${esc(t('password'))}<input id="acPass" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="8" maxlength="72" required></label>
       ${prof ? `<label>${esc(t('birth'))}<input id="acBirth" type="date" max="${maxB}" min="1900-01-01" required></label>
@@ -526,33 +524,34 @@ function openAcct(tab = 'up', msg = '', profile = false) {
       <p class="fine">${esc(t('cpfNote'))}</p>` : ''}
       <p class="err" id="acErr" role="alert">${esc(msg)}</p>
       <button class="btn" type="submit" id="acGo">${esc(up ? t('createAcct') : t('login'))}</button>
-    </form>
-    <button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'acct');
-  G.acProfile = profile;
+    </form>`;
   const c = $('#acCpf'); if (c) c.addEventListener('input', () => c.value = maskCpf(c.value));
   $('#acForm').addEventListener('submit', e => { e.preventDefault(); acctGo(); });
 }
+function openAcct(tab = 'up', msg = '', profile = false) { closeModal(); renderAuth(tab, msg, profile); show('splash'); endStory(); }
 async function acctGo() {
   const up = G.acTab === 'up', er = $('#acErr'), btn = $('#acGo');
   const email = $('#acEmail').value.trim().toLowerCase(), password = $('#acPass').value;
   const birth = $('#acBirth') ? $('#acBirth').value : undefined, cpf = $('#acCpf') ? $('#acCpf').value.replace(/\D/g, '') : undefined;
-  G.acEmail = email;
-  const fail = k => { er.textContent = t(k); btn.disabled = false; btn.textContent = up ? t('createAcct') : t('login'); };
+  const nick = $('#acNick') ? $('#acNick').value.trim().replace(/[<>]/g, '').slice(0, 14) : '';
+  G.acEmail = email; if (up) G.acNick = nick;
+  const fail = k => { er.classList.remove('okmsg'); er.textContent = t(k); btn.disabled = false; btn.textContent = up ? t('createAcct') : t('login'); };
+  if (up && nick.length < 2) return fail('nickShort');
   if (!EMAIL_RE.test(email)) return fail('badEmail');
   if (password.length < 8) return fail(up ? 'shortPass' : 'wrongLogin');
   if (birth !== undefined) { const a = ageOf(birth); if (a < 0) return fail('badBirth'); if (a < 18) return fail('under18'); if (!cpfValid(cpf)) return fail('badCpf'); }
   btn.disabled = true; btn.textContent = t('connecting'); er.textContent = '';
   try {
-    if (!prefs.wid) await ensureWallet();
+    if (up && !prefs.wid) await ensureWallet(nick);
     const A = await sbAuth();
     if (up) {
       const c = await pix('check', { email, birth, cpf }); if (!c.ok) return fail(ACCT_ERR[c.reason] || 'genErr');
       const { data, error } = await A.signUp({ email, password, options: { emailRedirectTo: location.origin + '/' } });
       if (error) { const m = (error.message || '').toLowerCase(); return fail(m.includes('already') ? 'emailUsed' : m.includes('password') ? 'weakPass' : (m.includes('rate') || error.status === 429) ? 'tooMany' : 'genErr'); }
       if (!data.user || !(data.user.identities || []).length) return fail('emailUsed');
-      const r = await pix('register', { user_id: data.user.id, email, birth, cpf }); if (!r.ok) return fail(ACCT_ERR[r.reason] || 'genErr');
+      prefs.name = nick; save(); const r = await pix('register', { user_id: data.user.id, email, birth, cpf, name: nick }); if (!r.ok) return fail(ACCT_ERR[r.reason] || 'genErr');
       if (data.session) return acctLogin(data.session.access_token, {});
-      G.email = ''; modal(`<div class="store"><div class="ok">📧</div><h2>${esc(t('acctOk'))}</h2><p class="note">${esc(t('confirmEmail'))}</p><p class="got"><b>${esc(email)}</b></p><button class="btn" data-a="acTab" data-v="in">${esc(t('login'))}</button><button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'acct');
+      G.email = ''; renderAuth('in'); const ok = $('#acErr'); ok.classList.add('okmsg'); ok.textContent = '📧 ' + t('acctOk') + ' ' + t('confirmEmail');
       return;
     }
     const { data, error } = await A.signInWithPassword({ email, password });
@@ -564,17 +563,18 @@ async function acctGo() {
 async function acctLogin(token, extra) {
   const d = await pix('login', { token, ...extra });
   if (!d.ok) {
-    if (d.reason === 'perfil') return openAcct('in', t('needProfile'), true);
+    if (d.reason === 'perfil') return renderAuth('in', t('needProfile'), true);
     const er = $('#acErr'); if (er) { er.textContent = t(ACCT_ERR[d.reason] || 'genErr'); const b = $('#acGo'); if (b) { b.disabled = false; b.textContent = t('login'); } } return;
   }
   prefs.wid = d.wid; prefs.wsec = d.secret; save();
-  G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.withdrawable; G.email = d.email || ''; showBank();
-  modal(`<div class="store"><div class="ok">✅</div><h2>${esc(t('welcomeBack'))}</h2><p class="got"><b>${esc(G.email)}</b></p><p class="note">${esc(t('bank'))}: <b style="color:var(--gold)">${fmt(G.bank)}</b></p><button class="btn" data-a="close">OK</button></div>`);
+  G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.withdrawable; G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw;
+  prefs.name = (d.name || prefs.name || G.email.split('@')[0]).slice(0, 14); prefs.wasAuthed = true; save();
+  renderHome(); showBank(); show('home'); toast(t('welcomeBack'));
 }
 async function acctOut() {
   try { await pix('logout'); } catch (e) {}
-  prefs.wid = null; prefs.wsec = null; save(); G.email = ''; G.code = ''; G.mod = false;
-  await ensureWallet(); toast(t('loggedOut'));
+  prefs.wid = null; prefs.wsec = null; save(); G.email = ''; G.code = ''; G.mod = false; G.bank = null; forgetRoom();
+  renderAuth('in'); show('splash'); endStory(); toast(t('loggedOut'));
 }
 
 // ---------- Saque por Pix para o CPF da conta (o moderador aprova) ----------
@@ -1264,11 +1264,14 @@ $('#story').addEventListener('click', e => { if (!e.target.closest('.st-skip')) 
 const fitRO = new ResizeObserver(fitStage); fitRO.observe($('#tbl'));
 if (/^\/poker(\/|$)/.test(location.pathname)) document.querySelectorAll('.sp-back').forEach(e => e.hidden = false);
 renderHome();
-if (prefs.name) ensureWallet();
+const authed = !!(prefs.wid && prefs.wasAuthed);
+// só entra com conta (e-mail e senha); quem já entrou vai direto para a tela inicial
+if (authed) ensureWallet().then(() => { if (!G.email) { prefs.wasAuthed = false; save(); openAcct('in'); } else renderHome(); });
 const hc = (location.hash || '').slice(1).toUpperCase();
 if (/^[A-Z0-9]{5}$/.test(hc)) $('#fCode').value = hc;
-if (hc === 'BOTS' && prefs.name) { try { history.replaceState(null, '', location.pathname); } catch (e) {} startLocal(); }
-else if (prefs.name && roomFresh()) { show('home'); resumeRoom(); } // voltou ao app: senta de novo no mesmo lugar
+if (hc === 'BOTS' && authed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} startLocal(); }
+else if (authed && roomFresh()) { show('home'); resumeRoom(); }
+else if (authed) show('home'); // voltou ao app: senta de novo no mesmo lugar
 else playStory();
 }
 </script>

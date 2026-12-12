@@ -57,7 +57,7 @@ async function woovi(path: string, init: RequestInit = {}) {
   return d;
 }
 const uuidRe = /^[0-9a-f-]{36}$/i;
-const W_COLS = "id,chips,secret_hash,code,is_mod,locked,nowd,user_id";
+const W_COLS = "id,name,chips,secret_hash,code,is_mod,locked,nowd,user_id";
 async function auth(wid: unknown, secret: unknown) {
   if (typeof wid !== "string" || !uuidRe.test(wid) || typeof secret !== "string" || secret.length < 20) return null;
   const { data } = await db.from("pk_wallets").select(W_COLS).eq("id", wid).maybeSingle();
@@ -76,7 +76,7 @@ async function emailOf(w: any) {
   return data?.email ?? null;
 }
 const walletOut = async (w: any, extra: Record<string, unknown> = {}) =>
-  ({ wid: w.id, chips: w.chips, code: w.code, mod: w.is_mod, sendable: sendable(w), withdrawable: withdrawable(w), email: await emailOf(w), minWithdraw: MIN_WITHDRAW, ...extra });
+  ({ wid: w.id, name: w.name ?? null, chips: w.chips, code: w.code, mod: w.is_mod, sendable: sendable(w), withdrawable: withdrawable(w), email: await emailOf(w), minWithdraw: MIN_WITHDRAW, ...extra });
 
 // ---------- cadastro ----------
 const emailRe = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -192,7 +192,8 @@ Deno.serve(async (req) => {
       const { error: e2 } = await db.from("pk_accounts").insert({ user_id: uid, email, cpf_hash: await cpfHash(body.cpf), birth: body.birth });
       if (e2) return json({ ok: false, reason: "cpfExiste" });
       const w = await auth(body.wid, body.secret); // a banca deste aparelho passa a ser da conta
-      if (w && !w.user_id) await db.from("pk_wallets").update({ user_id: uid }).eq("id", w.id).is("user_id", null);
+      const nick = String(body.name ?? "").replace(/[<>]/g, "").trim().slice(0, 14) || null;
+      if (w && !w.user_id) await db.from("pk_wallets").update(nick ? { user_id: uid, name: nick } : { user_id: uid }).eq("id", w.id).is("user_id", null);
       return json({ ok: true, email });
     }
 
@@ -216,7 +217,7 @@ Deno.serve(async (req) => {
         await db.from("pk_wallets").update({ user_id: uid }).eq("id", dev.id).is("user_id", null);
         w = { ...dev, user_id: uid };
       } else if (!w) {
-        const { data: nw } = await db.from("pk_wallets").insert({ secret_hash: await sha(crypto.randomUUID()), user_id: uid }).select(W_COLS).single();
+        const { data: nw } = await db.from("pk_wallets").insert({ secret_hash: await sha(crypto.randomUUID()), user_id: uid, name: email.split("@")[0].slice(0, 14) }).select(W_COLS).single();
         w = nw;
       } else if (dev && dev.id !== w.id && !dev.user_id) {
         const { data: bal } = await db.rpc("pk_merge", { p_from: dev.id, p_to: w.id });
