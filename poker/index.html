@@ -76,6 +76,7 @@ input,select{font:16px Rubik,system-ui,sans-serif;padding:0 14px;border-radius:1
 .cd.hi{box-shadow:0 0 0 3px var(--gold),0 6px 14px #0008}
 @keyframes dl{from{transform:translateY(-40px) rotate(-8deg) scale(.7);opacity:0}}
 #home{background:linear-gradient(#120606f0,#120606b8 30%,#120606f2 62%,var(--bg)),url(mesa.jpg) center 30%/cover no-repeat;flex-direction:column;align-items:center;min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+#game,.board,.sc,.cd{direction:ltr}
 .hero{display:flex;justify-content:center;margin:4px 0 -14px;position:relative;isolation:isolate}
 .hero img{position:relative;z-index:1}
 .hero .hwrap{position:relative;display:block;width:min(94%,440px)}
@@ -414,10 +415,11 @@ html.app .dl{display:none!important}
 <div id="viewer" data-a="closeImg"><img alt=""></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
-<script src="engine.js?v=58"></script>
-<script src="i18n.js?v=58"></script>
-<script src="music.js?v=58"></script>
-<script src="botchat.js?v=58"></script>
+<script src="engine.js?v=59"></script>
+<script src="i18n.js?v=59"></script>
+<script src="i18n-more.js?v=59"></script>
+<script src="music.js?v=59"></script>
+<script src="botchat.js?v=59"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -426,7 +428,9 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const SB_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const CC = 'BR PT AO MZ CV US GB CA IE AU NZ AR MX ES CL CO PE UY PY VE BO EC CU FR BE CH DE AT IT NL SE NO FI DK PL GR TR RU UA HR RS JP CN KR IN PK BD PH MA EG ZA NG KE SA AE IR IQ JM'.split(' ');
 const LANG_OF = { BR: 'pt', PT: 'pt', AO: 'pt', MZ: 'pt', CV: 'pt', ES: 'es', MX: 'es', AR: 'es', CL: 'es', CO: 'es', PE: 'es', UY: 'es', PY: 'es', VE: 'es', BO: 'es', EC: 'es', CU: 'es', FR: 'fr', BE: 'fr', MA: 'fr', DE: 'de', AT: 'de', CH: 'de', IT: 'it' };
-const LANGS = { pt: 'Português', en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', it: 'Italiano' };
+const LANGS = { pt: 'Português', en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', it: 'Italiano', zh: '中文（简体）', 'zh-TW': '中文（繁體）', hi: 'हिन्दी', ar: 'العربية', bn: 'বাংলা', ru: 'Русский', ja: '日本語', ko: '한국어', tr: 'Türkçe', id: 'Bahasa Indonesia', vi: 'Tiếng Việt', pl: 'Polski', nl: 'Nederlands', uk: 'Українська', fa: 'فارسی', ur: 'اردو', th: 'ไทย', ms: 'Bahasa Melayu', fil: 'Filipino', sw: 'Kiswahili', ro: 'Română', el: 'Ελληνικά', cs: 'Čeština', hu: 'Magyar', sv: 'Svenska', da: 'Dansk', nb: 'Norsk', fi: 'Suomi', he: 'עברית', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', pa: 'ਪੰਜਾਬੀ', gu: 'ગુજરાતી', ca: 'Català', hr: 'Hrvatski', sr: 'Српски', bg: 'Български', sk: 'Slovenčina', af: 'Afrikaans', ha: 'Hausa', yo: 'Yorùbá', az: 'Azərbaycanca', ne: 'नेपाली' };
+const RTL = ['ar', 'fa', 'ur', 'he'];
+Object.assign(LANG_OF, { RU: 'ru', UA: 'uk', JP: 'ja', CN: 'zh', KR: 'ko', IN: 'hi', PK: 'ur', BD: 'bn', PH: 'fil', EG: 'ar', SA: 'ar', AE: 'ar', IQ: 'ar', IR: 'fa', TR: 'tr', PL: 'pl', NL: 'nl', SE: 'sv', NO: 'nb', FI: 'fi', DK: 'da', GR: 'el', HR: 'hr', RS: 'sr', KE: 'sw' });
 // nomes de bot combinando com cada rosto (a0…a5)
 const BOTS = [[['Sven', 'SE'], ['Jonas', 'DE'], ['Tiago', 'PT']], [['Chloé', 'FR'], ['Mia', 'AU'], ['Sofia', 'GR']], [['Mateo', 'MX'], ['Omar', 'MA'], ['Liam', 'IE']], [['Lucía', 'AR'], ['Amara', 'NG'], ['Yara', 'EG']], [['Kenji', 'JP'], ['Noah', 'CA'], ['Leo', 'BR']], [['Priya', 'IN'], ['Giulia', 'IT'], ['Ingrid', 'NO']],
   // tripulação pirata (a6…a11)
@@ -491,6 +495,7 @@ function renderHome() {
   showAcct(); renderBack(); renderRooms(); renderTicker();
   renderAv();
   document.documentElement.lang = L === 'pt' ? 'pt-BR' : L;
+  document.documentElement.dir = RTL.includes(L) ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   const cs = CC.map(c => [c, regionName(c)]).sort((a, b) => a[1].localeCompare(b[1], L));
   $('#fCountry').innerHTML = cs.map(([c, n]) => `<option value="${c}">${flag(c)} ${esc(n)}</option>`).join('');
