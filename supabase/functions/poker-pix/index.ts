@@ -20,7 +20,7 @@
 //   cm_list / cm_create / cm_join / cm_leave / cm_posts / cm_post / cm_del → comunidades com mensagens e fotos
 //   tn_join / tn_start / tn_report / tn_status → torneio Sit & Go: inscrição 1.000 fichas, 50% fica com a casa,
 //             50% vira prêmio (1º 70%, 2º 30%); o prêmio só vai para pessoas
-//   feed     → rodapé dos campeonatos (campeões e torneios abertos) + ranking dos mais lucrativos (semana / geral)
+//   feed     → rodapé dos campeonatos (campeões e torneios abertos) + ranking dos mais lucrativos e por país (semana / geral)
 //   send    → envia fichas para outra banca pelo código dela (qualquer conta;
 //             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas; fichas grátis podem ser sacadas)
 // Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
@@ -578,11 +578,12 @@ Deno.serve(async (req) => {
 
     if (action === "feed") {
       const since = body.period === "all" ? "2020-01-01T00:00:00Z" : new Date(Date.now() - 7 * 864e5).toISOString();
-      const [{ data: rank }, { data: news }] = await Promise.all([
+      const [{ data: rank }, { data: news }, { data: countries }] = await Promise.all([
         db.rpc("pk_ranking", { p_since: since, p_limit: 20 }),
         db.rpc("pk_tn_feed"),
+        db.rpc("pk_ranking_cc", { p_since: since }),
       ]);
-      return json({ ok: true, ranking: rank ?? [], news: news ?? [] });
+      return json({ ok: true, ranking: rank ?? [], news: news ?? [], countries: countries ?? [] });
     }
 
     if (action === "send") {

@@ -128,6 +128,11 @@ h1 b{color:var(--gold);font-weight:800}
 .bk-ic .ic-bank{width:46px;height:46px;border-radius:12px;display:block;box-shadow:0 2px 6px #0008}
 .tk-tag .ic-live{width:24px;height:24px;border-radius:6px}
 .lbl-ic{display:inline-flex;align-items:center;gap:6px}.ic-s{width:22px;height:22px;border-radius:6px;object-fit:cover}
+.lb,.btn .lb,.btn.ib .lb{width:52px!important;height:32px!important;max-width:52px;flex:0 0 52px!important;border-radius:8px;object-fit:cover;box-shadow:0 1px 4px #0007}
+.btn.ib>span{flex:0 1 auto;min-width:0}
+.btn.ib .lb{margin-left:-4px}.soc-btn .lb{width:52px;height:32px}
+.room .ri-img{width:100%;max-width:130px;aspect-ratio:240/149;border-radius:10px;object-fit:cover;box-shadow:0 2px 6px #0008}
+.room{min-height:auto;padding:8px 6px 10px}
 .rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .room{display:grid;gap:3px;justify-items:center;text-align:center;padding:12px 6px;border-radius:16px;border:1px solid #c9a24a66;background:linear-gradient(160deg,#3a2310,#1c0f08);color:var(--ink);cursor:pointer;min-height:118px;font:inherit}
 .room:active{transform:scale(.97)}.room .ri{font-size:26px;line-height:1}.room b{font-size:16px;color:var(--gold)}.room small{font-size:11px;color:var(--mut);line-height:1.3}
@@ -248,16 +253,16 @@ html.app .dl{display:none!important}
     <div class="row"><label><span data-t="mode"></span><select id="fMode"></select></label><label><span data-t="limit"></span><select id="fLimit"></select></label></div>
     <label><span data-t="bots"></span><select id="fBots"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
     <label><span data-t="botLvl"></span><select id="fLvl"><option value="super" data-t="lvlSuper"></option><option value="normal" data-t="lvlNormal"></option></select></label>
-    <button class="btn ib" data-a="local"><img class="ic" src="ic-cards.webp" alt="" width="24" height="24" decoding="async"><span data-t="playBots"></span></button>
-    <button type="button" class="btn sec soc-btn" data-a="ranking"><img class="ic" src="ic-ranking.webp" alt="" width="24" height="24" decoding="async"><span data-t="ranking"></span></button>
-    <button type="button" class="btn sec soc-btn" data-a="social"><span>👥</span><span data-t="social"></span><i id="socBadge" hidden></i></button>
+    <button class="btn ib" data-a="local"><img class="lb" src="lb-bots.webp" alt="" decoding="async"><span data-t="playBots"></span></button>
+    <button type="button" class="btn sec soc-btn" data-a="ranking"><img class="lb" src="lb-rank.webp" alt="" decoding="async"><span data-t="ranking"></span></button>
+    <button type="button" class="btn sec soc-btn" data-a="social"><img class="lb" src="lb-social.webp" alt="" decoding="async"><span data-t="social"></span><i id="socBadge" hidden></i></button>
     <div class="sep" data-t="rooms"></div>
     <div class="rooms" id="rooms"></div>
-    <button type="button" class="btn tn-btn" data-a="tourney">🏆 <span data-t="tnTitle"></span> · <span data-t="tnShort"></span></button>
+    <button type="button" class="btn tn-btn ib" data-a="tourney"><img class="lb" src="lb-tourney.webp" alt="" decoding="async"><span><span data-t="tnTitle"></span> · <span data-t="tnShort"></span></span></button>
     <div class="sep" data-t="online"></div>
     <button class="btn" data-a="backRoom" id="backRoom" hidden></button>
-    <button class="btn sec ib" data-a="create"><img class="ic" src="ic-rooms.webp" alt="" width="24" height="24" decoding="async"><span data-t="createRoom"></span></button>
-    <div class="row"><input id="fCode" class="code" maxlength="5" autocomplete="off" autocapitalize="characters"><button class="btn sec" data-a="join" style="flex:0 0 110px" data-t="joinRoom"></button></div>
+    <button class="btn sec ib" data-a="create"><img class="lb" src="lb-create.webp" alt="" decoding="async"><span data-t="createRoom"></span></button>
+    <div class="row"><input id="fCode" class="code" maxlength="5" autocomplete="off" autocapitalize="characters"><button class="btn sec ib" data-a="join" style="flex:0 0 136px"><img class="lb" src="lb-join.webp" alt="" decoding="async"><span data-t="joinRoom"></span></button></div>
     <p class="err" id="homeErr" role="alert"></p>
     <button class="btn sec dl" data-a="install"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span data-t="download"></span></button>
   </div>
@@ -400,10 +405,10 @@ html.app .dl{display:none!important}
 <div id="viewer" data-a="closeImg"><img alt=""></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
-<script src="engine.js?v=50"></script>
-<script src="i18n.js?v=50"></script>
-<script src="music.js?v=50"></script>
-<script src="botchat.js?v=50"></script>
+<script src="engine.js?v=53"></script>
+<script src="i18n.js?v=53"></script>
+<script src="music.js?v=53"></script>
+<script src="botchat.js?v=53"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -471,7 +476,7 @@ const G = { photos: {}, revealed: new Set(), chat: [], unread: 0, sel: new Set()
 function regionName(c) { try { return new Intl.DisplayNames([L], { type: 'region' }).of(c); } catch (e) { return c; } }
 function renderRooms() {
   const el = $('#rooms'); if (!el) return;
-  el.innerHTML = Object.entries(ROOMS).map(([k, R]) => `<button type="button" class="room ${k}" data-a="pubRoom" data-v="${k}"><span class="ri">${R.icon}</span><b>${R.name}</b><small class="on" data-room-count="${k}">${roomLabel(k)}</small></button>`).join('');
+  el.innerHTML = Object.entries(ROOMS).map(([k, R]) => `<button type="button" class="room ${k}" data-a="pubRoom" data-v="${k}"><img class="ri-img" src="lb-${k}.webp" alt="" decoding="async"><b>${R.name}</b><small class="on" data-room-count="${k}">${roomLabel(k)}</small></button>`).join('');
 }
 function renderHome() {
   showAcct(); renderBack(); renderRooms(); renderTicker();
@@ -878,13 +883,35 @@ function renderTicker() {
   el.innerHTML = run + run; // duas cópias: a faixa anda até a metade e recomeça sem emenda
   el.style.animationDuration = Math.max(28, items.length * 8) + 's';
 }
+const CC_NAME = cc => { try { return new Intl.DisplayNames([L === 'pt' ? 'pt-BR' : L], { type: 'region' }).of(cc); } catch (e) { return cc; } };
+// destaques reais do poker mundial (fonte: The Hendon Mob, via PokerNews e CardPlayer, 2026)
+const WORLD = [
+  { cc: 'US', who: 'Bryn Kenney · Justin Bonomo · Erik Seidel', k: 'wUS' },
+  { cc: 'DE', who: 'Fedor Holz', k: 'w20' },
+  { cc: 'CA', who: 'Daniel Negreanu', k: 'w20' },
+  { cc: 'GB', who: 'Stephen Chidwick · Ben Heath', k: 'w20' },
+  { cc: 'ES', who: 'Adrián Mateos · Carlos Mortensen', k: 'wTop' },
+  { cc: 'FI', who: 'Patrik Antonius', k: 'wTop' }
+];
 async function openRanking(period) {
   G.rkP = period || G.rkP || 'week';
-  modal(`<h2>🏅 ${esc(t('ranking'))}</h2><div class="tabs2"><button type="button" data-a="rkTab" data-v="week" aria-pressed="${G.rkP === 'week'}">${esc(t('rkWeek'))}</button><button type="button" data-a="rkTab" data-v="all" aria-pressed="${G.rkP === 'all'}">${esc(t('rkAll'))}</button></div><div class="rk" id="rkList"><p class="note">${esc(t('connecting'))}</p></div><p class="fine">${esc(t('rkNote'))}</p><button class="btn sec" data-a="close">${esc(t('close'))}</button>`, 'rank');
+  const tab = (v, l) => `<button type="button" data-a="rkTab" data-v="${v}" aria-pressed="${G.rkP === v}">${esc(l)}</button>`;
+  modal(`<h2>🏅 ${esc(t('ranking'))}</h2><div class="soc-tabs" style="grid-template-columns:repeat(4,1fr)">${tab('week', t('rkWeek'))}${tab('all', t('rkAll'))}${tab('cc', t('rkCountries'))}${tab('world', '🌍 ' + t('rkWorld'))}</div><div class="rk" id="rkList"><p class="note">${esc(t('connecting'))}</p></div><p class="fine" id="rkNote"></p><button class="btn sec" data-a="close">${esc(t('close'))}</button>`, 'rank');
   $('#mbox').classList.add('wide');
-  const d = await pix('feed', { period: G.rkP }).catch(() => null), box = $('#rkList'); if (!box) return;
+  const box = $('#rkList'), note = $('#rkNote');
+  if (G.rkP === 'world') {
+    box.innerHTML = WORLD.map((w, k) => `<div class="fr"><span class="pos">${k === 0 ? '🥇' : ''}</span><span class="av" style="display:grid;place-items:center;font-size:30px;background:#2a140c">${flag(w.cc)}</span><span class="who"><b>${esc(CC_NAME(w.cc))}</b><small>${esc(w.who)}</small><small style="color:var(--gold)">${esc(t(w.k))}</small></span></div>`).join('');
+    note.textContent = t('rkWorldNote'); return;
+  }
+  const d = await pix('feed', { period: G.rkP === 'all' ? 'all' : 'week' }).catch(() => null); if (!$('#rkList')) return;
+  if (G.rkP === 'cc') {
+    const l = (d && d.countries) || [];
+    box.innerHTML = l.length ? l.map((r, k) => `<div class="fr"><span class="pos">${k < 3 ? ['🥇', '🥈', '🥉'][k] : k + 1}</span><span class="av" style="display:grid;place-items:center;font-size:30px;background:#2a140c">${flag(r.cc)}</span><span class="who"><b>${esc(CC_NAME(r.cc))}</b><small>${r.players} ${esc(t('rkPlayers'))} · ${esc(t('rkBest'))}: ${esc(r.best || '—')}</small></span><span class="pf" style="color:${r.profit >= 0 ? '#5fd38a' : '#ff8a7a'}">${r.profit >= 0 ? '+' : ''}${fmt(r.profit)}</span></div>`).join('') : `<p class="note">${esc(t('rkEmpty'))}</p>`;
+    note.textContent = t('rkCcNote'); return;
+  }
   const l = (d && d.ranking) || [];
   box.innerHTML = l.length ? l.map((r, k) => `<div class="fr"><span class="pos">${k < 3 ? ['🥇', '🥈', '🥉'][k] : k + 1}</span><span class="av" style="${avStyle(r.av)}"></span><span class="who"><b>${flag(r.cc || '')} ${esc(r.name || '?')}${r.code === G.code ? ' · ' + esc(t('you')) : ''}</b><small>${r.tables} ${esc(t('rkTables'))} · ${r.tourneys} ${esc(t('rkTourneys'))}</small></span><span class="pf">+${fmt(r.profit)}</span></div>`).join('') : `<p class="note">${esc(t('rkEmpty'))}</p>`;
+  note.textContent = t('rkNote');
 }
 
 // enviar fichas para outra banca pelo código
