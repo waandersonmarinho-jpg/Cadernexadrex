@@ -139,13 +139,20 @@
   function newHand(st) {
     const v = V(st);
     st.players = st.players.filter(p => !p.left);
-    const live = st.players.filter(p => p.chips > 0 && !p.away); // ausente fica sentado, mas não entra na mão
+    // torneio: quem zera está eliminado (guarda a ordem) e os blinds sobem a cada 6 mãos
+    if (st.tour) {
+      st.out = st.out || [];
+      st.players.forEach(p => { if (p.chips <= 0 && !st.out.includes(p.id)) st.out.push(p.id); });
+      const LV = [20, 30, 50, 80, 120, 200, 300, 500, 800, 1200, 2000];
+      st.tour.lvl = Math.min(LV.length - 1, Math.floor((st.hand || 0) / 6)); st.bbl = LV[st.tour.lvl];
+    }
+    const live = st.players.filter(p => p.chips > 0 && (!p.away || st.tour)); // ausente fica sentado sem entrar na mão (no torneio ele é dealt e desiste sozinho)
     st.result = null; st.board = []; st.raises = 0;
-    if (live.length < 2 && st.players.some(p => p.away && p.chips > 0)) { st.stage = 'pause'; st.turn = -1; st.deadline = 0; st.players.forEach(p => { p.cards = []; p.up = []; p.bet = 0; p.folded = true; }); return; }
+    if (!st.tour && live.length < 2 && st.players.some(p => p.away && p.chips > 0)) { st.stage = 'pause'; st.turn = -1; st.deadline = 0; st.players.forEach(p => { p.cards = []; p.up = []; p.bet = 0; p.folded = true; }); return; }
     if (live.length < 2) { st.stage = 'over'; st.turn = -1; st.deadline = 0; st.players.forEach(p => { p.cards = []; p.up = []; p.bet = 0; }); return; }
     st.hand = (st.hand || 0) + 1; st.deck = shuffle(deckOf(v));
-    for (const p of st.players) Object.assign(p, { bet: 0, total: 0, acted: false, allin: false, cards: [], up: [], drawn: true, folded: p.chips <= 0 || !!p.away, lastAct: '', aggHand: 0 });
-    st.dealer = nextIdx(st, st.dealer == null ? -1 : st.dealer, p => p.chips > 0 && !p.away);
+    for (const p of st.players) Object.assign(p, { bet: 0, total: 0, acted: false, allin: false, cards: [], up: [], drawn: true, folded: p.chips <= 0 || (!!p.away && !st.tour), lastAct: '', aggHand: 0 });
+    st.dealer = nextIdx(st, st.dealer == null ? -1 : st.dealer, p => p.chips > 0 && (!p.away || st.tour));
     if (v.stud) {
       st.stage = 'third';
       live.forEach(p => post(p, ANT(st), true));

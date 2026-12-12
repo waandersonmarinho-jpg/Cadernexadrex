@@ -18,6 +18,8 @@
 //   fr_list / fr_add / fr_answer / fr_remove → amigos, como no Orkut: pedido pelo código, aceitar ou recusar
 //   scrap_list / scrap_send → recados entre amigos
 //   cm_list / cm_create / cm_join / cm_leave / cm_posts / cm_post / cm_del → comunidades com mensagens e fotos
+//   tn_join / tn_start / tn_report / tn_status → torneio Sit & Go: inscrição 1.000 fichas, 50% fica com a casa,
+//             50% vira prêmio (1º 70%, 2º 30%); o prêmio só vai para pessoas
 //   send    → envia fichas para outra banca pelo código dela (qualquer conta;
 //             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas; fichas grátis podem ser sacadas)
 // Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
@@ -518,6 +520,57 @@ Deno.serve(async (req) => {
         if (post.photo) { const k = String(post.photo).split("/poker-posts/")[1]; if (k) await db.storage.from("poker-posts").remove([k]); }
         await db.from("pk_comm_posts").delete().eq("id", post.id);
         return json({ ok: true });
+      }
+      return json({ error: "Ação inválida" }, 400);
+    }
+
+    // ---------- torneio Sit & Go ----------
+    if (action.startsWith("tn_")) {
+      const ENTRY = 1000;
+      if (action === "tn_join") {
+        const { data } = await db.rpc("pk_tn_join", { p_wallet: w.id, p_entry: ENTRY });
+        const r = Array.isArray(data) ? data[0] : data;
+        if (!r || !r.ok) return json({ ok: false, reason: r?.msg || "erro", chips: r?.balance ?? null });
+        return json({ ok: true, tid: r.tid, created: r.created, chips: r.balance, entry: ENTRY });
+      }
+      const tid = Math.floor(Number(body.tid) || 0);
+      const { data: t } = await db.from("pk_tourneys").select("*").eq("id", tid).maybeSingle();
+      const { data: ents } = await db.from("pk_tourney_entries").select("wallet,report,place,prize").eq("tid", tid);
+      const mine = (ents ?? []).find((e: any) => e.wallet === w.id);
+      if (!t || !mine) return json({ ok: false, reason: "naoInscrito" });
+      const age = Date.now() - new Date(t.created_at).getTime();
+      if (action === "tn_start") {
+        if (t.status === "open") await db.from("pk_tourneys").update({ status: "running", started_at: new Date().toISOString() }).eq("id", tid).eq("status", "open");
+        return json({ ok: true });
+      }
+      if (action === "tn_report") {
+        if (t.status !== "running" && t.status !== "open") return json({ ok: true, status: t.status, place: mine.place, prize: mine.prize });
+        const codes = (Array.isArray(body.order) ? body.order : []).map((c: unknown) => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "")).filter((c: string) => c.length === 8).slice(0, 2);
+        if (!codes.length) return json({ ok: false, reason: "ordem" });
+        const { data: ws } = await db.from("pk_wallets").select("id,code").in("code", codes);
+        const ids = codes.map((c: string) => (ws ?? []).find((x: any) => x.code === c)?.id);
+        const entSet = new Set((ents ?? []).map((e: any) => e.wallet));
+        if (!ids[0] || !entSet.has(ids[0]) || (ids[1] && !entSet.has(ids[1]))) return json({ ok: false, reason: "ordem" });
+        await db.from("pk_tourney_entries").update({ report: codes }).eq("tid", tid).eq("wallet", w.id);
+        const n = (ents ?? []).length;
+        const reps = (ents ?? []).map((e: any) => (e.wallet === w.id ? codes : e.report)).filter(Boolean).map((r: string[]) => r.join(","));
+        const agree = reps.filter((r: string) => r === codes.join(",")).length;
+        // paga quando há só 1 pessoa, ou quando 2 pessoas relatam o mesmo pódio
+        if (n === 1 || agree >= 2) {
+          await db.rpc("pk_tn_pay", { p_tid: tid, p_first: ids[0], p_second: ids[1] ?? null });
+          const { data: me2 } = await db.from("pk_tourney_entries").select("place,prize").eq("tid", tid).eq("wallet", w.id).maybeSingle();
+          const { data: wb } = await db.from("pk_wallets").select("chips").eq("id", w.id).maybeSingle();
+          return json({ ok: true, status: "done", place: me2?.place ?? null, prize: me2?.prize ?? 0, chips: wb?.chips });
+        }
+        return json({ ok: true, status: "waiting" });
+      }
+      if (action === "tn_status") {
+        // anfitrião sumiu: torneio que não começou em 5 min, ou não acabou em 2 h, devolve as inscrições
+        if ((t.status === "open" && age > 5 * 60e3) || (t.status === "running" && age > 2 * 3600e3)) await db.rpc("pk_tn_refund", { p_tid: tid });
+        const { data: t2 } = await db.from("pk_tourneys").select("status").eq("id", tid).maybeSingle();
+        const { data: me2 } = await db.from("pk_tourney_entries").select("place,prize").eq("tid", tid).eq("wallet", w.id).maybeSingle();
+        const { data: wb } = await db.from("pk_wallets").select("chips").eq("id", w.id).maybeSingle();
+        return json({ ok: true, status: t2?.status, place: me2?.place ?? null, prize: me2?.prize ?? 0, chips: wb?.chips, players: (ents ?? []).length });
       }
       return json({ error: "Ação inválida" }, 400);
     }

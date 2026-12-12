@@ -108,6 +108,7 @@ h1 b{color:var(--gold);font-weight:800}
 .icons{display:flex;flex-wrap:wrap;gap:6px}.icons button{width:44px;height:44px;font-size:22px;border-radius:12px;border:1px solid var(--line);background:#2a140c;cursor:pointer}.icons button[aria-pressed=true]{border-color:var(--gold);background:#4a2c12}
 .soc-btn{display:flex;align-items:center;justify-content:center;gap:8px;position:relative}.soc-btn i{background:#e5484d;color:#fff;font:700 11px Rubik,sans-serif;border-radius:10px;padding:2px 6px;font-style:normal}
 .room .on{color:#3ddc84;font-weight:600}.room .on:not(:empty){animation:pulseOn 1.8s ease-in-out infinite}@keyframes pulseOn{50%{opacity:.55}}
+.tn-btn{margin-top:8px;background:linear-gradient(90deg,#e9c46a,#f4a261);color:#1a0f08}
 .rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .room{display:grid;gap:3px;justify-items:center;text-align:center;padding:12px 6px;border-radius:16px;border:1px solid #c9a24a66;background:linear-gradient(160deg,#3a2310,#1c0f08);color:var(--ink);cursor:pointer;min-height:118px;font:inherit}
 .room:active{transform:scale(.97)}.room .ri{font-size:26px;line-height:1}.room b{font-size:16px;color:var(--gold)}.room small{font-size:11px;color:var(--mut);line-height:1.3}
@@ -231,6 +232,7 @@ html.app .dl{display:none!important}
     <button type="button" class="btn sec soc-btn" data-a="social"><span>👥</span><span data-t="social"></span><i id="socBadge" hidden></i></button>
     <div class="sep" data-t="rooms"></div>
     <div class="rooms" id="rooms"></div>
+    <button type="button" class="btn tn-btn" data-a="tourney">🏆 <span data-t="tnTitle"></span> · <span data-t="tnShort"></span></button>
     <div class="sep" data-t="online"></div>
     <button class="btn" data-a="backRoom" id="backRoom" hidden></button>
     <button class="btn sec" data-a="create" data-t="createRoom"></button>
@@ -916,7 +918,8 @@ async function resumeRoom() {
 }
 function after() {
   const st = G.st; if (!st) return;
-  if (G.mode === 'host' && st.stage === 'done') settleBots(st);
+  if (st.tour && st.stage === 'over') tnOver(st);
+  if (G.mode === 'host' && st.stage === 'done' && !st.tour) settleBots(st);
   if (G.mode === 'host') { pushState(); sendHands(); }
   if (G.mode === 'host' || G.mode === 'client') { const me = st.players.find(p => p.id === myId); if (me) G.lastReal = me.real || 0; keepRoom(); }
   lobbyTrack();
@@ -985,6 +988,73 @@ async function enterPublic(key, n = 1, keepSeat = false) {
     try { history.replaceState(null, '', '#' + code); } catch (e) {}
     after(); setTimeout(() => { if (G.mode === 'host' && G.st && G.st.stage === 'lobby') nextHand(); }, 1500); // sala fixa começa sozinha
   }, 2600);
+}
+// ---------- Torneio Sit & Go (inscrição 1.000 · 50% casa · prêmio 1º 70% / 2º 30%, só para pessoas) ----------
+const TN = { entry: 1000, stack: 1500, wait: 45000 };
+function openTourney() {
+  const pool = TN.entry * .5;
+  modal(`<div class="big">🏆</div><h2>${esc(t('tnTitle'))}</h2>
+    <div class="note" style="text-align:left;display:grid;gap:6px">
+      <span>🎟️ ${esc(t('tnEntry'))}: <b style="color:var(--gold)">${fmt(TN.entry)}</b> ${esc(t('chipsW'))}</span>
+      <span>💰 ${esc(t('tnPrize'))}</span>
+      <span>🏠 ${esc(t('tnHouse'))}</span>
+      <span>👥 ${esc(t('tnHow'))}</span>
+    </div>
+    <p class="err" id="tnErr"></p>
+    <button class="btn" data-a="tnGo" id="tnGo">${esc(t('tnJoin'))} · ${fmt(TN.entry)}</button><button class="btn sec" data-a="close">${esc(t('close'))}</button>`);
+}
+async function tnGo() {
+  const b = $('#tnGo'), er = $('#tnErr'); if (b) { b.disabled = true; b.textContent = t('connecting'); }
+  if (roomFresh()) { er.textContent = t('stillSeated') + ' ' + prefs.room.code; b.disabled = false; return; }
+  const d = await pix('tn_join').catch(() => ({}));
+  if (!d.ok) { er.textContent = d.reason === 'saldo' ? t('noFunds') : t('genErr'); if (b) { b.disabled = false; b.textContent = t('tnJoin'); } return; }
+  G.bank = d.chips; showBank(); prefs.tour = { tid: d.tid, t: Date.now() }; save(); closeModal();
+  enterTourney(d.tid, new Date(d.created).getTime());
+}
+async function enterTourney(tid, created) {
+  const code = 'T' + String(tid).padStart(4, '0').slice(-4);
+  homeErr(t('connecting'));
+  try { await openChannel(code); } catch (e) { homeErr(t('netErr')); return; }
+  G.mode = 'client'; G.st = null; G.tour = { tid, start: created + TN.wait }; G.seated = false;
+  const hello = () => send('join', { id: myId, code: G.code || '', seat: TN.stack, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80) });
+  hello(); const retry = setTimeout(hello, 1200);
+  G.joinT = setTimeout(() => { // ninguém hospedando ainda: você abre a mesa do torneio
+    clearTimeout(retry); if (G.st || G.mode !== 'client') return;
+    homeErr(''); G.mode = 'host'; resetTalk();
+    G.st = { stage: 'lobby', players: [meP()], hostId: myId, dealer: null, hand: 0, timed: true, variant: 'holdem', limit: 'nl', tour: { tid, start: G.tour.start, lvl: 0 }, bbl: 20 };
+    G.st.players[0].chips = TN.stack;
+    after(); tnTick();
+  }, 2600);
+}
+// anfitrião: começa na hora marcada (ou com 6 pessoas), completa com bots e todo mundo com a mesma pilha
+function tnTick() {
+  clearTimeout(G.tnT); const st = G.st; if (G.mode !== 'host' || !st || !st.tour || st.stage !== 'lobby') return;
+  const humans = st.players.filter(p => !p.bot).length;
+  if (Date.now() >= st.tour.start || humans >= 6) {
+    addBots(st, 6 - st.players.length); st.players.forEach(p => { p.chips = TN.stack; p.wait = false; if (p.bot) p.smart = true; });
+    pix('tn_start', { tid: st.tour.tid }).catch(() => {});
+    nextHand(); return;
+  }
+  after(); G.tnT = setTimeout(tnTick, 1000);
+}
+// fim do torneio: cada pessoa manda o pódio (só pessoas) para o servidor pagar
+function tnOver(st) {
+  if (!st.tour || G.tnSent === st.tour.tid) return; G.tnSent = st.tour.tid;
+  const out = st.out || [], humans = st.players.filter(p => !p.bot && p.code);
+  const rank = p => p.chips > 0 ? 1e9 + p.chips : out.indexOf(p.id);
+  const order = humans.slice().sort((a, b) => rank(b) - rank(a)).map(p => p.code);
+  const show2 = async tries => {
+    const d = await pix(tries ? 'tn_status' : 'tn_report', { tid: st.tour.tid, order }).catch(() => ({}));
+    if (d.status === 'done' || d.status === 'refunded' || tries > 6) {
+      if (d.chips != null) { G.bank = d.chips; showBank(); }
+      delete prefs.tour; save();
+      const pl = d.place ? t('tnPlace' + d.place) : t('tnNoPrize');
+      modal(`<div class="big">${d.place === 1 ? '🥇' : d.place === 2 ? '🥈' : '🏁'}</div><h2>${esc(t('tnEnd'))}</h2><p class="got"><b>${esc(pl)}</b>${d.prize ? ` · +${fmt(d.prize)} ${esc(t('chipsW'))}` : ''}</p><button class="btn" data-a="menu">${esc(t('menu'))}</button>`);
+      return;
+    }
+    setTimeout(() => show2((tries || 0) + 1), 4000);
+  };
+  show2(0);
 }
 async function joinRoom(code, resume) {
   if (!/^[A-Z0-9]{5}$/.test(code)) { homeErr(t('codePh')); return; }
@@ -1180,9 +1250,10 @@ function onMsg(ev, m) {
     }
     if (ev === 'join') {
       const ex = st.players.find(p => p.id === m.id);
+      if (!ex && st.tour && st.stage !== 'lobby') { send('full', { to: m.id }); return; }
       if (ex) { ex.left = false; ex.away = false; if (G.sig) delete G.sig[ex.id]; if (st.stage === 'pause') { setTimeout(() => { if (G.st === st && st.stage === 'pause') nextHand(); }, 800); } }
       else if (seated(st) >= 6 && !freeSeat(st)) { send('full', { to: m.id }); return; }
-      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); np.bio = String(m.bio || '').slice(0, 80); np.code = /^[A-Z0-9]{8}$/.test(m.code || '') ? m.code : ''; np.chips = Math.max(1, Math.min(PK.START, m.seat | 0)) || PK.START; st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
+      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); np.bio = String(m.bio || '').slice(0, 80); if (st.tour) np.chips = TN.stack; np.code = /^[A-Z0-9]{8}$/.test(m.code || '') ? m.code : ''; np.chips = Math.max(1, Math.min(PK.START, m.seat | 0)) || PK.START; st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
       if (okPhoto(m.photo)) G.photos[String(m.id).slice(0, 12)] = m.photo;
       Object.entries(G.photos).forEach(([id, d]) => { if (st.players.some(p => p.id === id && !p.left)) send('photo', { id, d }); });
       after();
@@ -1244,7 +1315,7 @@ function renderLobby() {
     <button class="btn sec" data-a="copy" data-link="${esc(link)}">${esc(t('copy'))}</button>
     <div class="sep">${esc(t('players'))} · ${seated(st)}/6</div>
     <ul class="plist">${st.players.map(p => `<li data-a="profile" data-id="${esc(p.id)}"><span class="fl" style="${avOf(p.id, p.av)}"><span class="fb">${flag(p.cc)}</span></span><span>${esc(p.name)}</span><small>${p.id === st.hostId ? esc(t('host')) : p.bot ? esc(p.wait ? t('waitBot') : 'bot') : p.id === myId ? esc(t('you')) : ''}</small></li>`).join('')}</ul>
-    ${host ? `<button class="btn sec" data-a="addbot" ${seated(st) >= 6 ? 'disabled' : ''}>${esc(t('addBot'))}</button>
+    ${st.tour ? `<p class="note">🏆 ${esc(t('tnStarts'))} <b>${Math.max(0, Math.ceil((st.tour.start - Date.now()) / 1000))}s</b> · ${st.players.filter(p => !p.bot).length}/6</p>` : host ? `<button class="btn sec" data-a="addbot" ${seated(st) >= 6 ? 'disabled' : ''}>${esc(t('addBot'))}</button>
       <button class="btn" data-a="start" ${st.players.length < 2 ? 'disabled' : ''}>${esc(st.players.length < 2 ? t('needTwo') : t('start'))}</button>`
       : `<p class="note">${esc(t('waitHost'))}</p>`}
     <button class="btn sec dl" data-a="chat">${esc(t('chat'))}${G.unread ? ` (${G.unread})` : ''}</button>
@@ -1284,7 +1355,7 @@ function renderTable() {
   $('#seats').innerHTML = h;
   if (st.result && st.result.shown) Object.keys(st.result.shown).forEach(id => G.revealed.add(st.hand + id));
   if (st.stage === 'done' && st.result && G.flown !== st.hand) { G.flown = st.hand; requestAnimationFrame(() => flyChips(st)); }
-  $('#info').textContent = (G.roomCode && G.mode !== 'local' ? (st.room && ROOMS[st.room] ? ROOMS[st.room].icon + ' ' + ROOMS[st.room].name + ' · ' + t('table') + ' ' + (st.table || 1) : t('room') + ' ' + G.roomCode) + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + Math.max(1, Math.round(PK.BB(st) / 4)) : PK.SB(st) + '/' + PK.BB(st)) + (st.rake ? ' · rake ' + Math.round(st.rake.pct * 100) + '%' : '');
+  $('#info').textContent = (G.roomCode && G.mode !== 'local' ? (st.tour ? '🏆 ' + t('tnTitle') + ' #' + st.tour.tid : st.room && ROOMS[st.room] ? ROOMS[st.room].icon + ' ' + ROOMS[st.room].name + ' · ' + t('table') + ' ' + (st.table || 1) : t('room') + ' ' + G.roomCode) + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + Math.max(1, Math.round(PK.BB(st) / 4)) : PK.SB(st) + '/' + PK.BB(st)) + (st.rake ? ' · rake ' + Math.round(st.rake.pct * 100) + '%' : '') + (st.tour ? ' · ' + t('tnLevel') + ' ' + ((st.tour.lvl || 0) + 1) : '');
   updTimer();
 }
 // fichas de verdade: 5, 25, 100, 500 e 1.000
@@ -1437,6 +1508,8 @@ document.addEventListener('click', async e => {
   else if (a === 'keepLeave') { closeModal(); keepRoom(); closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
   else if (a === 'backRoom') resumeRoom();
   else if (a === 'pubRoom') enterPublic(b.dataset.v);
+  else if (a === 'tourney') openTourney();
+  else if (a === 'tnGo') tnGo();
   else if (a === 'social') openSocial();
   else if (a === 'socTab') openSocial(b.dataset.v);
   else if (a === 'frAddCode') frAdd(b.dataset.v);
@@ -1450,7 +1523,7 @@ document.addEventListener('click', async e => {
   else if (a === 'cmJoin') { await pix('cm_join', { id: +b.dataset.v }).catch(() => {}); openComm(+b.dataset.v); }
   else if (a === 'cmLeave') { await pix('cm_leave', { id: +b.dataset.v }).catch(() => {}); openSocial('cm'); }
   else if (a === 'cmDel') { if (b.dataset.sure) { await pix('cm_del', { id: G.cmId, post: +b.dataset.v }).catch(() => {}); openComm(G.cmId); } else { b.dataset.sure = '1'; b.textContent = t('wdSure'); } }
-  else if (a === 'leave' || a === 'menu') { closeModal(); const online = G.mode === 'host' || G.mode === 'client'; cashOut(G.st ? myChipsNow() : (G.lastMine || 0)); G.lastMine = 0; if (online) closeOnline(true); forgetRoom(); if (G.mode === 'host' || G.mode === 'client') closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
+  else if (a === 'leave' || a === 'menu') { closeModal(); const online = G.mode === 'host' || G.mode === 'client'; G.tour = null; G.tnSent = null; cashOut(G.st ? myChipsNow() : (G.lastMine || 0)); G.lastMine = 0; if (online) closeOnline(true); forgetRoom(); if (G.mode === 'host' || G.mode === 'client') closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
 });
 setInterval(() => {
   const st = G.st;
@@ -1513,6 +1586,7 @@ if (/^\/poker(\/|$)/.test(location.pathname)) document.querySelectorAll('.sp-bac
 renderHome();
 const authed = !!(prefs.wid && prefs.wasAuthed);
 // só entra com conta (e-mail e senha); quem já entrou vai direto para a tela inicial
+if (authed && prefs.tour && Date.now() - prefs.tour.t > 10 * 60e3) pix('tn_status', { tid: prefs.tour.tid }).then(d => { if (d && (d.status === 'done' || d.status === 'refunded')) { delete prefs.tour; save(); if (d.chips != null) { G.bank = d.chips; showBank(); } } }).catch(() => {});
 if (authed) ensureWallet().then(() => { if (!G.email) { prefs.wasAuthed = false; save(); openAcct('in'); } else renderHome(); });
 const hc = (location.hash || '').slice(1).toUpperCase();
 if (/^[A-Z0-9]{5}$/.test(hc)) $('#fCode').value = hc;
