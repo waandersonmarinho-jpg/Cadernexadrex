@@ -67,6 +67,30 @@ h1 b{color:var(--gold);font-weight:800}
 .form{width:100%;max-width:420px;display:grid;gap:12px}
 .form label{font-size:13px;color:var(--mut);display:grid;gap:6px}
 .row{display:flex;gap:10px}.row>*{flex:1}
+.mbox.wide{max-width:480px;text-align:left}
+.soc-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0006;border-radius:12px;padding:4px}
+.soc-tabs button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mut);font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;position:relative}
+.soc-tabs button[aria-pressed=true]{background:var(--gold);color:#1a0f08}
+.soc-tabs i{position:absolute;top:2px;right:6px;background:#e5484d;color:#fff;font:700 10px Rubik,sans-serif;border-radius:9px;padding:1px 5px;font-style:normal}
+.soc-l{display:grid;gap:8px}.soc-h{font-size:12px;color:var(--mut);margin:6px 0 0;text-transform:uppercase;letter-spacing:.06em}
+.fr{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:14px}
+.fr .av{width:44px;height:44px;border-radius:50%;background-size:cover;background-position:center;flex:none;position:relative}
+.fr .av .dot{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid #1f0d09;background:#666}.fr .av .dot.on{background:#3ddc84}
+.fr .who{flex:1;min-width:0;display:grid;gap:1px}.fr .who b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr .who small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr .acts{display:flex;gap:4px}.fr .acts button{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#2a140c;color:var(--ink);font:600 12px Rubik,sans-serif;cursor:pointer}
+.fr .acts button.y{background:var(--gold);color:#1a0f08;border-color:var(--gold)}
+.soc-add{display:flex;gap:6px}.soc-add input{flex:1;min-height:44px;text-transform:uppercase;letter-spacing:.1em}.soc-add .btn{width:auto;padding:0 14px;min-height:44px}
+.scrap{border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:4px;background:#2a140c80}
+.scrap .by{display:flex;align-items:center;gap:8px;font-size:13px}.scrap .by i{width:28px;height:28px;border-radius:50%;background-size:cover;background-position:center}
+.scrap .by time{margin-left:auto;font-size:11px;color:var(--mut)}.scrap p{margin:0;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.scrap img{width:100%;border-radius:10px;max-height:60dvh;object-fit:cover;background:#0004}.scrap .del{justify-self:end;background:none;border:0;color:#ff8a7a;font:600 12px Rubik,sans-serif;cursor:pointer;min-height:32px}
+.compose{display:grid;gap:6px}.compose textarea{min-height:70px;resize:vertical;font:15px Rubik,system-ui,sans-serif;padding:10px;border-radius:12px;background:#140806;color:var(--ink);border:1px solid var(--line)}
+.compose .row3{display:flex;gap:6px;align-items:center}.compose .row3 .btn{width:auto;flex:1;min-height:44px}.compose .pv{max-height:160px;border-radius:10px;justify-self:start}
+.cm-head{display:flex;gap:12px;align-items:center}.cm-head .ic{font-size:38px;width:56px;height:56px;display:grid;place-items:center;border-radius:16px;background:#2a140c;border:1px solid var(--line)}
+.cm-head h3{margin:0;font-size:19px}.cm-head small{color:var(--mut);font-size:12px}
+.icons{display:flex;flex-wrap:wrap;gap:6px}.icons button{width:44px;height:44px;font-size:22px;border-radius:12px;border:1px solid var(--line);background:#2a140c;cursor:pointer}.icons button[aria-pressed=true]{border-color:var(--gold);background:#4a2c12}
+.soc-btn{display:flex;align-items:center;justify-content:center;gap:8px;position:relative}.soc-btn i{background:#e5484d;color:#fff;font:700 11px Rubik,sans-serif;border-radius:10px;padding:2px 6px;font-style:normal}
+.room .on{color:#3ddc84;font-weight:600}
 .rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .room{display:grid;gap:3px;justify-items:center;text-align:center;padding:12px 6px;border-radius:16px;border:1px solid #c9a24a66;background:linear-gradient(160deg,#3a2310,#1c0f08);color:var(--ink);cursor:pointer;min-height:118px;font:inherit}
 .room:active{transform:scale(.97)}.room .ri{font-size:26px;line-height:1}.room b{font-size:16px;color:var(--gold)}.room small{font-size:11px;color:var(--mut);line-height:1.3}
@@ -186,6 +210,7 @@ html.app .dl{display:none!important}
     <div class="row"><label><span data-t="mode"></span><select id="fMode"></select></label><label><span data-t="limit"></span><select id="fLimit"></select></label></div>
     <label><span data-t="bots"></span><select id="fBots"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
     <button class="btn" data-a="local" data-t="playBots"></button>
+    <button type="button" class="btn sec soc-btn" data-a="social"><span>👥</span><span data-t="social"></span><i id="socBadge" hidden></i></button>
     <div class="sep" data-t="rooms"></div>
     <div class="rooms" id="rooms"></div>
     <div class="sep" data-t="online"></div>
@@ -381,7 +406,7 @@ function roomBot(st, key) {
   return b;
 }
 function addBots(st, n) { for (let i = 0; i < n; i++) st.players.push(st.room ? roomBot(st, st.room) : makeBot(new Set(st.players.map(p => p.av)), new Set(st.players.map(p => p.name)))); }
-const meP = () => { const p = PK.mkPlayer(myId, myName(), prefs.cc, false); p.chips = G.seat || PK.START; p.av = prefs.av; p.bio = (prefs.bio || '').slice(0, 80); return p; };
+const meP = () => { const p = PK.mkPlayer(myId, myName(), prefs.cc, false); p.chips = G.seat || PK.START; p.av = prefs.av; p.code = G.code || ''; p.bio = (prefs.bio || '').slice(0, 80); return p; };
 const SLOTS_V = [[50, 87], [13, 68], [13, 31], [50, 10], [87, 31], [87, 68], [13, 35], [87, 35]];
 const SLOTS_H = [[50, 84], [17, 76], [17, 26], [50, 14], [83, 26], [83, 76], [9, 50], [91, 50]];
 const SLOTMAP = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 6, 3, 7], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
@@ -404,7 +429,7 @@ const G = { photos: {}, revealed: new Set(), chat: [], unread: 0, sel: new Set()
 function regionName(c) { try { return new Intl.DisplayNames([L], { type: 'region' }).of(c); } catch (e) { return c; } }
 function renderRooms() {
   const el = $('#rooms'); if (!el) return;
-  el.innerHTML = Object.entries(ROOMS).map(([k, R]) => `<button type="button" class="room ${k}" data-a="pubRoom" data-v="${k}"><span class="ri">${R.icon}</span><b>${R.name}</b><small>${esc(PK.VARIANTS[R.variant].name)} · ${esc(PK.LIMITS[R.limit])}</small><small>${esc(t('rb_' + k))}</small></button>`).join('');
+  el.innerHTML = Object.entries(ROOMS).map(([k, R]) => `<button type="button" class="room ${k}" data-a="pubRoom" data-v="${k}"><span class="ri">${R.icon}</span><b>${R.name}</b><small class="on">● <span data-room-count="${k}">${roomCount(k)}</span> ${esc(t('playersOn'))}</small></button>`).join('');
 }
 function renderHome() {
   showAcct(); renderBack(); renderRooms();
@@ -422,14 +447,14 @@ function renderHome() {
   $('#fBio').value = prefs.bio || ''; $('#fBio').placeholder = t('bioPh');
   $('#fBots').value = prefs.bots; $('#fCode').placeholder = t('codePh');
 }
-$('#fCountry').addEventListener('change', e => { prefs.cc = e.target.value; if (!prefs.lang) L = LANG_OF[prefs.cc] || 'en'; save(); renderHome(); });
+$('#fCountry').addEventListener('change', e => { prefs.cc = e.target.value; profileSync(); if (!prefs.lang) L = LANG_OF[prefs.cc] || 'en'; save(); renderHome(); });
 $('#fLang').addEventListener('change', e => { prefs.lang = L = e.target.value; save(); renderHome(); });
 $('#fBots').addEventListener('change', e => { prefs.bots = +e.target.value; save(); });
 $('#fMode').addEventListener('change', e => { prefs.variant = e.target.value; save(); });
 $('#fLimit').addEventListener('change', e => { prefs.limit = e.target.value; save(); });
-$('#fAv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'photo') { if (prefs.photo && !prefs.usePhoto) { prefs.usePhoto = true; save(); renderAv(); } else $('#fPhoto').click(); return; } prefs.av = +b.dataset.v; prefs.usePhoto = false; save(); renderAv(); });
+$('#fAv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; profileSync(); if (b.dataset.v === 'photo') { if (prefs.photo && !prefs.usePhoto) { prefs.usePhoto = true; save(); renderAv(); } else $('#fPhoto').click(); return; } prefs.av = +b.dataset.v; prefs.usePhoto = false; save(); renderAv(); });
 $('#fPhoto').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const url = URL.createObjectURL(f), img = new Image(); img.onload = () => { const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const k = Math.min(img.width, img.height); c.getContext('2d').drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, S, S); URL.revokeObjectURL(url); const d = c.toDataURL('image/jpeg', .8); if (okPhoto(d)) { prefs.photo = d; prefs.usePhoto = true; save(); renderAv(); } }; img.src = url; });
-$('#fBio').addEventListener('input', e => { prefs.bio = e.target.value.slice(0, 80); save(); });
+$('#fBio').addEventListener('input', e => { prefs.bio = e.target.value.slice(0, 80); save(); profileSync(); });
 function renderAv() { syncMyPhoto(); $('#fAv').innerHTML = `<button type="button" role="radio" class="phb" aria-checked="${!!prefs.usePhoto}" aria-label="${esc(t('photoAdd'))}" data-v="photo" style="${prefs.photo ? `background-image:url(${prefs.photo})` : ''}">${prefs.photo ? '' : `<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg><small>${esc(t('photoAdd'))}</small>`}</button>` + [...Array(NAV).keys()].map(i => `<button type="button" role="radio" aria-checked="${!prefs.usePhoto && prefs.av === i}" aria-label="${i + 1}" data-v="${i}" style="${avStyle(i)}"></button>`).join(''); }
 $('#fCode').addEventListener('input', e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const myName = () => (prefs.name || '').trim() || (t('you')[0].toUpperCase() + t('you').slice(1));
@@ -451,7 +476,7 @@ function showAcct() {
 }
 function showBank() { showAcct(); const wa = $('#wdAdminBtn'); if (wa) wa.hidden = !G.mod; const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
 async function ensureWallet(nameArg) {
-  try { const d = await pix('wallet', { name: nameArg || myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.withdrawable; G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw; if (d.email && d.name) { prefs.name = d.name; save(); } }
+  try { const d = await pix('wallet', { name: nameArg || myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.withdrawable; G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw; if (d.email && d.name) { prefs.name = d.name; save(); } if (d.email) { lobbyJoin(); profileSync(); pix('fr_list').then(r => { if (r && r.ok) { G.fr = r; updBadges(); } }).catch(() => {}); } }
   catch (e) { G.bank = null; }
   showBank(); return G.bank;
 }
@@ -600,10 +625,11 @@ async function acctLogin(token, extra) {
   prefs.wid = d.wid; prefs.wsec = d.secret; save();
   G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.withdrawable; G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw;
   prefs.name = (d.name || prefs.name || G.email.split('@')[0]).slice(0, 14); prefs.wasAuthed = true; save();
-  renderHome(); showBank(); show('home'); toast(t('welcomeBack'));
+  renderHome(); showBank(); show('home'); toast(t('welcomeBack')); lobbyJoin(); profileSync();
 }
 async function acctOut() {
   try { await pix('logout'); } catch (e) {}
+  try { if (G.lobby) { G.lobby.untrack(); G.lobby.unsubscribe(); } } catch (er) {} G.lobby = null; G.lobbyT = 0; G.fr = null;
   prefs.wid = null; prefs.wsec = null; save(); G.email = ''; G.code = ''; G.mod = false; G.bank = null; forgetRoom();
   renderAuth('in'); show('splash'); endStory(); toast(t('loggedOut'));
 }
@@ -672,6 +698,118 @@ async function wdDecide(id, paid) {
   const x = (G.wdList || []).find(y => String(y.id) === String(id)); if (!x) return;
   try { const d = await pix('wd_decide', { id: +id, paid, note: paid ? 'Pix enviado' : 'Recusado pelo moderador' }); toast(d.ok ? (paid ? t('wdPaid') : t('wdRejected')) : t('genErr')); } catch (e) { toast(t('genErr')); }
   openWdAdmin();
+}
+
+// ---------- Social: presença (quem está online), amigos, recados e comunidades ----------
+G.online = new Map(); // código da banca -> { room }
+function roomCount(k) { let n = 0; G.online.forEach(v => { if (v.room === k) n++; }); return n; }
+function updRoomCounts() { document.querySelectorAll('[data-room-count]').forEach(e => e.textContent = roomCount(e.dataset.roomCount)); }
+async function lobbyJoin() {
+  if (G.lobby || !G.code) return;
+  try {
+    await loadSB(); if (!G.sb) G.sb = supabase.createClient(SB_URL, SB_KEY);
+    const ch = G.sb.channel('poker-lobby', { config: { presence: { key: G.code } } });
+    ch.on('presence', { event: 'sync' }, () => {
+      const m = new Map(); const st = ch.presenceState();
+      Object.entries(st).forEach(([code, metas]) => { const r = (metas || []).find(x => x.room) || metas[0] || {}; if (/^[A-Z0-9]{8}$/.test(code)) m.set(code, { room: ROOMS[r.room] ? r.room : null }); });
+      G.online = m; updRoomCounts(); if ($('#modal').dataset.k === 'social' && G.socTab === 'fr') renderSocial();
+    });
+    ch.subscribe(async s2 => { if (s2 === 'SUBSCRIBED') { G.lobby = ch; lobbyTrack(); } });
+  } catch (e) {}
+}
+function lobbyTrack() { if (!G.lobby) return; const room = G.st && G.st.room && (G.mode === 'host' || G.mode === 'client') ? G.st.room : null; if (G.lobbyRoom === room && G.lobbyT) return; G.lobbyRoom = room; G.lobbyT = 1; G.lobby.track({ room }).catch(() => {}); }
+function profileSync() { clearTimeout(G.profT); G.profT = setTimeout(() => { if (G.email) pix('profile', { av: prefs.av, cc: prefs.cc, bio: prefs.bio || '' }).catch(() => {}); }, 1200); }
+const FR_ERR = { destino: 'badCode', mesma: 'ownCode', semConta: 'frNoAcct', limite: 'frLimit', naoAmigo: 'frOnly', muitas: 'tooMany', vazio: 'frEmpty', nome: 'cmName', existe: 'cmExists', membro: 'cmJoinFirst', foto: 'tooBig', dono: 'cmOwner' };
+const errT = r => t(FR_ERR[r] || 'genErr');
+const ago = ts => { const s2 = (Date.now() - new Date(ts)) / 1000; if (s2 < 60) return t('now'); if (s2 < 3600) return Math.floor(s2 / 60) + ' min'; if (s2 < 86400) return Math.floor(s2 / 3600) + ' h'; return new Date(ts).toLocaleDateString(L === 'en' ? 'en-US' : 'pt-BR'); };
+const frRow = (f, acts) => { const on = G.online.get(f.code); return `<div class="fr"><span class="av" style="${avStyle(f.av)}"><span class="dot ${on ? 'on' : ''}"></span></span><span class="who"><b>${flag(f.cc || '')} ${esc(f.name || '?')}</b><small>${on ? (on.room ? esc(t('playingIn')) + ' ' + ROOMS[on.room].icon + ' ' + ROOMS[on.room].name : esc(t('onlineNow'))) : esc(f.bio || f.code)}</small></span><span class="acts">${acts}</span></div>`; };
+async function openSocial(tab) {
+  G.socTab = tab || G.socTab || 'fr';
+  modal(`<div class="soc-tabs"><button type="button" data-a="socTab" data-v="fr" aria-pressed="${G.socTab === 'fr'}">${esc(t('friends'))}<i id="tabBadge" hidden></i></button><button type="button" data-a="socTab" data-v="sc" aria-pressed="${G.socTab === 'sc'}">${esc(t('scraps'))}</button><button type="button" data-a="socTab" data-v="cm" aria-pressed="${G.socTab === 'cm'}">${esc(t('communities'))}</button></div><div id="socBody" class="soc-l"><p class="note">${esc(t('connecting'))}</p></div><button class="btn sec" data-a="close">${esc(t('close'))}</button>`, 'social');
+  $('#mbox').classList.add('wide');
+  try {
+    if (G.socTab === 'fr') G.fr = await pix('fr_list');
+    else if (G.socTab === 'sc') G.scr = await pix('scrap_list', {});
+    else G.cms = await pix('cm_list', { q: G.cmQ || '' });
+  } catch (e) {}
+  renderSocial();
+}
+function renderSocial() {
+  const box = $('#socBody'); if (!box) return;
+  if (G.socTab === 'fr') {
+    const d = G.fr || {}; const inc = d.incoming || [], fr = d.friends || [], out = d.outgoing || [];
+    box.innerHTML = `<p class="note" style="text-align:left;margin:0">${esc(t('yourCode'))}: <b style="color:var(--gold)">${esc(G.code || '—')}</b> · ${esc(t('shareCode'))}</p>
+      <form class="soc-add" id="frForm"><input id="frCode" maxlength="8" placeholder="${esc(t('friendCode'))}" autocomplete="off" autocapitalize="characters"><button class="btn" type="submit">${esc(t('addFriend'))}</button></form><p class="err" id="frErr" role="alert"></p>
+      ${inc.length ? `<p class="soc-h">${esc(t('frRequests'))} (${inc.length})</p>` + inc.map(f => frRow(f, `<button class="y" data-a="frYes" data-v="${esc(f.code)}">${esc(t('accept'))}</button><button data-a="frNo" data-v="${esc(f.code)}">✕</button>`)).join('') : ''}
+      <p class="soc-h">${esc(t('friends'))} (${fr.length})</p>
+      ${fr.length ? fr.map(f => frRow(f, `<button data-a="frWall" data-v="${esc(f.code)}">✉️ ${esc(t('scrapBtn'))}</button>`)).join('') : `<p class="note">${esc(t('noFriends'))}</p>`}
+      ${out.length ? `<p class="soc-h">${esc(t('frSent'))}</p>` + out.map(f => frRow(f, `<button data-a="frNo2" data-v="${esc(f.code)}">${esc(t('cancel'))}</button>`)).join('') : ''}`;
+    $('#frForm').addEventListener('submit', e => { e.preventDefault(); frAdd($('#frCode').value); });
+  } else if (G.socTab === 'sc') {
+    const l = (G.scr && G.scr.list) || [];
+    box.innerHTML = `<p class="soc-h">${esc(t('myWall'))}</p>` + (l.length ? l.map(scrapHtml).join('') : `<p class="note">${esc(t('noScraps'))}</p>`);
+  } else renderComms();
+  updBadges();
+}
+const scrapHtml = x => `<div class="scrap"><span class="by"><i style="${avStyle(x.from ? x.from.av : 0)}"></i><b>${x.from ? flag(x.from.cc || '') + ' ' + esc(x.from.name || '?') : '?'}</b><time>${esc(ago(x.at))}</time></span><p>${esc(x.text)}</p>${x.from && !x.mine ? `<button class="del" style="color:var(--gold)" data-a="frWall" data-v="${esc(x.from.code)}">↩ ${esc(t('reply'))}</button>` : ''}</div>`;
+function updBadges() { const n = (G.fr && G.fr.incoming || []).length; const b = $('#socBadge'); if (b) { b.hidden = !n; b.textContent = n; } const tb = $('#tabBadge'); if (tb) { tb.hidden = !n; tb.textContent = n; } }
+async function frAdd(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const er = $('#frErr');
+  if (code.length !== 8) { if (er) er.textContent = t('badCode'); else toast(t('badCode')); return; }
+  const d = await pix('fr_add', { code }).catch(() => ({}));
+  if (!d.ok) { if (er) er.textContent = errT(d.reason); else toast(errT(d.reason)); return; }
+  toast(d.state === 'amigos' ? t('nowFriends') + ' ' + (d.friend && d.friend.name || '') : t('frReqSent'));
+  if ($('#modal').dataset.k === 'social') openSocial('fr'); else closeModal();
+}
+async function openWall(code) {
+  modal(`<div id="wallBox" class="soc-l"><p class="note">${esc(t('connecting'))}</p></div>`, 'wall'); $('#mbox').classList.add('wide');
+  const d = await pix('scrap_list', { code }).catch(() => ({}));
+  const box = $('#wallBox'); if (!box) return;
+  if (!d.ok) { box.innerHTML = `<p class="err">${esc(errT(d.reason))}</p><button class="btn sec" data-a="social">${esc(t('back'))}</button>`; return; }
+  const f = d.friend || {};
+  box.innerHTML = `<div class="cm-head"><span class="ic" style="${avStyle(f.av)};background-size:cover"></span><div><h3>${flag(f.cc || '')} ${esc(f.name || '?')}</h3><small>${esc(f.bio || f.code || '')}</small></div></div>
+    <form class="compose" id="scForm"><textarea id="scTxt" maxlength="300" placeholder="${esc(t('scrapPh'))}"></textarea><div class="row3"><button class="btn" type="submit">${esc(t('sendScrap'))}</button></div><p class="err" id="scErr"></p></form>
+    <p class="soc-h">${esc(t('scraps'))}</p>${(d.list || []).length ? d.list.map(scrapHtml).join('') : `<p class="note">${esc(t('noScraps'))}</p>`}
+    <div class="row3" style="display:flex;gap:6px"><button class="btn sec" data-a="social">${esc(t('back'))}</button><button class="btn sec" data-a="frDel" data-v="${esc(f.code)}">${esc(t('unfriend'))}</button></div>`;
+  $('#scForm').addEventListener('submit', async e => { e.preventDefault(); const tx = $('#scTxt').value.trim(); if (!tx) return; const r = await pix('scrap_send', { code, text: tx }).catch(() => ({})); if (r.ok) { toast(t('scrapSent')); openWall(code); } else $('#scErr').textContent = errT(r.reason); });
+}
+// comunidades
+const CM_ICONS = ['♠', '♥', '♦', '♣', '🃏', '💎', '👑', '🏆', '🔥', '🍀', '🎲', '🦈', '🏴‍☠️', '⚽', '🎵', '🇧🇷'];
+function renderComms() {
+  const box = $('#socBody'), d = G.cms || {}, mine = d.mine || [], all = (d.all || []).filter(c => !c.member);
+  const card = c => `<div class="fr" data-a="cmOpen" data-v="${c.id}" style="cursor:pointer"><span class="av" style="display:grid;place-items:center;font-size:24px;background:#2a140c">${esc(c.icon)}</span><span class="who"><b>${esc(c.name)}</b><small>${c.members} ${esc(t('members'))}${c.descr ? ' · ' + esc(c.descr) : ''}</small></span><span class="acts"><button>›</button></span></div>`;
+  box.innerHTML = `<button class="btn" data-a="cmNew">➕ ${esc(t('cmCreate'))}</button>
+    <form class="soc-add" id="cmSearch"><input id="cmQ" placeholder="${esc(t('cmSearch'))}" value="${esc(G.cmQ || '')}" style="text-transform:none;letter-spacing:0"><button class="btn sec" type="submit">🔍</button></form>
+    ${mine.length ? `<p class="soc-h">${esc(t('cmMine'))}</p>` + mine.map(card).join('') : ''}
+    <p class="soc-h">${esc(G.cmQ ? t('cmResults') : t('cmPopular'))}</p>${all.length ? all.map(card).join('') : `<p class="note">${esc(t('cmNone'))}</p>`}`;
+  $('#cmSearch').addEventListener('submit', e => { e.preventDefault(); G.cmQ = $('#cmQ').value.trim(); openSocial('cm'); });
+}
+function openCmNew() {
+  G.cmIcon = G.cmIcon || '♠';
+  modal(`<h2>${esc(t('cmCreate'))}</h2><form class="acf" id="cmForm"><label>${esc(t('cmNameL'))}<input id="cmName" maxlength="40" required></label><label>${esc(t('cmDescr'))}<input id="cmDescr" maxlength="300"></label><div class="icons">${CM_ICONS.map(i => `<button type="button" data-a="cmIcon" data-v="${i}" aria-pressed="${i === G.cmIcon}">${i}</button>`).join('')}</div><p class="err" id="cmErr"></p><button class="btn" type="submit">${esc(t('cmCreate'))}</button></form><button class="btn sec" data-a="socTab" data-v="cm">${esc(t('back'))}</button>`, 'cmnew');
+  $('#mbox').classList.add('wide');
+  $('#cmForm').addEventListener('submit', async e => { e.preventDefault(); const r = await pix('cm_create', { name: $('#cmName').value, descr: $('#cmDescr').value, icon: G.cmIcon }).catch(() => ({})); if (r.ok) openComm(r.comm.id); else $('#cmErr').textContent = errT(r.reason); });
+}
+async function openComm(id) {
+  G.cmId = id; modal(`<div id="cmBox" class="soc-l"><p class="note">${esc(t('connecting'))}</p></div>`, 'comm'); $('#mbox').classList.add('wide');
+  const d = await pix('cm_posts', { id }).catch(() => ({})); const box = $('#cmBox'); if (!box) return;
+  if (!d.ok) { box.innerHTML = `<p class="err">${esc(errT(d.reason))}</p><button class="btn sec" data-a="socTab" data-v="cm">${esc(t('back'))}</button>`; return; }
+  const c = d.comm; G.cmPosts = d.posts || [];
+  box.innerHTML = `<div class="cm-head"><span class="ic">${esc(c.icon)}</span><div><h3>${esc(c.name)}</h3><small>${c.members} ${esc(t('members'))}</small></div></div>${c.descr ? `<p class="note" style="text-align:left;margin:0">${esc(c.descr)}</p>` : ''}
+    ${c.member ? `<form class="compose" id="cmPost"><textarea id="cmTxt" maxlength="500" placeholder="${esc(t('cmPostPh'))}"></textarea><img class="pv" id="cmPv" hidden alt=""><div class="row3"><label class="btn sec" style="flex:0 0 52px;padding:0;display:grid;place-items:center;font-size:20px;cursor:pointer" aria-label="foto">📷<input type="file" id="cmFile" accept="image/*" hidden></label><button class="btn" type="submit" id="cmGo">${esc(t('publish'))}</button></div><p class="err" id="cmErr"></p></form>`
+      : `<button class="btn" data-a="cmJoin" data-v="${c.id}">${esc(t('cmJoin'))}</button>`}
+    <p class="soc-h">${esc(t('cmPosts'))}</p>${G.cmPosts.length ? G.cmPosts.map(x => `<div class="scrap"><span class="by"><i style="${avStyle(x.by ? x.by.av : 0)}"></i><b>${x.by ? flag(x.by.cc || '') + ' ' + esc(x.by.name || '?') : '?'}</b><time>${esc(ago(x.at))}</time></span>${x.text ? `<p>${esc(x.text)}</p>` : ''}${x.photo && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/poker-posts\//.test(x.photo) ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : ''}${x.canDel ? `<button class="del" data-a="cmDel" data-v="${x.id}">${esc(t('delete'))}</button>` : ''}</div>`).join('') : `<p class="note">${esc(t('cmEmpty'))}</p>`}
+    <div style="display:flex;gap:6px"><button class="btn sec" data-a="socTab" data-v="cm">${esc(t('back'))}</button>${c.member && !c.owner ? `<button class="btn sec" data-a="cmLeave" data-v="${c.id}">${esc(t('cmLeave'))}</button>` : ''}</div>`;
+  const f = $('#cmFile'); if (f) f.addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; shrinkPhoto(file, 1280, 380000).then(u => { G.cmPhoto = u; const pv = $('#cmPv'); pv.src = u; pv.hidden = false; }).catch(() => toast(t('tooBig'))); });
+  const fm = $('#cmPost'); if (fm) fm.addEventListener('submit', async e => { e.preventDefault(); const btn = $('#cmGo'); btn.disabled = true; const r = await pix('cm_post', { id, text: $('#cmTxt').value, photo: G.cmPhoto || '' }).catch(() => ({})); btn.disabled = false; if (r.ok) { G.cmPhoto = ''; openComm(id); } else $('#cmErr').textContent = errT(r.reason); });
+}
+function shrinkPhoto(file, side, max) {
+  return new Promise((res, rej) => {
+    if (!file || !/^image\//.test(file.type)) return rej();
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { let q = .8, out = ''; for (let k = 0; k < 7; k++) { const sc = Math.min(1, side / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length * .75 <= max) break; side *= .82; q = Math.max(.5, q - .07); } URL.revokeObjectURL(url); res(out); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(); }; img.src = url;
+  });
 }
 
 // enviar fichas para outra banca pelo código
@@ -743,6 +881,7 @@ function after() {
   const st = G.st; if (!st) return;
   if (G.mode === 'host') { pushState(); sendHands(); }
   if (G.mode === 'host' || G.mode === 'client') keepRoom();
+  lobbyTrack();
   if (G.mode === 'host' || G.mode === 'local') botTalk(st);
   render();
   if (G.mode === 'client') return;
@@ -797,7 +936,7 @@ async function enterPublic(key, n = 1, keepSeat = false) {
   homeErr(t('connecting'));
   try { await openChannel(code); } catch (e) { homeErr(t('netErr')); if (!keepSeat) cashOut(G.seat); return; }
   G.mode = 'client'; G.st = null; G.pub = { key, n };
-  const hello = () => send('join', { id: myId, seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80), photo: prefs.usePhoto && okPhoto(prefs.photo) ? prefs.photo : '' });
+  const hello = () => send('join', { id: myId, code: G.code || '', seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80), photo: prefs.usePhoto && okPhoto(prefs.photo) ? prefs.photo : '' });
   hello(); const retry = setTimeout(hello, 1200);
   // ninguém respondeu: esta mesa está vazia, então você abre ela (com bots de espera)
   G.joinT = setTimeout(() => {
@@ -816,7 +955,7 @@ async function joinRoom(code, resume) {
   homeErr(t('connecting'));
   try { await openChannel(code); } catch (e) { homeErr(t('netErr')); return; }
   G.mode = 'client'; G.st = null;
-  const hello = () => send('join', { id: myId, seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80), photo: prefs.usePhoto && okPhoto(prefs.photo) ? prefs.photo : '' });
+  const hello = () => send('join', { id: myId, code: G.code || '', seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80), photo: prefs.usePhoto && okPhoto(prefs.photo) ? prefs.photo : '' });
   hello(); const retry = setTimeout(hello, 2500);
   G.joinT = setTimeout(() => { clearTimeout(retry); if (!G.st) { closeOnline(true); if (resume) { cashOut(prefs.room ? prefs.room.last : 0); forgetRoom(); } homeErr(t('notFound')); } }, 7000);
 }
@@ -984,7 +1123,7 @@ function freeSeat(st) {
   toast(b.name + ' ' + t('gaveSeat'));
   return true;
 }
-function closeOnline(quit) { if (quit) G.pub = null; G.chat = []; G.unread = 0; openChat(false); $('.chatb').hidden = true; clearTimeout(G.hostWaitT); try { if (G.ch) { send('bye', { id: myId, quit: !!quit }); G.ch.unsubscribe(); } } catch (e) {} G.ch = null; G.mode = null; G.st = null; clearTimeout(G.botT); clearTimeout(G.joinT); }
+function closeOnline(quit) { if (quit) G.pub = null; setTimeout(lobbyTrack, 50); G.chat = []; G.unread = 0; openChat(false); $('.chatb').hidden = true; clearTimeout(G.hostWaitT); try { if (G.ch) { send('bye', { id: myId, quit: !!quit }); G.ch.unsubscribe(); } } catch (e) {} G.ch = null; G.mode = null; G.st = null; clearTimeout(G.botT); clearTimeout(G.joinT); }
 function pushState() {
   const st = G.st; const pub = JSON.parse(JSON.stringify(st)); delete pub.deck;
   pub.players.forEach(p => { if (!(st.result && st.result.shown && st.result.shown[p.id])) p.cards = p.cards.map((c, k) => p.up && p.up[k] ? c : '?'); });
@@ -1005,7 +1144,7 @@ function onMsg(ev, m) {
       const ex = st.players.find(p => p.id === m.id);
       if (ex) { ex.left = false; ex.away = false; if (G.sig) delete G.sig[ex.id]; if (st.stage === 'pause') { setTimeout(() => { if (G.st === st && st.stage === 'pause') nextHand(); }, 800); } }
       else if (seated(st) >= 6 && !freeSeat(st)) { send('full', { to: m.id }); return; }
-      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); np.bio = String(m.bio || '').slice(0, 80); np.chips = Math.max(1, Math.min(PK.START, m.seat | 0)) || PK.START; st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
+      else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); np.bio = String(m.bio || '').slice(0, 80); np.code = /^[A-Z0-9]{8}$/.test(m.code || '') ? m.code : ''; np.chips = Math.max(1, Math.min(PK.START, m.seat | 0)) || PK.START; st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
       if (okPhoto(m.photo)) G.photos[String(m.id).slice(0, 12)] = m.photo;
       Object.entries(G.photos).forEach(([id, d]) => { if (st.players.some(p => p.id === id && !p.left)) send('photo', { id, d }); });
       after();
@@ -1198,9 +1337,9 @@ const CHIPS = (() => {
 function syncMyPhoto() { if (prefs.usePhoto && okPhoto(prefs.photo)) G.photos[myId] = prefs.photo; else delete G.photos[myId]; }
 function showProfile(id) {
   const st = G.st; const p = st && st.players.find(x => x.id === id); if (!p) return;
-  modal(`<div class="prof"><div class="bigav" style="${avOf(p.id, p.av)}"><span class="fb">${flag(p.cc)}</span></div><h2>${esc(p.name)}</h2><p class="note">${esc(regionName(p.cc))}${p.bot ? ' · bot' : ''}</p>${p.bio ? `<p class="bio">“${esc(p.bio)}”</p>` : ''}<p class="chp2">${p.chips} ${esc(t('chipsW'))}</p></div><button class="btn" data-a="close">OK</button>`);
+  modal(`<div class="prof"><div class="bigav" style="${avOf(p.id, p.av)}"><span class="fb">${flag(p.cc)}</span></div><h2>${esc(p.name)}</h2><p class="note">${esc(regionName(p.cc))}${p.bot ? ' · bot' : ''}</p>${p.bio ? `<p class="bio">“${esc(p.bio)}”</p>` : ''}<p class="chp2">${p.chips} ${esc(t('chipsW'))}</p></div>${!p.bot && p.code && p.code !== G.code ? `<button class="btn" data-a="frAddCode" data-v="${esc(p.code)}">➕ ${esc(t('addFriend'))}</button>` : ''}<button class="btn sec" data-a="close">OK</button>`);
 }
-function modal(html, k) { $('#mbox').innerHTML = html; $('#modal').classList.add('on'); $('#modal').dataset.k = k || ''; }
+function modal(html, k) { $('#mbox').classList.remove('wide'); $('#mbox').innerHTML = html; $('#modal').classList.add('on'); $('#modal').dataset.k = k || ''; }
 function closeModal() { $('#modal').classList.remove('on'); $('#modal').dataset.k = ''; }
 function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; d.style.marginBottom = document.querySelectorAll('.toast').length * 44 + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
 
@@ -1259,6 +1398,19 @@ document.addEventListener('click', async e => {
   else if (a === 'keepLeave') { closeModal(); keepRoom(); closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
   else if (a === 'backRoom') resumeRoom();
   else if (a === 'pubRoom') enterPublic(b.dataset.v);
+  else if (a === 'social') openSocial();
+  else if (a === 'socTab') openSocial(b.dataset.v);
+  else if (a === 'frAddCode') frAdd(b.dataset.v);
+  else if (a === 'frYes' || a === 'frNo') { await pix('fr_answer', { code: b.dataset.v, accept: a === 'frYes' }).catch(() => {}); if (a === 'frYes') toast(t('nowFriends')); openSocial('fr'); }
+  else if (a === 'frNo2') { await pix('fr_remove', { code: b.dataset.v }).catch(() => {}); openSocial('fr'); }
+  else if (a === 'frDel') { if (b.dataset.sure) { await pix('fr_remove', { code: b.dataset.v }).catch(() => {}); openSocial('fr'); } else { b.dataset.sure = '1'; b.textContent = t('wdSure'); } }
+  else if (a === 'frWall') openWall(b.dataset.v);
+  else if (a === 'cmNew') openCmNew();
+  else if (a === 'cmIcon') { G.cmIcon = b.dataset.v; document.querySelectorAll('.icons button').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+  else if (a === 'cmOpen') openComm(+b.dataset.v);
+  else if (a === 'cmJoin') { await pix('cm_join', { id: +b.dataset.v }).catch(() => {}); openComm(+b.dataset.v); }
+  else if (a === 'cmLeave') { await pix('cm_leave', { id: +b.dataset.v }).catch(() => {}); openSocial('cm'); }
+  else if (a === 'cmDel') { if (b.dataset.sure) { await pix('cm_del', { id: G.cmId, post: +b.dataset.v }).catch(() => {}); openComm(G.cmId); } else { b.dataset.sure = '1'; b.textContent = t('wdSure'); } }
   else if (a === 'leave' || a === 'menu') { closeModal(); const online = G.mode === 'host' || G.mode === 'client'; cashOut(G.st ? myChipsNow() : (G.lastMine || 0)); G.lastMine = 0; if (online) closeOnline(true); forgetRoom(); if (G.mode === 'host' || G.mode === 'client') closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
 });
 setInterval(() => {

@@ -14,6 +14,10 @@
 //   withdraw → pede saque por Pix para o CPF da conta (mínimo 5.000 fichas = R$ 50; o moderador aprova)
 //   wd_mine  → últimos pedidos de saque do jogador
 //   wd_list / wd_decide → painel do moderador: lista os pedidos com o extrato da conta; marca pago ou recusa
+//   profile  → guarda personagem, país e bio da banca (aparecem para os amigos)
+//   fr_list / fr_add / fr_answer / fr_remove → amigos, como no Orkut: pedido pelo código, aceitar ou recusar
+//   scrap_list / scrap_send → recados entre amigos
+//   cm_list / cm_create / cm_join / cm_leave / cm_posts / cm_post / cm_del → comunidades com mensagens e fotos
 //   send    → envia fichas para outra banca pelo código dela (qualquer conta;
 //             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas; fichas grátis nunca são sacadas)
 // Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
@@ -339,6 +343,183 @@ Deno.serve(async (req) => {
         };
       }
       return json({ ok: true, list: list.map((x: any) => ({ ...x, acct: info[String(x.wallet_id)] })) });
+    }
+
+    if (action === "profile") {
+      const av = Math.max(0, Math.min(11, Math.floor(Number(body.av) || 0)));
+      const cc = /^[A-Z]{2}$/.test(String(body.cc ?? "")) ? String(body.cc) : null;
+      const bio = String(body.bio ?? "").replace(/[<>]/g, "").slice(0, 80) || null;
+      await db.from("pk_wallets").update({ av, cc, bio }).eq("id", w.id);
+      return json({ ok: true });
+    }
+
+    // ---------- amigos e recados ----------
+    if (action.startsWith("fr_") || action.startsWith("scrap_")) {
+      if (!w.user_id) return json({ ok: false, reason: "conta" });
+      const PUBC = "id,code,name,av,cc,bio";
+      const byCode = async (c: unknown) => {
+        const code = String(c ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toUpperCase();
+        if (code.length !== 8) return null;
+        const { data } = await db.from("pk_wallets").select(PUBC + ",user_id").eq("code", code).maybeSingle();
+        return data;
+      };
+      const pair = async (o: string) => {
+        const { data } = await db.from("pk_friends").select("*").or(`and(requester.eq.${w.id},addressee.eq.${o}),and(requester.eq.${o},addressee.eq.${w.id})`).maybeSingle();
+        return data;
+      };
+      const pubOf = (x: any) => ({ code: x.code, name: x.name, av: x.av, cc: x.cc, bio: x.bio });
+
+      if (action === "fr_list") {
+        const { data: rows } = await db.from("pk_friends").select("*").or(`requester.eq.${w.id},addressee.eq.${w.id}`).limit(500);
+        const ids = [...new Set((rows ?? []).map((r: any) => (r.requester === w.id ? r.addressee : r.requester)))];
+        const { data: ws } = ids.length ? await db.from("pk_wallets").select(PUBC).in("id", ids) : { data: [] as any[] };
+        const m = new Map((ws ?? []).map((x: any) => [x.id, x]));
+        const friends: any[] = [], incoming: any[] = [], outgoing: any[] = [];
+        for (const r of rows ?? []) {
+          const o = m.get(r.requester === w.id ? r.addressee : r.requester); if (!o) continue;
+          if (r.status === "accepted") friends.push(pubOf(o));
+          else if (r.addressee === w.id) incoming.push(pubOf(o)); else outgoing.push(pubOf(o));
+        }
+        friends.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+        return json({ ok: true, friends, incoming, outgoing });
+      }
+      const wall = async (id: string) => {
+        const { data: sc } = await db.from("pk_scraps").select("id,from_wallet,body,created_at").eq("to_wallet", id).order("created_at", { ascending: false }).limit(40);
+        const fids = [...new Set((sc ?? []).map((x: any) => x.from_wallet))];
+        const { data: fw } = fids.length ? await db.from("pk_wallets").select(PUBC).in("id", fids) : { data: [] as any[] };
+        const fm = new Map((fw ?? []).map((x: any) => [x.id, x]));
+        return (sc ?? []).map((x: any) => ({ id: x.id, text: x.body, at: x.created_at, from: fm.get(x.from_wallet) ? pubOf(fm.get(x.from_wallet)) : null, mine: x.from_wallet === w.id }));
+      };
+      if (action === "scrap_list" && (!body.code || String(body.code).toUpperCase() === w.code)) return json({ ok: true, list: await wall(w.id) });
+      const o = await byCode(body.code);
+      if (!o) return json({ ok: false, reason: "destino" });
+      if (o.id === w.id) return json({ ok: false, reason: "mesma" });
+      const pr = await pair(o.id);
+
+      if (action === "fr_add") {
+        if (!o.user_id) return json({ ok: false, reason: "semConta" });
+        if (pr?.status === "accepted") return json({ ok: true, state: "amigos", friend: pubOf(o) });
+        if (pr && pr.requester === o.id) { // ele já tinha pedido: vira amizade
+          await db.from("pk_friends").update({ status: "accepted", accepted_at: new Date().toISOString() }).eq("requester", o.id).eq("addressee", w.id);
+          return json({ ok: true, state: "amigos", friend: pubOf(o) });
+        }
+        if (pr) return json({ ok: true, state: "enviado", friend: pubOf(o) });
+        const { count } = await db.from("pk_friends").select("requester", { count: "exact", head: true }).eq("requester", w.id).eq("status", "pending");
+        if ((count ?? 0) >= 50) return json({ ok: false, reason: "limite" });
+        await db.from("pk_friends").insert({ requester: w.id, addressee: o.id });
+        return json({ ok: true, state: "enviado", friend: pubOf(o) });
+      }
+      if (action === "fr_answer") {
+        if (!pr || pr.requester !== o.id || pr.status !== "pending") return json({ ok: false, reason: "pedido" });
+        if (body.accept === true) await db.from("pk_friends").update({ status: "accepted", accepted_at: new Date().toISOString() }).eq("requester", o.id).eq("addressee", w.id);
+        else await db.from("pk_friends").delete().eq("requester", o.id).eq("addressee", w.id);
+        return json({ ok: true });
+      }
+      if (action === "fr_remove") {
+        if (pr) await db.from("pk_friends").delete().eq("requester", pr.requester).eq("addressee", pr.addressee);
+        return json({ ok: true });
+      }
+      const amigos = pr?.status === "accepted";
+      if (action === "scrap_send") {
+        const text = String(body.text ?? "").replace(/[<>]/g, "").trim().slice(0, 300);
+        if (!text) return json({ ok: false, reason: "vazio" });
+        if (!amigos) return json({ ok: false, reason: "naoAmigo" });
+        const since = new Date(Date.now() - 60e3).toISOString();
+        const { count } = await db.from("pk_scraps").select("id", { count: "exact", head: true }).eq("from_wallet", w.id).gt("created_at", since);
+        if ((count ?? 0) >= 10) return json({ ok: false, reason: "muitas" });
+        await db.from("pk_scraps").insert({ to_wallet: o.id, from_wallet: w.id, body: text });
+        return json({ ok: true });
+      }
+      if (action === "scrap_list") { // mural de um amigo
+        if (!amigos) return json({ ok: false, reason: "naoAmigo" });
+        return json({ ok: true, list: await wall(o.id), friend: pubOf(o) });
+      }
+      return json({ error: "Ação inválida" }, 400);
+    }
+
+    // ---------- comunidades ----------
+    if (action.startsWith("cm_")) {
+      if (!w.user_id) return json({ ok: false, reason: "conta" });
+      const PUBC = "id,code,name,av,cc";
+      const cid = Math.floor(Number(body.id) || 0);
+      const isMember = async (c: number) => !!(await db.from("pk_comm_members").select("comm").eq("comm", c).eq("wallet", w.id).maybeSingle()).data;
+      const cmOut = (c: any, mine: Set<number>) => ({ id: c.id, name: c.name, descr: c.descr, icon: c.icon, members: c.members, member: mine.has(c.id), owner: c.owner === w.id });
+
+      if (action === "cm_list") {
+        const { data: my } = await db.from("pk_comm_members").select("comm").eq("wallet", w.id).limit(200);
+        const mine = new Set<number>((my ?? []).map((x: any) => x.comm));
+        const q = String(body.q ?? "").replace(/[%_,()]/g, "").trim().slice(0, 40);
+        let qb = db.from("pk_communities").select("id,name,descr,icon,members,owner").order("members", { ascending: false }).limit(40);
+        if (q) qb = qb.ilike("name", `%${q}%`);
+        const { data: all } = await qb;
+        const { data: mineRows } = mine.size ? await db.from("pk_communities").select("id,name,descr,icon,members,owner").in("id", [...mine]) : { data: [] as any[] };
+        return json({ ok: true, mine: (mineRows ?? []).map((c: any) => cmOut(c, mine)), all: (all ?? []).map((c: any) => cmOut(c, mine)) });
+      }
+      if (action === "cm_create") {
+        const name = String(body.name ?? "").replace(/[<>]/g, "").trim().slice(0, 40);
+        const descr = String(body.descr ?? "").replace(/[<>]/g, "").trim().slice(0, 300) || null;
+        const icon = [...String(body.icon ?? "♠")].slice(0, 2).join("") || "♠";
+        if (name.length < 3) return json({ ok: false, reason: "nome" });
+        const { count } = await db.from("pk_communities").select("id", { count: "exact", head: true }).eq("owner", w.id);
+        if ((count ?? 0) >= 10) return json({ ok: false, reason: "limite" });
+        const { data: c, error } = await db.from("pk_communities").insert({ name, descr, icon, owner: w.id }).select("id,name,descr,icon,members,owner").single();
+        if (error) return json({ ok: false, reason: "existe" });
+        await db.from("pk_comm_members").insert({ comm: c.id, wallet: w.id });
+        return json({ ok: true, comm: cmOut(c, new Set([c.id])) });
+      }
+      const { data: comm } = await db.from("pk_communities").select("id,name,descr,icon,members,owner").eq("id", cid).maybeSingle();
+      if (!comm) return json({ ok: false, reason: "naoExiste" });
+      const member = await isMember(cid);
+      const recount = async () => { const { count } = await db.from("pk_comm_members").select("wallet", { count: "exact", head: true }).eq("comm", cid); await db.from("pk_communities").update({ members: count ?? 0 }).eq("id", cid); };
+
+      if (action === "cm_join") { if (!member) { await db.from("pk_comm_members").insert({ comm: cid, wallet: w.id }); await recount(); } return json({ ok: true }); }
+      if (action === "cm_leave") {
+        if (comm.owner === w.id) return json({ ok: false, reason: "dono" });
+        await db.from("pk_comm_members").delete().eq("comm", cid).eq("wallet", w.id); await recount(); return json({ ok: true });
+      }
+      if (action === "cm_posts") {
+        let qb = db.from("pk_comm_posts").select("id,wallet,body,photo,created_at").eq("comm", cid).order("created_at", { ascending: false }).limit(25);
+        if (body.before) qb = qb.lt("id", Math.floor(Number(body.before)));
+        const { data: ps } = await qb;
+        const ids = [...new Set((ps ?? []).map((x: any) => x.wallet))];
+        const { data: ws } = ids.length ? await db.from("pk_wallets").select(PUBC).in("id", ids) : { data: [] as any[] };
+        const m = new Map((ws ?? []).map((x: any) => [x.id, x]));
+        const canMod = comm.owner === w.id || w.is_mod;
+        return json({ ok: true, comm: cmOut(comm, new Set(member ? [cid] : [])), posts: (ps ?? []).map((x: any) => {
+          const a = m.get(x.wallet) as any;
+          return { id: x.id, text: x.body, photo: x.photo, at: x.created_at, by: a ? { code: a.code, name: a.name, av: a.av, cc: a.cc } : null, canDel: canMod || x.wallet === w.id };
+        }) });
+      }
+      if (action === "cm_post") {
+        if (!member) return json({ ok: false, reason: "membro" });
+        const text = String(body.text ?? "").replace(/[<>]/g, "").trim().slice(0, 500) || null;
+        let photo: string | null = null;
+        if (body.photo) {
+          const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.photo));
+          if (!m) return json({ ok: false, reason: "foto" });
+          const bin = Uint8Array.from(atob(m[1]), (ch) => ch.charCodeAt(0));
+          if (bin.length > 400000 || bin[0] !== 0xff || bin[1] !== 0xd8 || bin[2] !== 0xff) return json({ ok: false, reason: "foto" });
+          const path = `c${cid}/${crypto.randomUUID()}.jpg`;
+          const { error } = await db.storage.from("poker-posts").upload(path, bin, { contentType: "image/jpeg", upsert: false });
+          if (error) return json({ ok: false, reason: "foto" });
+          photo = db.storage.from("poker-posts").getPublicUrl(path).data.publicUrl;
+        }
+        if (!text && !photo) return json({ ok: false, reason: "vazio" });
+        const since = new Date(Date.now() - 60e3).toISOString();
+        const { count } = await db.from("pk_comm_posts").select("id", { count: "exact", head: true }).eq("wallet", w.id).gt("created_at", since);
+        if ((count ?? 0) >= 6) return json({ ok: false, reason: "muitas" });
+        await db.from("pk_comm_posts").insert({ comm: cid, wallet: w.id, body: text, photo });
+        return json({ ok: true });
+      }
+      if (action === "cm_del") {
+        const { data: post } = await db.from("pk_comm_posts").select("id,wallet,photo").eq("id", Math.floor(Number(body.post))).eq("comm", cid).maybeSingle();
+        if (!post) return json({ ok: false, reason: "naoExiste" });
+        if (!(post.wallet === w.id || comm.owner === w.id || w.is_mod)) return json({ ok: false, reason: "perm" });
+        if (post.photo) { const k = String(post.photo).split("/poker-posts/")[1]; if (k) await db.storage.from("poker-posts").remove([k]); }
+        await db.from("pk_comm_posts").delete().eq("id", post.id);
+        return json({ ok: true });
+      }
+      return json({ error: "Ação inválida" }, 400);
     }
 
     if (action === "send") {
