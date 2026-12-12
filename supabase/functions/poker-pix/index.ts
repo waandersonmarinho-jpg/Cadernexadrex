@@ -19,7 +19,7 @@
 //   scrap_list / scrap_send → recados entre amigos
 //   cm_list / cm_create / cm_join / cm_leave / cm_posts / cm_post / cm_del → comunidades com mensagens e fotos
 //   send    → envia fichas para outra banca pelo código dela (qualquer conta;
-//             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas; fichas grátis nunca são sacadas)
+//             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas; fichas grátis podem ser sacadas)
 // Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
 //   https://pwmnczoiybktyxavjbjl.supabase.co/functions/v1/poker-pix
 // Nunca confia no corpo do webhook: reconsulta a cobrança na Woovi antes de creditar.
@@ -72,8 +72,8 @@ async function auth(wid: unknown, secret: unknown) {
   return k ? data : null;
 }
 const sendable = (w: any) => Math.max(0, w.chips - Math.min(w.locked, w.chips));
-// fichas grátis (nowd) nunca viram saque, nem depois de enviadas para outra conta
-const withdrawable = (w: any) => Math.max(0, w.chips - Math.min(Math.max(w.nowd ?? 0, w.locked ?? 0), w.chips));
+// fichas grátis também podem ser sacadas (o banco decide em pk_withdraw_request)
+const withdrawable = (w: any) => Math.max(0, w.chips);
 async function emailOf(w: any) {
   if (!w.user_id) return null;
   const { data } = await db.from("pk_accounts").select("email").eq("user_id", w.user_id).maybeSingle();

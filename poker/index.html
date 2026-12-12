@@ -476,7 +476,7 @@ function showAcct() {
 }
 function showBank() { showAcct(); const wa = $('#wdAdminBtn'); if (wa) wa.hidden = !G.mod; const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
 async function ensureWallet(nameArg) {
-  try { const d = await pix('wallet', { name: nameArg || myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.withdrawable; G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw; if (d.email && d.name) { prefs.name = d.name; save(); } if (d.email) { lobbyJoin(); profileSync(); pix('fr_list').then(r => { if (r && r.ok) { G.fr = r; updBadges(); } }).catch(() => {}); } }
+  try { const d = await pix('wallet', { name: nameArg || myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.chips; // fichas grátis também podem ser sacadas G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw; if (d.email && d.name) { prefs.name = d.name; save(); } if (d.email) { lobbyJoin(); profileSync(); pix('fr_list').then(r => { if (r && r.ok) { G.fr = r; updBadges(); } }).catch(() => {}); } }
   catch (e) { G.bank = null; }
   showBank(); return G.bank;
 }
@@ -623,7 +623,7 @@ async function acctLogin(token, extra) {
     const er = $('#acErr'); if (er) { er.textContent = t(ACCT_ERR[d.reason] || 'genErr'); const b = $('#acGo'); if (b) { b.disabled = false; b.textContent = t('login'); } } return;
   }
   prefs.wid = d.wid; prefs.wsec = d.secret; save();
-  G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.withdrawable; G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw;
+  G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.chips; // fichas grátis também podem ser sacadas G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw;
   prefs.name = (d.name || prefs.name || G.email.split('@')[0]).slice(0, 14); prefs.wasAuthed = true; save();
   renderHome(); showBank(); show('home'); toast(t('welcomeBack')); lobbyJoin(); profileSync();
 }
