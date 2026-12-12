@@ -109,12 +109,13 @@
   function newHand(st) {
     const v = V(st);
     st.players = st.players.filter(p => !p.left);
-    const live = st.players.filter(p => p.chips > 0);
+    const live = st.players.filter(p => p.chips > 0 && !p.away); // ausente fica sentado, mas não entra na mão
     st.result = null; st.board = []; st.raises = 0;
+    if (live.length < 2 && st.players.some(p => p.away && p.chips > 0)) { st.stage = 'pause'; st.turn = -1; st.deadline = 0; st.players.forEach(p => { p.cards = []; p.up = []; p.bet = 0; p.folded = true; }); return; }
     if (live.length < 2) { st.stage = 'over'; st.turn = -1; st.deadline = 0; st.players.forEach(p => { p.cards = []; p.up = []; p.bet = 0; }); return; }
     st.hand = (st.hand || 0) + 1; st.deck = shuffle(deckOf(v));
-    for (const p of st.players) Object.assign(p, { bet: 0, total: 0, acted: false, allin: false, cards: [], up: [], drawn: true, folded: p.chips <= 0, lastAct: '' });
-    st.dealer = nextIdx(st, st.dealer == null ? -1 : st.dealer, p => p.chips > 0);
+    for (const p of st.players) Object.assign(p, { bet: 0, total: 0, acted: false, allin: false, cards: [], up: [], drawn: true, folded: p.chips <= 0 || !!p.away, lastAct: '' });
+    st.dealer = nextIdx(st, st.dealer == null ? -1 : st.dealer, p => p.chips > 0 && !p.away);
     if (v.stud) {
       st.stage = 'third';
       live.forEach(p => post(p, ANTE, true));

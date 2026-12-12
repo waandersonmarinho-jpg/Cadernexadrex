@@ -186,6 +186,7 @@ html.app .dl{display:none!important}
     <label><span data-t="bots"></span><select id="fBots"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
     <button class="btn" data-a="local" data-t="playBots"></button>
     <div class="sep" data-t="online"></div>
+    <button class="btn" data-a="backRoom" id="backRoom" hidden></button>
     <button class="btn sec" data-a="create" data-t="createRoom"></button>
     <div class="row"><input id="fCode" class="code" maxlength="5" autocomplete="off" autocapitalize="characters"><button class="btn sec" data-a="join" style="flex:0 0 110px" data-t="joinRoom"></button></div>
     <p class="err" id="homeErr" role="alert"></p>
@@ -359,7 +360,7 @@ const meP = () => { const p = PK.mkPlayer(myId, myName(), prefs.cc, false); p.ch
 const SLOTS_V = [[50, 87], [13, 68], [13, 31], [50, 10], [87, 31], [87, 68], [13, 35], [87, 35]];
 const SLOTS_H = [[50, 84], [17, 76], [17, 26], [50, 14], [83, 26], [83, 76], [9, 50], [91, 50]];
 const SLOTMAP = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 6, 3, 7], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
-const myId = Math.random().toString(36).slice(2, 10);
+const myId = (() => { const r = Math.random().toString(36).slice(2, 10); try { let v = localStorage.getItem('pk-pid'); if (!/^[a-z0-9]{6,12}$/.test(v || '')) { v = r; localStorage.setItem('pk-pid', v); } return v; } catch (e) { return r; } })(); // fixo no aparelho: volta ao mesmo lugar da sala
 const flag = c => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : '🏳️';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -377,7 +378,7 @@ const G = { photos: {}, revealed: new Set(), chat: [], unread: 0, sel: new Set()
 /* ---------- Tela inicial ---------- */
 function regionName(c) { try { return new Intl.DisplayNames([L], { type: 'region' }).of(c); } catch (e) { return c; } }
 function renderHome() {
-  showAcct();
+  showAcct(); renderBack();
   renderAv();
   document.documentElement.lang = L === 'pt' ? 'pt-BR' : L;
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
@@ -443,7 +444,7 @@ function cashOut(amount, keep) {
   let n = Math.max(0, Math.floor(amount || 0)); if (G.botSeen) n = G.seat || 0; n = Math.min(n, 6000);
   pix('cashout', { amount: n }, keep).then(d => { G.bank = d.chips; showBank(); }).catch(() => {});
 }
-const myChipsNow = () => { const st = G.st, me = st && st.players.find(p => p.id === myId); return me ? me.chips + (['done', 'over', 'lobby'].includes(st.stage) ? 0 : me.bet) : 0; };
+const myChipsNow = () => { const st = G.st, me = st && st.players.find(p => p.id === myId); return me ? me.chips + (['done', 'over', 'lobby', 'pause'].includes(st.stage) ? 0 : me.bet) : 0; };
 const AMTS = [10, 20, 50, 100];
 function openStore(msg) {
   G.buyR = G.buyR || 10; clearInterval(G.payT);
@@ -683,9 +684,34 @@ function nextHand() {
   if (G.mode === 'local') { const me = st.players[meIdx()]; if (!me || me.chips <= 0) { st.stage = 'over'; st.turn = -1; } }
   after();
 }
+// ---------- Lugar guardado na sala: quem sai (ou fecha o app) continua sentado ----------
+function keepRoom() {
+  if (G.mode !== 'host' && G.mode !== 'client') return;
+  prefs.room = { code: G.roomCode, host: G.mode === 'host', t: Date.now(), seated: !!G.seated, seat: G.seat || 0, botSeen: !!G.botSeen, last: G.st ? myChipsNow() : (prefs.room && prefs.room.last) || 0 };
+  save();
+  if (G.mode === 'host' && G.st) { try { localStorage.setItem('pk-host', JSON.stringify({ code: G.roomCode, st: G.st, t: Date.now() })); } catch (e) {} }
+}
+function forgetRoom() { delete prefs.room; save(); try { localStorage.removeItem('pk-host'); } catch (e) {} renderBack(); }
+const roomFresh = () => prefs.room && /^[A-Z0-9]{5}$/.test(prefs.room.code || '') && Date.now() - prefs.room.t < 3 * 3600e3;
+function renderBack() { const b = $('#backRoom'); if (!b) return; const ok = roomFresh() && !G.mode; b.hidden = !ok; if (ok) b.textContent = t('backToRoom') + ' ' + prefs.room.code; }
+async function resumeRoom() {
+  if (!roomFresh()) { forgetRoom(); return; }
+  const r = prefs.room; G.seated = r.seated; G.seat = r.seat; G.botSeen = r.botSeen;
+  if (r.host) {
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('pk-host') || 'null'); } catch (e) {}
+    if (!saved || saved.code !== r.code || !saved.st) { cashOut(r.last); forgetRoom(); return; }
+    homeErr(t('connecting'));
+    try { await openChannel(r.code); } catch (e) { homeErr(t('netErr')); return; }
+    homeErr(''); G.mode = 'host'; resetTalk(); G.st = saved.st;
+    G.st.players.forEach(p => { if (!p.bot && p.id !== myId) p.away = true; }); // voltam quando reconectarem
+    try { history.replaceState(null, '', '#' + r.code); } catch (e) {}
+    show('game'); after(); toast(t('backIn'));
+  } else joinRoom(r.code, true);
+}
 function after() {
   const st = G.st; if (!st) return;
   if (G.mode === 'host') { pushState(); sendHands(); }
+  if (G.mode === 'host' || G.mode === 'client') keepRoom();
   if (G.mode === 'host' || G.mode === 'local') botTalk(st);
   render();
   if (G.mode === 'client') return;
@@ -698,6 +724,7 @@ function after() {
   if (!PK.ACTIVE.includes(st.stage)) return;
   const p = st.players[st.turn];
   if (p && p.bot) G.botT = setTimeout(() => { if (G.st !== st || st.players[st.turn] !== p) return; const d = PK.botDecide(st, st.turn); PK.act(st, st.turn, d.type, d.amt); after(); }, 650 + Math.random() * 750);
+  else if (p && p.away && G.mode === 'host') G.botT = setTimeout(() => { if (G.st !== st || st.players[st.turn] !== p || !p.away) return; PK.act(st, st.turn, st.currentBet - p.bet > 0 ? 'fold' : 'check'); after(); }, 1500);
 }
 function doAct(type, amt) {
   const i = meIdx(); G.raiseOpen = false; if (type === 'discard') G.sel = new Set();
@@ -716,9 +743,10 @@ async function openChannel(code) {
   ch.on('presence', { event: 'leave' }, ({ key }) => onLeave(key));
   await new Promise((res, rej) => { const to = setTimeout(() => rej('timeout'), 12000); ch.subscribe(s => { if (s === 'SUBSCRIBED') { clearTimeout(to); res(); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') { clearTimeout(to); rej(s); } }); });
   await ch.track({ id: myId });
-  G.ch = ch; G.code = code;
+  G.ch = ch; G.roomCode = code;
 }
 async function createRoom() {
+  if (roomFresh()) { homeErr(t('stillSeated') + ' ' + prefs.room.code); return; }
   if (!(await buyIn())) return;
   homeErr(t('connecting'));
   const code = Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random() * 31 | 0]).join('');
@@ -730,15 +758,16 @@ async function createRoom() {
   try { history.replaceState(null, '', '#' + code); } catch (e) {}
   after();
 }
-async function joinRoom(code) {
+async function joinRoom(code, resume) {
   if (!/^[A-Z0-9]{5}$/.test(code)) { homeErr(t('codePh')); return; }
-  if (!(await buyIn())) return;
+  if (!resume && roomFresh() && prefs.room.code !== code) { homeErr(t('stillSeated') + ' ' + prefs.room.code); return; }
+  if (!resume && !(await buyIn())) return;
   homeErr(t('connecting'));
   try { await openChannel(code); } catch (e) { homeErr(t('netErr')); return; }
   G.mode = 'client'; G.st = null;
   const hello = () => send('join', { id: myId, seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av, bio: (prefs.bio || '').slice(0, 80), photo: prefs.usePhoto && okPhoto(prefs.photo) ? prefs.photo : '' });
   hello(); const retry = setTimeout(hello, 2500);
-  G.joinT = setTimeout(() => { clearTimeout(retry); if (!G.st) { closeOnline(); homeErr(t('notFound')); } }, 7000);
+  G.joinT = setTimeout(() => { clearTimeout(retry); if (!G.st) { closeOnline(true); if (resume) { cashOut(prefs.room ? prefs.room.last : 0); forgetRoom(); } homeErr(t('notFound')); } }, 7000);
 }
 // chat da sala online
 const IC = {
@@ -904,7 +933,7 @@ function freeSeat(st) {
   toast(b.name + ' ' + t('gaveSeat'));
   return true;
 }
-function closeOnline() { G.chat = []; G.unread = 0; openChat(false); $('.chatb').hidden = true; try { if (G.ch) { send('bye', { id: myId }); G.ch.unsubscribe(); } } catch (e) {} G.ch = null; G.mode = null; G.st = null; clearTimeout(G.botT); clearTimeout(G.joinT); }
+function closeOnline(quit) { G.chat = []; G.unread = 0; openChat(false); $('.chatb').hidden = true; clearTimeout(G.hostWaitT); try { if (G.ch) { send('bye', { id: myId, quit: !!quit }); G.ch.unsubscribe(); } } catch (e) {} G.ch = null; G.mode = null; G.st = null; clearTimeout(G.botT); clearTimeout(G.joinT); }
 function pushState() {
   const st = G.st; const pub = JSON.parse(JSON.stringify(st)); delete pub.deck;
   pub.players.forEach(p => { if (!(st.result && st.result.shown && st.result.shown[p.id])) p.cards = p.cards.map((c, k) => p.up && p.up[k] ? c : '?'); });
@@ -919,7 +948,7 @@ function onMsg(ev, m) {
     const st = G.st;
     if (ev === 'join') {
       const ex = st.players.find(p => p.id === m.id);
-      if (ex) ex.left = false;
+      if (ex) { ex.left = false; ex.away = false; if (G.sig) delete G.sig[ex.id]; if (st.stage === 'pause') { setTimeout(() => { if (G.st === st && st.stage === 'pause') nextHand(); }, 800); } }
       else if (seated(st) >= 6 && !freeSeat(st)) { send('full', { to: m.id }); return; }
       else { const np = PK.mkPlayer(String(m.id).slice(0, 12), String(m.name || '?').slice(0, 14), String(m.cc || ''), false); np.av = Math.max(0, Math.min(NAV - 1, m.av | 0)); np.bio = String(m.bio || '').slice(0, 80); np.chips = Math.max(1, Math.min(PK.START, m.seat | 0)) || PK.START; st.players.push(np); toast(flag(m.cc) + ' ' + String(m.name || '').slice(0, 14)); }
       if (okPhoto(m.photo)) G.photos[String(m.id).slice(0, 12)] = m.photo;
@@ -927,28 +956,35 @@ function onMsg(ev, m) {
       after();
     } else if (ev === 'act') { const i = st.players.findIndex(p => p.id === m.id); if (i >= 0 && (st.turn === i || PK.PHASES.includes(st.stage)) && PK.act(st, i, m.type, m.amt)) after(); }
     else if (ev === 'need') { sendHands(m.id); pushState(); }
-    else if (ev === 'bye') onLeave(m.id);
+    else if (ev === 'bye') onLeave(m.id, !!m.quit);
   } else if (G.mode === 'client') {
     if (ev === 'state') {
-      clearTimeout(G.joinT);
+      clearTimeout(G.joinT); clearTimeout(G.hostWaitT); G.hostWait = false;
       m.deadline = m.left ? Date.now() + m.left : 0; G.st = m;
       const me = m.players.find(p => p.id === myId);
       if (me && me.cards.length && (G.myHand !== m.hand || G.myCards.length !== me.cards.length) && !(m.result && m.result.shown && m.result.shown[myId])) send('need', { id: myId });
       render();
     } else if (ev === 'hand' && m.to === myId) { G.myCards = m.cards; G.myHand = m.hand; render(); }
-    else if (ev === 'full' && m.to === myId) { closeOnline(); show('home'); homeErr(t('full')); }
-    else if (ev === 'bye' && G.st && m.id === G.st.hostId) hostGone();
+    else if (ev === 'full' && m.to === myId) { closeOnline(true); forgetRoom(); show('home'); homeErr(t('full')); }
+    else if (ev === 'bye' && G.st && m.id === G.st.hostId) { if (m.quit) hostGone(); else hostAway(); }
   }
 }
-function onLeave(id) {
+function onLeave(id, quit) {
   if (G.mode === 'host') {
     const st = G.st, i = st.players.findIndex(p => p.id === id); if (i < 0 || id === myId) return;
+    if (!quit && !st.players[i].bot) { // saiu ou fechou o app: fica sentado, sem entrar nas mãos, até voltar
+      const q = st.players[i]; if (q.left) return; q.away = true;
+      if (PK.ACTIVE.includes(st.stage) || PK.PHASES.includes(st.stage)) { if (!q.folded) PK.forceFold(st, i); }
+      after(); return;
+    }
     if (st.stage === 'lobby') st.players.splice(i, 1);
-    else { st.players[i].left = true; PK.forceFold(st, i); }
+    else { st.players[i].left = true; st.players[i].away = false; PK.forceFold(st, i); }
     after();
-  } else if (G.mode === 'client' && G.st && id === G.st.hostId) hostGone();
+  } else if (G.mode === 'client' && G.st && id === G.st.hostId) { if (quit) hostGone(); else hostAway(); }
 }
-function hostGone() { closeOnline(); modal(`<div class="big">🚪</div><h2>${esc(t('hostLeft'))}</h2><button class="btn" data-a="menu">${esc(t('menu'))}</button>`); }
+// anfitrião caiu: espera até 3 minutos ele voltar
+function hostAway() { if (G.hostWait) return; G.hostWait = true; toast(t('hostAway')); clearTimeout(G.hostWaitT); G.hostWaitT = setTimeout(() => { if (G.hostWait) hostGone(); }, 180000); }
+function hostGone() { G.lastMine = G.st ? myChipsNow() : (prefs.room && prefs.room.last) || 0; closeOnline(); forgetRoom(); modal(`<div class="big">🚪</div><h2>${esc(t('hostLeft'))}</h2><button class="btn" data-a="menu">${esc(t('menu'))}</button>`); }
 
 /* ---------- Render ---------- */
 const cardHtml = (c, cls = '', dly = 0) => {
@@ -969,9 +1005,9 @@ function render() {
 }
 function renderLobby() {
   const st = G.st, host = G.mode === 'host';
-  const link = location.href.split('#')[0] + '#' + G.code;
+  const link = location.href.split('#')[0] + '#' + G.roomCode;
   $('#lobbyBox').innerHTML = `
-    <div class="note">${esc(t('room'))}</div><div class="lcode">${esc(G.code)}</div>
+    <div class="note">${esc(t('room'))}</div><div class="lcode">${esc(G.roomCode)}</div>
     <p class="note" style="margin-top:-4px"><b>${esc(PK.V(st).name)} · ${esc(PK.LIMITS[st.limit] || '')}</b><br>${esc(t('share'))}</p>
     <button class="btn sec" data-a="copy" data-link="${esc(link)}">${esc(t('copy'))}</button>
     <div class="sep">${esc(t('players'))} · ${seated(st)}/6</div>
@@ -997,7 +1033,7 @@ function renderTable() {
     const stud = PK.V(st).stud;
     const turn = st.turn === pi && PK.ACTIVE.includes(st.stage);
     const waiting = !p.cards.length && p.chips > 0 && PK.ACTIVE.includes(st.stage);
-    const tag = waiting ? t('waiting') : PK.PHASES.includes(st.stage) && !p.folded && p.cards.length && !p.drawn ? '…' : (p.lastAct || '').startsWith('drew:') ? t('drew') + ' ' + p.lastAct.slice(5) : p.lastAct ? t(p.lastAct) : '';
+    const tag = p.away ? t('away') : waiting ? t('waiting') : PK.PHASES.includes(st.stage) && !p.folded && p.cards.length && !p.drawn ? '…' : (p.lastAct || '').startsWith('drew:') ? t('drew') + ' ' + p.lastAct.slice(5) : p.lastAct ? t(p.lastAct) : '';
     h += `<div data-id="${esc(p.id)}" class="seat ${me ? 'me' : ''} ${turn ? 'turn' : ''} ${winners.has(p.id) ? 'win' : ''} ${p.folded || (p.chips + p.total === 0 && !winners.has(p.id)) ? 'fold' : ''}" style="left:${x}%;top:${y}%">
       <div class="sc ${cards.length > 3 ? 'many' : ''}">${cards.map((c, k) => cardHtml(c, me && stud && !shown && !(p.up && p.up[k]) ? 'dn' : shown && !me && !G.revealed.has(st.hand + p.id) && !(p.up && p.up[k]) ? 'flip' : '', shown && !me ? +(k * .15).toFixed(2) : 0)).join('')}</div>
       <div class="av" data-a="profile" data-id="${esc(p.id)}" style="${avOf(p.id, p.av)}"><span class="fb">${flag(p.cc)}</span>${tag ? `<span class="la">${esc(tag)}</span>` : ''}</div>
@@ -1008,14 +1044,14 @@ function renderTable() {
   }
   const vb = PK.V(st).board, board = (vb ? [0, 1, 2, 3, 4] : st.board.map((_, i) => i)).map(i => cardHtml(st.board[i], i >= G.shownBoard && st.board[i] ? 'flip' : '', i >= G.shownBoard ? +((i - G.shownBoard) * .28).toFixed(2) : 0)).join('');
   G.shownBoard = st.board.length;
-  let msg = PK.ACTIVE.includes(st.stage) || PK.PHASES.includes(st.stage) ? esc(t(st.stage)) : '';
+  let msg = PK.ACTIVE.includes(st.stage) || PK.PHASES.includes(st.stage) ? esc(t(st.stage)) : st.stage === 'pause' ? esc(t('paused')) : '';
   if (st.stage === 'done' && st.result) msg = st.result.winners.map(w => { const p = st.players.find(q => q.id === w.id); return `<b>${p ? flag(p.cc) + ' ' + esc(p.name) : ''}</b> ${esc(t('wins'))} ${w.amt}${w.h >= 0 ? ' · ' + esc(t('hands')[w.h]) : ''}`; }).join('<br>');
   const pot = PK.potOf(st);
   h += `<div class="mid"><div class="pot">${pot ? `<i class="bc" style="background-image:url(${chipImg(pot)})"></i>` : ''}${esc(t('pot'))} ${pot}</div><div class="board">${board}</div><div class="msg">${msg}</div></div>`;
   $('#seats').innerHTML = h;
   if (st.result && st.result.shown) Object.keys(st.result.shown).forEach(id => G.revealed.add(st.hand + id));
   if (st.stage === 'done' && st.result && G.flown !== st.hand) { G.flown = st.hand; requestAnimationFrame(() => flyChips(st)); }
-  $('#info').textContent = (G.code && G.mode !== 'local' ? t('room') + ' ' + G.code + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + PK.ANTE : PK.SBL + '/' + PK.BBL);
+  $('#info').textContent = (G.roomCode && G.mode !== 'local' ? t('room') + ' ' + G.roomCode + ' · ' : '') + PK.V(st).name + ' · ' + (PK.LIMITS[st.limit] || '') + ' · ' + (PK.V(st).stud ? 'ante ' + PK.ANTE : PK.SBL + '/' + PK.BBL);
   updTimer();
 }
 // fichas de verdade: 5, 25, 100, 500 e 1.000
@@ -1162,7 +1198,12 @@ document.addEventListener('click', async e => {
   else if (a === 'skip') endStory();
   else if (a === 'story') playStory();
   else if (a === 'logout') { renderHome(); show('splash'); setTimeout(() => $('#spNick').select(), 50); }
-  else if (a === 'leave' || a === 'menu') { closeModal(); cashOut(myChipsNow()); if (G.mode === 'host' || G.mode === 'client') closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
+  else if (a === 'leave' && (G.mode === 'host' || G.mode === 'client') && G.st && G.st.stage !== 'over') {
+    modal(`<div class="big">🚪</div><h2>${esc(t('leaveQ'))}</h2><p class="note">${esc(t('keepNote'))}</p><button class="btn" data-a="keepLeave">${esc(t('keepSeat'))}</button><button class="btn sec" data-a="menu">${esc(t('quitRoom'))}</button><button class="btn sec" data-a="close">${esc(t('stay'))}</button>`);
+  }
+  else if (a === 'keepLeave') { closeModal(); keepRoom(); closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
+  else if (a === 'backRoom') resumeRoom();
+  else if (a === 'leave' || a === 'menu') { closeModal(); const online = G.mode === 'host' || G.mode === 'client'; cashOut(G.st ? myChipsNow() : (G.lastMine || 0)); G.lastMine = 0; if (online) closeOnline(true); forgetRoom(); if (G.mode === 'host' || G.mode === 'client') closeOnline(); G.mode = null; G.st = null; clearTimeout(G.botT); try { history.replaceState(null, '', location.pathname + location.search); } catch (er) {} homeErr(''); renderHome(); show('home'); }
 });
 setInterval(() => {
   const st = G.st;
@@ -1170,7 +1211,8 @@ setInterval(() => {
   else if (G.mode === 'host' && st && st.deadline && Date.now() > st.deadline && st.turn >= 0) { const p = st.players[st.turn]; PK.act(st, st.turn, st.currentBet - p.bet > 0 ? 'fold' : 'check'); after(); }
   updTimer();
 }, 400);
-addEventListener('pagehide', () => { if (G.ch) send('bye', { id: myId }); if (G.seated && G.st) cashOut(myChipsNow(), true); });
+addEventListener('pagehide', () => { keepRoom(); if (G.ch) send('bye', { id: myId }); if (G.mode === 'local' && G.seated && G.st) cashOut(myChipsNow(), true); }); // online: continua sentado e volta ao abrir
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { keepRoom(); if (G.ch) send('bye', { id: myId }); } else if (G.ch && G.mode === 'host') pushState(); else if (G.ch && G.mode === 'client') send('join', { id: myId, seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av }); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.bip = e; document.documentElement.classList.add('can-install'); });
 addEventListener('appinstalled', () => { G.bip = null; document.documentElement.classList.remove('can-install'); document.documentElement.classList.add('app'); toast(t('installed')); });
 // baixar o app: instala direto onde o navegador deixa; no iPhone mostra o passo a passo
@@ -1226,6 +1268,7 @@ if (prefs.name) ensureWallet();
 const hc = (location.hash || '').slice(1).toUpperCase();
 if (/^[A-Z0-9]{5}$/.test(hc)) $('#fCode').value = hc;
 if (hc === 'BOTS' && prefs.name) { try { history.replaceState(null, '', location.pathname); } catch (e) {} startLocal(); }
+else if (prefs.name && roomFresh()) { show('home'); resumeRoom(); } // voltou ao app: senta de novo no mesmo lugar
 else playStory();
 }
 </script>
