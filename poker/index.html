@@ -182,7 +182,7 @@ h1 b{color:var(--gold);font-weight:800}
 }
 @keyframes crewM{from{background-size:auto calc(var(--ph)*1.15)}to{background-size:auto var(--ph)}}
 .sp-sub{color:#f6ead6;font-weight:500;text-shadow:0 2px 10px #000,0 0 2px #000}
-.sp-card{background:linear-gradient(180deg,#24130cf0,#140905f5);border:1px solid #c9a24a55;box-shadow:0 18px 50px #000b,inset 0 1px 0 #ffffff12;padding:20px 18px;position:relative;overflow:hidden}
+.sp-card{background:linear-gradient(180deg,#24130cf0,#140905f5);border:1px solid #c9a24a55;box-shadow:0 18px 50px #000b,inset 0 1px 0 #ffffff12;padding:20px 18px;position:relative}
 .sp-card::before{content:"";position:absolute;left:18px;right:18px;top:0;height:2px;background:linear-gradient(90deg,transparent,#e9c46a,transparent)}
 .tabs2{background:#0b0503;border:1px solid #3a2416}
 .tabs2 button[aria-pressed=true]{background:linear-gradient(180deg,#f3d27a,#d4a843);box-shadow:0 2px 8px #0007}
@@ -205,7 +205,9 @@ h1 b{color:var(--gold);font-weight:800}
 .ac-trust{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:2px 0 0;font-size:11.5px;color:#a8927a}
 .ac-trust span{padding:3px 9px;border-radius:99px;border:1px solid #3a2416;background:#0b050380}
 #authBox{display:grid;gap:10px}#authBox .acf{gap:9px}#authBox .fine{margin:0}
-.sp-credit{margin-top:16px;font-size:13px;color:var(--mut)}.sp-credit b{color:var(--gold);font-weight:600}
+.sp-rules{color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ac-terms{margin:0;font-size:12.5px;color:#a8927a;text-align:center}.ac-terms a{color:var(--gold)}
+.sp-credit{margin-top:16px;text-align:center;line-height:1.9;font-size:13px;color:var(--mut)}.sp-credit b{color:var(--gold);font-weight:600}
 @media (min-width:900px){#splash{background-position:50% 30%;padding-bottom:28px}#splash::before{background:linear-gradient(#0b050300 40%,#0b0503b8 66%,#0b0503f5 86%)}.sp-title{font-size:58px}.sp-title b{display:inline}.sp-sub{margin:6px 0 14px}.sp-card{max-width:460px}.sp-card .err{grid-column:1/-1;order:3;min-height:0}}
 #story{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;padding:0 24px calc(96px + env(safe-area-inset-bottom));overflow:hidden;transition:opacity .9s;cursor:pointer}
 #story[hidden]{display:none}
@@ -279,7 +281,7 @@ html.app .dl{display:none!important}
     <button class="btn sec dl" type="button" data-a="install"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span data-t="download"></span></button>
   </div>
   <a class="sp-back" href="/" hidden>♟ Voltar ao xadrez</a>
-  <p class="sp-credit"><button type="button" class="st-again" data-a="story" data-t="replay"></button> · <span data-t="madeBy"></span> <b>Cadernex Labs</b></p>
+  <p class="sp-credit"><a class="sp-rules" href="regras.html" data-t="rules"></a> · <button type="button" class="st-again" data-a="story" data-t="replay"></button> · <span data-t="madeBy"></span> <b>Cadernex Labs</b></p>
 </section>
 
 <section id="home" class="scr">
@@ -450,11 +452,11 @@ html.app .dl{display:none!important}
 <div id="viewer" data-a="closeImg"><img alt=""></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
-<script src="engine.js?v=63"></script>
-<script src="i18n.js?v=63"></script>
-<script src="i18n-more.js?v=63"></script>
-<script src="music.js?v=63"></script>
-<script src="botchat.js?v=63"></script>
+<script src="engine.js?v=64"></script>
+<script src="i18n.js?v=64"></script>
+<script src="i18n-more.js?v=64"></script>
+<script src="music.js?v=64"></script>
+<script src="botchat.js?v=64"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -688,6 +690,7 @@ function renderAuth(tab, msg = '', profile = false) {
       <p class="fine ac-note">${acIc('lock')}<span>${esc(t('cpfNote'))}</span></p>` : ''}
       <p class="err" id="acErr" role="alert">${esc(msg)}</p>
       <button class="btn ac-go" type="submit" id="acGo">${esc(up ? t('createAcct') : t('login'))}</button>
+      ${up ? `<p class="ac-terms">${esc(t('acceptPre'))} <a href="regras.html">${esc(t('rules'))}</a>.</p>` : ''}
       <p class="ac-trust"><span>🔒 ${esc(t('trustSecure'))}</span><span>18+</span><span>${esc(t('trustResp'))}</span></p>
     </form>`;
   const c = $('#acCpf'); if (c) c.addEventListener('input', () => c.value = maskCpf(c.value));

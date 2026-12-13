@@ -19,7 +19,9 @@
   const FULL = []; for (const s of 'shdc') for (const r of RANKS) FULL.push(r + s);
   const SHORT = FULL.filter(c => RANKS.indexOf(c[0]) >= 4);
   const deckOf = v => (v.short ? SHORT : FULL).slice();
-  const shuffle = d => { for (let i = d.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; } return d; };
+  // embaralha com o gerador criptográfico (sem viés de módulo); sem ele, cai no Math.random
+  const rnd = n => { const c = globalThis.crypto; if (!c || !c.getRandomValues) return Math.random() * n | 0; const lim = 4294967296 - (4294967296 % n), b = new Uint32Array(1); do c.getRandomValues(b); while (b[0] >= lim); return b[0] % n; };
+  const shuffle = d => { for (let i = d.length - 1; i > 0; i--) { const j = rnd(i + 1); [d[i], d[j]] = [d[j], d[i]]; } return d; };
   const rv = c => RANKS.indexOf(c[0]) + 2;
 
   function eval5(cs, short) {
