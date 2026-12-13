@@ -242,6 +242,9 @@ html.app .dl{display:none!important}
 .wdi .row2{display:flex;gap:6px}.wdi .row2 .btn{min-height:40px;font-size:13px;flex:1}
 .wdi code{font-size:15px;color:var(--ink);letter-spacing:.04em}
 .bk-btns{display:grid;gap:6px}
+.rep-list{display:grid;gap:6px;margin:6px 0}.rep-opt{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid #3a2416;border-radius:12px;background:#0d0603;cursor:pointer}.rep-opt:has(input:checked){border-color:#e0b552;background:#1d1208}
+#repNote{width:100%;border-radius:12px;background:#0d0603;border:1px solid #4a2f1c;color:#f6efe4;padding:10px;font:inherit;resize:vertical}
+.btn.rep,.del.rep{color:#ff9f8a}.mod-ban{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.mod-ban input,.mod-ban select{min-height:42px;border-radius:10px;background:#0d0603;border:1px solid #4a2f1c;color:#f6efe4;padding:0 10px;font:inherit}.mod-ban .btn{grid-column:1/-1}.wdi .sig{color:#ffcf6b}#modBox .row2{display:flex;flex-wrap:wrap;gap:6px}#modBox .row2 .btn{flex:1 1 auto;min-width:64px;min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap}a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}.btn.danger{background:#7a1d16;color:#fff}.shield{font-size:20px;line-height:1}
 .tr-line{display:block;margin-top:4px;color:#bfe8c8;font:600 12px Rubik,system-ui,sans-serif}
 .tr-line button{margin-left:6px;background:#16331f;color:#bfe8c8;border:1px solid #2e6b3e;border-radius:10px;font:600 11px Rubik,system-ui,sans-serif;padding:2px 8px;cursor:pointer}
 .bk-code{background:none;border:0;padding:2px 0 0;text-align:left;color:var(--mut);font:500 12px Rubik,system-ui,sans-serif;cursor:pointer;min-height:24px}
@@ -289,7 +292,7 @@ html.app .dl{display:none!important}
   <h1>Poker <b>Cadernex</b></h1>
   <p class="sub" data-t="sub"></p>
   <div class="form">
-    <div class="bank"><span class="bk-ic"><img class="ic-bank" src="ic-bank.webp" alt="" width="24" height="24" decoding="async"></span><span><small data-t="bank"></small><b id="bankVal">…</b><button type="button" class="bk-code" data-a="copyCode" id="bankCode"></button><small class="tr-line" id="trLine"></small></span><span class="bk-btns"><button type="button" class="btn ib" data-a="store"><img class="ic" src="ic-buy.webp" alt="" width="24" height="24" decoding="async"><span data-t="buyChips"></span></button><button type="button" class="btn sec ib" data-a="send"><img class="ic" src="ic-send.webp" alt="" width="24" height="24" decoding="async"><span data-t="sendChips"></span></button><button type="button" class="btn sec ib" data-a="wd"><img class="ic" src="ic-withdraw.webp" alt="" width="24" height="24" decoding="async"><span data-t="withdraw"></span></button><button type="button" class="btn sec ib" data-a="wdAdmin" id="wdAdminBtn" hidden><img class="ic" src="ic-wdlist.webp" alt="" width="24" height="24" decoding="async"><span data-t="wdPanel"></span></button></span></div>
+    <div class="bank"><span class="bk-ic"><img class="ic-bank" src="ic-bank.webp" alt="" width="24" height="24" decoding="async"></span><span><small data-t="bank"></small><b id="bankVal">…</b><button type="button" class="bk-code" data-a="copyCode" id="bankCode"></button><small class="tr-line" id="trLine"></small></span><span class="bk-btns"><button type="button" class="btn ib" data-a="store"><img class="ic" src="ic-buy.webp" alt="" width="24" height="24" decoding="async"><span data-t="buyChips"></span></button><button type="button" class="btn sec ib" data-a="send"><img class="ic" src="ic-send.webp" alt="" width="24" height="24" decoding="async"><span data-t="sendChips"></span></button><button type="button" class="btn sec ib" data-a="wd"><img class="ic" src="ic-withdraw.webp" alt="" width="24" height="24" decoding="async"><span data-t="withdraw"></span></button><button type="button" class="btn sec ib" data-a="wdAdmin" id="wdAdminBtn" hidden><img class="ic" src="ic-wdlist.webp" alt="" width="24" height="24" decoding="async"><span data-t="wdPanel"></span></button><button type="button" class="btn sec ib" data-a="modRep" id="modRepBtn" hidden><span class="shield">🛡</span><span data-t="modPanel"></span></button></span></div>
     <div class="ticker" id="ticker" aria-live="off"><span class="tk-tag"><img class="ic-live" src="ic-live-g.webp" alt="" width="24" height="24" decoding="async"><span data-t="tkLive"></span></span><div class="tk-win"><div class="tk-in" id="tkIn"></div></div></div>
     <div class="row">
       <label><span class="lbl-ic"><img class="ic-s" src="ic-country.webp" alt="" width="24" height="24" decoding="async"><span data-t="country"></span></span><select id="fCountry"></select></label>
@@ -452,11 +455,11 @@ html.app .dl{display:none!important}
 <div id="viewer" data-a="closeImg"><img alt=""></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
-<script src="engine.js?v=64"></script>
-<script src="i18n.js?v=64"></script>
-<script src="i18n-more.js?v=64"></script>
-<script src="music.js?v=64"></script>
-<script src="botchat.js?v=64"></script>
+<script src="engine.js?v=66"></script>
+<script src="i18n.js?v=66"></script>
+<script src="i18n-more.js?v=66"></script>
+<script src="music.js?v=66"></script>
+<script src="botchat.js?v=66"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -565,7 +568,9 @@ const homeErr = m => { $('#homeErr').textContent = m || ''; };
 const PIX_URL = SB_URL + '/functions/v1/poker-pix';
 async function pix(action, extra = {}, keep = false) {
   const r = await fetch(PIX_URL, { method: 'POST', keepalive: keep, headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ action, wid: prefs.wid, secret: prefs.wsec, ...extra }) });
-  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'erro'); return d;
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'erro');
+  if (d.banned) { G.banned = d.banned; if (d.reason === 'banido' || action === 'wallet' || action === 'login') showBanned(); } else if (action === 'wallet' || action === 'login') G.banned = null;
+  return d;
 }
 const fmt = n => Number(n || 0).toLocaleString(L === 'en' ? 'en-US' : 'pt-BR');
 function showAcct() {
@@ -579,7 +584,7 @@ if (typeof prefs.tchips !== 'number' || !(prefs.tchips >= 0)) { prefs.tchips = T
 function showTr() { const el = $('#trLine'); if (!el) return; el.innerHTML = `🎯 ${esc(t('trChips'))}: <b>${fmt(prefs.tchips)}</b>${prefs.tchips < TR.min ? ` <button type="button" data-a="trRefill">${esc(t('trRefill'))}</button>` : ''}`; }
 function trRefill() { if (prefs.tchips >= TR.min) return false; prefs.tchips = TR.start; save(); showTr(); return true; }
 function trOut(n) { if (!G.trOn) return; G.trOn = false; prefs.tchips += Math.max(0, Math.floor(n || 0)); save(); showTr(); }
-function showBank() { showTr(); showAcct(); const wa = $('#wdAdminBtn'); if (wa) wa.hidden = !G.mod; const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
+function showBank() { showTr(); showAcct(); const wa = $('#wdAdminBtn'); if (wa) wa.hidden = !G.mod; const mr = $('#modRepBtn'); if (mr) mr.hidden = !G.mod; const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
 async function ensureWallet(nameArg) {
   try { const d = await pix('wallet', { name: nameArg || myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.chips; /* fichas grátis também podem ser sacadas */ G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw; if (d.email && d.name) { prefs.name = d.name; save(); } if (d.email) { lobbyJoin(); profileSync(); loadFeed(); pix('fr_list').then(r => { if (r && r.ok) { G.fr = r; updBadges(); } }).catch(() => {}); } }
   catch (e) { G.bank = null; }
@@ -790,6 +795,49 @@ async function wdGo() {
   btn.disabled = false; btn.textContent = t('wdAsk');
 }
 // painel do moderador
+// ---------- denúncias, bloqueios e painel da moderação ----------
+const REP_REASONS = ['hack', 'conluio', 'dumping', 'multicontas', 'ofensa', 'outro'];
+function showBanned() {
+  const b = G.banned; if (!b) return;
+  const until = b.permanent ? t('banPerm') : t('banUntil') + ' ' + new Date(b.until).toLocaleString(L === 'pt' ? 'pt-BR' : L);
+  modal(`<div class="store"><h2>⛔ ${esc(t('banTitle'))}</h2><p class="note"><b>${esc(until)}</b></p>${b.reason ? `<p class="note">${esc(t('banWhy'))}: ${esc(b.reason)}</p>` : ''}<p class="note">${esc(t('banInfo'))}</p><a class="btn sec" href="regras.html#s10b">${esc(t('rules'))}</a><button class="btn" data-a="close">OK</button></div>`, 'banned');
+}
+function openReport(code, name) {
+  modal(`<div class="store"><h2>⚑ ${esc(t('report'))}: ${esc(name || code)}</h2><p class="note">${esc(t('repIntro'))}</p>
+    <div class="rep-list">${REP_REASONS.map((r, i) => `<label class="rep-opt"><input type="radio" name="repR" value="${r}" ${i ? '' : 'checked'}><span>${esc(t('rep_' + r))}</span></label>`).join('')}</div>
+    <textarea id="repNote" maxlength="300" rows="3" placeholder="${esc(t('repNotePh'))}"></textarea>
+    <p class="note fine">${esc(t('repFalse'))}</p>
+    <button class="btn" data-a="repSend" data-v="${esc(code)}">${esc(t('repSend'))}</button><button class="btn sec" data-a="close">${esc(t('cancel'))}</button></div>`, 'report');
+}
+async function repSend(code) {
+  const r = (document.querySelector('input[name=repR]:checked') || {}).value || 'outro';
+  try {
+    const d = await pix('report', { code, reason: r, note: ($('#repNote') || {}).value || '' });
+    if (d.ok) { closeModal(); toast(t(d.result === 'auto' ? 'repAuto' : 'repOk')); }
+    else toast(t({ muitas: 'repMany', conta: 'repAcct', mesma: 'genErr', destino: 'repBot' }[d.reason] || 'genErr'));
+  } catch (e) { toast(t('netErr')); }
+}
+async function openModRep() {
+  modal(`<div class="store"><h2>🛡 ${esc(t('modPanel'))}</h2>
+    <div class="mod-ban"><input id="mbCode" maxlength="8" placeholder="${esc(t('playerCode'))}" autocomplete="off"><input id="mbWhy" maxlength="200" placeholder="${esc(t('banWhy'))}"><select id="mbDays"><option value="1">24 h</option><option value="7">7 ${esc(t('days'))}</option><option value="30">30 ${esc(t('days'))}</option><option value="0">${esc(t('banPerm'))}</option></select><button class="btn" data-a="modBanForm">${esc(t('banDo'))}</button></div>
+    <div class="wdl" id="modBox"><p class="note">${esc(t('connecting'))}</p></div><button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'modrep');
+  $('#mbox').classList.add('wide');
+  try {
+    const d = await pix('mod_reports'); const box = $('#modBox'); if (!box) return;
+    const dt = x => new Date(x).toLocaleString('pt-BR');
+    const banned = (d.banned || []).map(x => `<div class="wdi"><span><b>${esc(x.name || '—')}</b> · <code>${esc(x.code)}</code> · ⚠ ${x.strikes}</span><span>⛔ ${new Date(x.until).getUTCFullYear() >= 9999 ? esc(t('banPerm')) : esc(t('banUntil')) + ' ' + esc(dt(x.until))}${x.reason ? ' · ' + esc(x.reason) : ''}</span><span class="row2"><button class="btn sec" data-a="modUnban" data-v="${esc(x.code)}">${esc(t('unban'))}</button></span></div>`).join('');
+    const open = (d.open || []).map(x => { const rs = Object.entries(x.reasons || {}).map(([k, n]) => `${esc(t('rep_' + k))} ×${n}`).join(' · ');
+      const sig = []; if (x.capHits7d) sig.push(`${esc(t('sigCap'))}: ${x.capHits7d}`); if (x.senders7d >= 3) sig.push(`${esc(t('sigSenders'))}: ${x.senders7d}`); if (Math.abs(x.net24h) >= 3000) sig.push(`${esc(t('wdNet'))} 24h: ${x.net24h > 0 ? '+' : ''}${fmt(x.net24h)}`);
+      return `<div class="wdi"><span><b>${esc(x.name || '—')}</b> · <code>${esc(x.code)}</code> · ${x.reporters} ${esc(t('reporters'))}${x.strikes ? ' · ⚠ ' + x.strikes : ''}</span><span>${rs}</span>${sig.length ? `<span class="sig">🔎 ${sig.join(' · ')}</span>` : ''}${(x.notes || []).map(n => `<span class="fine">“${esc(n)}”</span>`).join('')}${x.banned_until && new Date(x.banned_until) > new Date() ? `<span>⛔ ${esc(x.ban_reason || '')}</span>` : ''}
+        <span class="row2"><button class="btn" data-a="modBan" data-v="${esc(x.code)}" data-d="1">24 h</button><button class="btn" data-a="modBan" data-v="${esc(x.code)}" data-d="7">7 ${esc(t('days'))}</button><button class="btn" data-a="modBan" data-v="${esc(x.code)}" data-d="30">30 ${esc(t('days'))}</button><button class="btn danger" data-a="modBan" data-v="${esc(x.code)}" data-d="0">${esc(t('banPerm'))}</button><button class="btn sec" data-a="modDismiss" data-v="${esc(x.code)}">${esc(t('dismiss'))}</button></span></div>`; }).join('');
+    box.innerHTML = `<p class="soc-h">${esc(t('modOpen'))}</p>${open || `<p class="note">${esc(t('modNone'))}</p>`}<p class="soc-h">${esc(t('modBanned'))}</p>${banned || `<p class="note">—</p>`}`;
+  } catch (e) { const box = $('#modBox'); if (box) box.innerHTML = `<p class="err">${esc(t('genErr'))}</p>`; }
+}
+async function modAct(action, code, extra = {}) {
+  code = String(code || '').trim().toUpperCase(); if (!/^[A-Z0-9]{8}$/.test(code)) { toast(t('repBot')); return; }
+  try { const d = await pix(action, { code, ...extra }); toast(d.ok ? t('modDone') : t(d.reason === 'destino' ? 'repBot' : 'genErr')); } catch (e) { toast(t('genErr')); }
+  openModRep();
+}
 async function openWdAdmin() {
   modal(`<div class="store"><h2>${esc(t('wdPanel'))}</h2><div class="wdl" id="wdAll"><p class="note">${esc(t('connecting'))}</p></div><button class="btn sec" data-a="close">${esc(t('close'))}</button></div>`, 'wdadmin');
   try {
@@ -915,7 +963,7 @@ async function openComm(id) {
   box.innerHTML = `<div class="cm-head"><span class="ic" style="overflow:hidden;padding:0">${cmIc(c.icon, 56)}</span><div><h3>${esc(c.name)}</h3><small>${c.members} ${esc(c.members === 1 ? t('member1') : t('members'))}</small></div></div>${c.descr ? `<p class="note" style="text-align:left;margin:0">${esc(c.descr)}</p>` : ''}
     ${c.member ? `<form class="compose" id="cmPost"><textarea id="cmTxt" maxlength="500" placeholder="${esc(t('cmPostPh'))}"></textarea><img class="pv" id="cmPv" hidden alt=""><div class="row3"><label class="btn sec" style="flex:0 0 52px;padding:0;display:grid;place-items:center;font-size:20px;cursor:pointer" aria-label="foto">📷<input type="file" id="cmFile" accept="image/*" hidden></label><button class="btn" type="submit" id="cmGo">${esc(t('publish'))}</button></div><p class="err" id="cmErr"></p></form>`
       : `<button class="btn" data-a="cmJoin" data-v="${c.id}">${esc(t('cmJoin'))}</button>`}
-    <p class="soc-h">${esc(t('cmPosts'))}</p>${G.cmPosts.length ? G.cmPosts.map(x => `<div class="scrap"><span class="by"><i style="${avStyle(x.by ? x.by.av : 0)}"></i><b>${x.by ? flag(x.by.cc || '') + ' ' + esc(x.by.name || '?') : '?'}${x.by && x.by.kind === 'official' ? `<em class="kb of">✔ ${esc(t('official'))}</em>` : x.by && x.by.kind === 'bot' ? `<em class="kb ai" title="${esc(t('aiTip'))}"><span></span>IA</em>` : ''}</b><time>${esc(ago(x.at))}</time></span>${x.text ? `<p>${esc(x.text)}</p>` : ''}${x.photo && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/poker-posts\//.test(x.photo) ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : ''}${x.canDel ? `<button class="del" data-a="cmDel" data-v="${x.id}">${esc(t('delete'))}</button>` : ''}</div>`).join('') : `<p class="note">${esc(t('cmEmpty'))}</p>`}
+    <p class="soc-h">${esc(t('cmPosts'))}</p>${G.cmPosts.length ? G.cmPosts.map(x => `<div class="scrap"><span class="by"><i style="${avStyle(x.by ? x.by.av : 0)}"></i><b>${x.by ? flag(x.by.cc || '') + ' ' + esc(x.by.name || '?') : '?'}${x.by && x.by.kind === 'official' ? `<em class="kb of">✔ ${esc(t('official'))}</em>` : x.by && x.by.kind === 'bot' ? `<em class="kb ai" title="${esc(t('aiTip'))}"><span></span>IA</em>` : ''}</b><time>${esc(ago(x.at))}</time></span>${x.text ? `<p>${esc(x.text)}</p>` : ''}${x.photo && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/poker-posts\//.test(x.photo) ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : ''}${x.canDel ? `<button class="del" data-a="cmDel" data-v="${x.id}">${esc(t('delete'))}</button>` : ''}${x.by && x.by.code && !x.by.kind && x.by.code !== G.code ? `<button class="del rep" data-a="report" data-v="${esc(x.by.code)}" data-n="${esc(x.by.name || '')}">⚑ ${esc(t('report'))}</button>` : ''}</div>`).join('') : `<p class="note">${esc(t('cmEmpty'))}</p>`}
     <div style="display:flex;gap:6px"><button class="btn sec" data-a="socTab" data-v="cm">${esc(t('back'))}</button>${c.member && !c.owner ? `<button class="btn sec" data-a="cmLeave" data-v="${c.id}">${esc(t('cmLeave'))}</button>` : ''}</div>`;
   const f = $('#cmFile'); if (f) f.addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; shrinkPhoto(file, 1280, 380000).then(u => { G.cmPhoto = u; const pv = $('#cmPv'); pv.src = u; pv.hidden = false; }).catch(() => toast(t('tooBig'))); });
   const fm = $('#cmPost'); if (fm) fm.addEventListener('submit', async e => { e.preventDefault(); const btn = $('#cmGo'); btn.disabled = true; const r = await pix('cm_post', { id, text: $('#cmTxt').value, photo: G.cmPhoto || '' }).catch(() => ({})); btn.disabled = false; if (r.ok) { G.cmPhoto = ''; openComm(id); } else $('#cmErr').textContent = errT(r.reason); });
@@ -1594,7 +1642,7 @@ const CHIPS = (() => {
 function syncMyPhoto() { if (prefs.usePhoto && okPhoto(prefs.photo)) G.photos[myId] = prefs.photo; else delete G.photos[myId]; }
 function showProfile(id) {
   const st = G.st; const p = st && st.players.find(x => x.id === id); if (!p) return;
-  modal(`<div class="prof"><div class="bigav" style="${avOf(p.id, p.av)}"><span class="fb">${flag(p.cc)}</span></div><h2>${esc(p.name)}</h2><p class="note">${esc(regionName(p.cc))}${p.bot ? ' · bot' : ''}</p>${p.bio ? `<p class="bio">“${esc(p.bio)}”</p>` : ''}<p class="chp2">${p.chips} ${esc(t('chipsW'))}</p></div>${!p.bot && p.code && p.code !== G.code ? `<button class="btn" data-a="frAddCode" data-v="${esc(p.code)}">➕ ${esc(t('addFriend'))}</button>` : ''}<button class="btn sec" data-a="close">OK</button>`);
+  modal(`<div class="prof"><div class="bigav" style="${avOf(p.id, p.av)}"><span class="fb">${flag(p.cc)}</span></div><h2>${esc(p.name)}</h2><p class="note">${esc(regionName(p.cc))}${p.bot ? ' · bot' : ''}</p>${p.bio ? `<p class="bio">“${esc(p.bio)}”</p>` : ''}<p class="chp2">${p.chips} ${esc(t('chipsW'))}</p></div>${!p.bot && p.code && p.code !== G.code ? `<button class="btn" data-a="frAddCode" data-v="${esc(p.code)}">➕ ${esc(t('addFriend'))}</button><button class="btn sec rep" data-a="report" data-v="${esc(p.code)}" data-n="${esc(p.name)}">⚑ ${esc(t('report'))}</button>` : ''}<button class="btn sec" data-a="close">OK</button>`);
 }
 function modal(html, k) { $('#mbox').classList.remove('wide'); $('#mbox').innerHTML = html; $('#modal').classList.add('on'); $('#modal').dataset.k = k || ''; }
 function closeModal() { $('#modal').classList.remove('on'); $('#modal').dataset.k = ''; }
@@ -1604,6 +1652,13 @@ function toast(m) { const d = document.createElement('div'); d.className = 'toas
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, st = G.st;
+  if (a === 'report') { openReport(b.dataset.v, b.dataset.n); return; }
+  if (a === 'repSend') { repSend(b.dataset.v); return; }
+  if (a === 'modRep') { openModRep(); return; }
+  if (a === 'modBan') { modAct('mod_ban', b.dataset.v, { days: +b.dataset.d, reason: ($('#mbWhy') || {}).value || '' }); return; }
+  if (a === 'modBanForm') { modAct('mod_ban', ($('#mbCode') || {}).value, { days: +($('#mbDays') || {}).value, reason: ($('#mbWhy') || {}).value || '' }); return; }
+  if (a === 'modUnban') { modAct('mod_unban', b.dataset.v); return; }
+  if (a === 'modDismiss') { modAct('mod_dismiss', b.dataset.v); return; }
   if (a === 'acEye') { const i = $('#acPass'); if (i) { const sh = i.type === 'password'; i.type = sh ? 'text' : 'password'; b.setAttribute('aria-pressed', sh); } }
   else if (a === 'local') startLocalPaid();
   else if (a === 'trRefill') { if (trRefill()) toast(t('trRefilled')); }

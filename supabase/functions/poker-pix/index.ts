@@ -21,6 +21,9 @@
 //   tn_join / tn_start / tn_report / tn_status → torneio Sit & Go: inscrição 1.000 fichas, 50% fica com a casa,
 //             50% vira prêmio (1º 70%, 2º 30%); o prêmio só vai para pessoas
 //   feed     → rodapé dos campeonatos (campeões e torneios abertos) + ranking dos mais lucrativos e por país (semana / geral)
+//   report   → denuncia um jogador (trapaça, conluio, chip dumping, multicontas, ofensa); 3 pessoas denunciando trapaça
+//             em 24 h travam a conta por 24 h até a moderação analisar
+//   mod_reports / mod_ban / mod_unban / mod_dismiss → painel da moderação: denúncias, sinais automáticos e bloqueios
 //   send    → envia fichas para outra banca pelo código dela (qualquer conta;
 //             das 1.000 fichas grátis de banca nova, só 250 podem ser enviadas; fichas grátis podem ser sacadas)
 // Também recebe o webhook da Woovi (OPENPIX:CHARGE_COMPLETED) nesta mesma URL:
@@ -64,7 +67,9 @@ async function woovi(path: string, init: RequestInit = {}) {
   return d;
 }
 const uuidRe = /^[0-9a-f-]{36}$/i;
-const W_COLS = "id,name,chips,secret_hash,code,is_mod,locked,nowd,user_id";
+const W_COLS = "id,name,chips,secret_hash,code,is_mod,locked,nowd,user_id,banned_until,ban_reason";
+const isBanned = (w: any) => !!w?.banned_until && new Date(w.banned_until).getTime() > Date.now();
+const banOut = (w: any) => (isBanned(w) ? { banned: { until: w.banned_until, reason: w.ban_reason ?? null, permanent: new Date(w.banned_until).getUTCFullYear() >= 9999 } } : {});
 async function auth(wid: unknown, secret: unknown) {
   if (typeof wid !== "string" || !uuidRe.test(wid) || typeof secret !== "string" || secret.length < 20) return null;
   const { data } = await db.from("pk_wallets").select(W_COLS).eq("id", wid).maybeSingle();
@@ -83,7 +88,7 @@ async function emailOf(w: any) {
   return data?.email ?? null;
 }
 const walletOut = async (w: any, extra: Record<string, unknown> = {}) =>
-  ({ wid: w.id, name: w.name ?? null, chips: w.chips, code: w.code, mod: w.is_mod, sendable: sendable(w), withdrawable: withdrawable(w), email: await emailOf(w), minWithdraw: MIN_WITHDRAW, ...extra });
+  ({ wid: w.id, name: w.name ?? null, chips: w.chips, code: w.code, mod: w.is_mod, sendable: sendable(w), withdrawable: withdrawable(w), email: await emailOf(w), minWithdraw: MIN_WITHDRAW, ...banOut(w), ...extra });
 
 // ---------- cadastro ----------
 const emailRe = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -237,6 +242,8 @@ Deno.serve(async (req) => {
 
     const w = await auth(body.wid, body.secret);
     if (!w) return json({ error: "Banca não encontrada" }, 401);
+    // conta bloqueada: só pode sair da mesa (recebe as próprias fichas), confirmar Pix já pago, ver saques e sair
+    if (isBanned(w) && !["cashout", "status", "logout", "wd_mine", "feed"].includes(action)) return json({ ok: false, reason: "banido", ...banOut(w) });
 
     if (action === "logout") {
       await db.from("pk_wallet_keys").delete().eq("wallet_id", w.id).eq("secret_hash", await sha(String(body.secret)));
@@ -346,6 +353,36 @@ Deno.serve(async (req) => {
         };
       }
       return json({ ok: true, list: list.map((x: any) => ({ ...x, acct: info[String(x.wallet_id)] })) });
+    }
+
+    // ---------- denúncias e bloqueios ----------
+    if (action === "report") {
+      const code = String(body.code ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toUpperCase();
+      const reason = String(body.reason ?? "");
+      if (!["hack", "conluio", "dumping", "multicontas", "ofensa", "outro"].includes(reason)) return json({ ok: false, reason: "motivo" });
+      const { data: tg } = await db.from("pk_wallets").select("id").eq("code", code).maybeSingle();
+      if (!tg) return json({ ok: false, reason: "destino" });
+      const note = String(body.note ?? "").replace(/[<>]/g, "").trim().slice(0, 300);
+      const { data } = await db.rpc("pk_report", { p_reporter: w.id, p_target: tg.id, p_reason: reason, p_note: note });
+      return json({ ok: data === "ok" || data === "auto", result: data, reason: data });
+    }
+    if (action.startsWith("mod_")) {
+      if (!w.is_mod) return json({ error: "Só o moderador" }, 403);
+      if (action === "mod_reports") { const { data } = await db.rpc("pk_mod_reports"); return json({ ok: true, ...(data ?? {}) }); }
+      const code = String(body.code ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toUpperCase();
+      const { data: tg } = await db.from("pk_wallets").select("id,is_mod,kind").eq("code", code).maybeSingle();
+      if (!tg || tg.is_mod || tg.kind) return json({ ok: false, reason: "destino" });
+      if (action === "mod_ban") {
+        const days = Math.floor(Number(body.days));
+        if (![0, 1, 7, 30].includes(days)) return json({ ok: false, reason: "prazo" });
+        const until = days === 0 ? "9999-12-31T00:00:00Z" : new Date(Date.now() + days * 864e5).toISOString();
+        const why = String(body.reason ?? "").replace(/[<>]/g, "").trim().slice(0, 200) || "Violação das regras";
+        const { data } = await db.rpc("pk_ban", { p_target: tg.id, p_mod: w.id, p_reason: why, p_until: until });
+        return json({ ok: (data ?? 0) > 0, count: data });
+      }
+      if (action === "mod_unban") { const { data } = await db.rpc("pk_unban", { p_target: tg.id }); return json({ ok: true, count: data }); }
+      if (action === "mod_dismiss") { await db.from("pk_reports").update({ status: "closed" }).eq("target", tg.id).eq("status", "open"); return json({ ok: true }); }
+      return json({ error: "Ação inválida" }, 400);
     }
 
     if (action === "profile") {
