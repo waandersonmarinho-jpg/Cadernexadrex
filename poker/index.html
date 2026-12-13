@@ -207,6 +207,8 @@ html.app .dl{display:none!important}
 .wdi .row2{display:flex;gap:6px}.wdi .row2 .btn{min-height:40px;font-size:13px;flex:1}
 .wdi code{font-size:15px;color:var(--ink);letter-spacing:.04em}
 .bk-btns{display:grid;gap:6px}
+.tr-line{display:block;margin-top:4px;color:#bfe8c8;font:600 12px Rubik,system-ui,sans-serif}
+.tr-line button{margin-left:6px;background:#16331f;color:#bfe8c8;border:1px solid #2e6b3e;border-radius:10px;font:600 11px Rubik,system-ui,sans-serif;padding:2px 8px;cursor:pointer}
 .bk-code{background:none;border:0;padding:2px 0 0;text-align:left;color:var(--mut);font:500 12px Rubik,system-ui,sans-serif;cursor:pointer;min-height:24px}
 .bk-code b{color:var(--ink);font-size:12px;letter-spacing:.08em}
 .mod{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#7a1f22;color:#fff;font-size:10px;font-weight:700;vertical-align:middle}
@@ -252,7 +254,7 @@ html.app .dl{display:none!important}
   <h1>Poker <b>Cadernex</b></h1>
   <p class="sub" data-t="sub"></p>
   <div class="form">
-    <div class="bank"><span class="bk-ic"><img class="ic-bank" src="ic-bank.webp" alt="" width="24" height="24" decoding="async"></span><span><small data-t="bank"></small><b id="bankVal">…</b><button type="button" class="bk-code" data-a="copyCode" id="bankCode"></button></span><span class="bk-btns"><button type="button" class="btn ib" data-a="store"><img class="ic" src="ic-buy.webp" alt="" width="24" height="24" decoding="async"><span data-t="buyChips"></span></button><button type="button" class="btn sec ib" data-a="send"><img class="ic" src="ic-send.webp" alt="" width="24" height="24" decoding="async"><span data-t="sendChips"></span></button><button type="button" class="btn sec ib" data-a="wd"><img class="ic" src="ic-withdraw.webp" alt="" width="24" height="24" decoding="async"><span data-t="withdraw"></span></button><button type="button" class="btn sec ib" data-a="wdAdmin" id="wdAdminBtn" hidden><img class="ic" src="ic-wdlist.webp" alt="" width="24" height="24" decoding="async"><span data-t="wdPanel"></span></button></span></div>
+    <div class="bank"><span class="bk-ic"><img class="ic-bank" src="ic-bank.webp" alt="" width="24" height="24" decoding="async"></span><span><small data-t="bank"></small><b id="bankVal">…</b><button type="button" class="bk-code" data-a="copyCode" id="bankCode"></button><small class="tr-line" id="trLine"></small></span><span class="bk-btns"><button type="button" class="btn ib" data-a="store"><img class="ic" src="ic-buy.webp" alt="" width="24" height="24" decoding="async"><span data-t="buyChips"></span></button><button type="button" class="btn sec ib" data-a="send"><img class="ic" src="ic-send.webp" alt="" width="24" height="24" decoding="async"><span data-t="sendChips"></span></button><button type="button" class="btn sec ib" data-a="wd"><img class="ic" src="ic-withdraw.webp" alt="" width="24" height="24" decoding="async"><span data-t="withdraw"></span></button><button type="button" class="btn sec ib" data-a="wdAdmin" id="wdAdminBtn" hidden><img class="ic" src="ic-wdlist.webp" alt="" width="24" height="24" decoding="async"><span data-t="wdPanel"></span></button></span></div>
     <div class="ticker" id="ticker" aria-live="off"><span class="tk-tag"><img class="ic-live" src="ic-live-g.webp" alt="" width="24" height="24" decoding="async"><span data-t="tkLive"></span></span><div class="tk-win"><div class="tk-in" id="tkIn"></div></div></div>
     <div class="row">
       <label><span class="lbl-ic"><img class="ic-s" src="ic-country.webp" alt="" width="24" height="24" decoding="async"><span data-t="country"></span></span><select id="fCountry"></select></label>
@@ -415,11 +417,11 @@ html.app .dl{display:none!important}
 <div id="viewer" data-a="closeImg"><img alt=""></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
-<script src="engine.js?v=59"></script>
-<script src="i18n.js?v=59"></script>
-<script src="i18n-more.js?v=59"></script>
-<script src="music.js?v=59"></script>
-<script src="botchat.js?v=59"></script>
+<script src="engine.js?v=60"></script>
+<script src="i18n.js?v=60"></script>
+<script src="i18n-more.js?v=60"></script>
+<script src="music.js?v=60"></script>
+<script src="botchat.js?v=60"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -536,7 +538,13 @@ function showAcct() {
   a.hidden = !G.email;
   a.innerHTML = G.email ? `<span>${esc(myName())} · ${esc(G.email)}</span><button type="button" class="lnk" data-a="acctOut">${esc(t('logoutAcct'))}</button>` : '';
 }
-function showBank() { showAcct(); const wa = $('#wdAdminBtn'); if (wa) wa.hidden = !G.mod; const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
+// fichas de treino: só para as mesas contra bots; não são compradas, sacadas nem enviadas (ficam no aparelho)
+const TR = { start: 10000, seat: 1000, min: 20 };
+if (typeof prefs.tchips !== 'number' || !(prefs.tchips >= 0)) { prefs.tchips = TR.start; save(); }
+function showTr() { const el = $('#trLine'); if (!el) return; el.innerHTML = `🎯 ${esc(t('trChips'))}: <b>${fmt(prefs.tchips)}</b>${prefs.tchips < TR.min ? ` <button type="button" data-a="trRefill">${esc(t('trRefill'))}</button>` : ''}`; }
+function trRefill() { if (prefs.tchips >= TR.min) return false; prefs.tchips = TR.start; save(); showTr(); return true; }
+function trOut(n) { if (!G.trOn) return; G.trOn = false; prefs.tchips += Math.max(0, Math.floor(n || 0)); save(); showTr(); }
+function showBank() { showTr(); showAcct(); const wa = $('#wdAdminBtn'); if (wa) wa.hidden = !G.mod; const b = $('#bankVal'); if (b) b.textContent = G.bank == null ? '—' : fmt(G.bank); const c = $('#bankCode'); if (c) c.innerHTML = G.code ? `${esc(t('yourCode'))}: <b>${esc(G.code)}</b>${G.mod ? ' <span class="mod">MOD</span>' : ''}` : ''; }
 async function ensureWallet(nameArg) {
   try { const d = await pix('wallet', { name: nameArg || myName() }); if (d.secret) { prefs.wid = d.wid; prefs.wsec = d.secret; save(); } else prefs.wid = d.wid; G.bank = d.chips; G.code = d.code || ''; G.mod = !!d.mod; G.sendable = d.sendable; G.wdAble = d.chips; /* fichas grátis também podem ser sacadas */ G.email = d.email || ''; if (d.minWithdraw) G.minWd = d.minWithdraw; if (d.email && d.name) { prefs.name = d.name; save(); } if (d.email) { lobbyJoin(); profileSync(); loadFeed(); pix('fr_list').then(r => { if (r && r.ok) { G.fr = r; updBadges(); } }).catch(() => {}); } }
   catch (e) { G.bank = null; }
@@ -554,6 +562,7 @@ async function buyIn() {
   } catch (e) { G.seated = false; G.seat = PK.START; return true; }
 }
 function cashOut(amount, keep) {
+  if (G.trOn) { trOut(amount); return; } // mesa de treino: volta para as fichas de treino
   if (!G.seated) return; G.seated = false;
   // mesa com bot: volta o que entrou + o saldo ganho/perdido só contra outras pessoas (nada vem dos bots)
   let n = Math.max(0, Math.floor(amount || 0));
@@ -958,9 +967,15 @@ async function sendGo() {
   } catch (e) { er.textContent = t('payErr'); }
   btn.disabled = false; btn.textContent = t('sendNow');
 }
-function startLocalPaid() { startLocal(); toast(t('practice')); } // contra bots é treino: não mexe na banca
-function startLocal() {
-  const st = { players: [meP()], dealer: null, hand: 0, timed: false, variant: prefs.variant, limit: prefs.limit, bbl: 10 }; // contra bots: apostas menores (5/10)
+function startLocalPaid() { // contra bots: joga com fichas de treino (a banca não muda)
+  const refilled = trRefill();
+  const seat = Math.min(TR.seat, prefs.tchips); prefs.tchips -= seat; save(); showTr();
+  G.trOn = true; startLocal(seat);
+  toast(refilled ? t('trRefilled') : `🎯 ${t('trSit')}: ${fmt(seat)} · ${t('trLeft')}: ${fmt(prefs.tchips)}`);
+}
+function startLocal(seat) {
+  const me0 = meP(); if (seat) me0.chips = seat;
+  const st = { players: [me0], dealer: null, hand: 0, timed: false, variant: prefs.variant, limit: prefs.limit, bbl: 10 }; // contra bots: apostas menores (5/10)
   addBots(st, prefs.bots);
   G.mode = 'local'; G.st = st; G.chat = []; G.unread = 0; resetTalk(); show('game'); nextHand();
 }
@@ -1551,6 +1566,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, st = G.st;
   if (a === 'local') startLocalPaid();
+  else if (a === 'trRefill') { if (trRefill()) toast(t('trRefilled')); }
   else if (a === 'store') openStore();
   else if (a === 'acct') openAcct('up');
   else if (a === 'wd') { if (!prefs.wid) await ensureWallet(); openWithdraw(); }
@@ -1626,7 +1642,7 @@ setInterval(() => {
   else if (G.mode === 'host' && st && st.deadline && Date.now() > st.deadline && st.turn >= 0) { const p = st.players[st.turn]; PK.act(st, st.turn, st.currentBet - p.bet > 0 ? 'fold' : 'check'); after(); }
   updTimer();
 }, 400);
-addEventListener('pagehide', () => { keepRoom(); if (G.ch) send('bye', { id: myId }); if (G.mode === 'local' && G.seated && G.st) cashOut(myChipsNow(), true); }); // online: continua sentado e volta ao abrir
+addEventListener('pagehide', () => { keepRoom(); if (G.ch) send('bye', { id: myId }); if (G.mode === 'local' && (G.seated || G.trOn) && G.st) cashOut(myChipsNow(), true); }); // online: continua sentado e volta ao abrir
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { keepRoom(); if (G.ch) send('bye', { id: myId }); } else if (G.ch && G.mode === 'host') pushState(); else if (G.ch && G.mode === 'client') send('join', { id: myId, seat: G.seat || PK.START, name: myName(), cc: prefs.cc, av: prefs.av }); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); G.bip = e; document.documentElement.classList.add('can-install'); });
 addEventListener('appinstalled', () => { G.bip = null; document.documentElement.classList.remove('can-install'); document.documentElement.classList.add('app'); toast(t('installed')); });
