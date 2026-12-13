@@ -173,6 +173,14 @@ h1 b{color:var(--gold);font-weight:800}
 .sp-card input{font-size:16px}
 /* cadastro: visual profissional */
 #splash::before{background:linear-gradient(#0b0503b0 0%,#0b050340 22%,#0b050320 32%,#0b0503b8 52%,#0b0503f2 70%,#0b0503)}
+@media (max-width:899px){
+  /* celular: a tripulação no alto da tela (rostos à mostra), sumindo no escuro embaixo */
+  #splash{--ph:max(50dvh,380px);background:#0b0503 url(piratas.jpg) 50% 0/auto var(--ph) no-repeat}
+  #splash::before{background:linear-gradient(#0b050388 0,#0b050300 70px,#0b050300 calc(var(--ph)*.5),#0b0503c0 calc(var(--ph)*.82),#0b0503 calc(var(--ph) - 1px))}
+  #splash.reveal.reveal{animation-name:crewM}
+  .sp-title{margin-top:calc(var(--ph)*.55)}
+}
+@keyframes crewM{from{background-size:auto calc(var(--ph)*1.15)}to{background-size:auto var(--ph)}}
 .sp-sub{color:#f6ead6;font-weight:500;text-shadow:0 2px 10px #000,0 0 2px #000}
 .sp-card{background:linear-gradient(180deg,#24130cf0,#140905f5);border:1px solid #c9a24a55;box-shadow:0 18px 50px #000b,inset 0 1px 0 #ffffff12;padding:20px 18px;position:relative;overflow:hidden}
 .sp-card::before{content:"";position:absolute;left:18px;right:18px;top:0;height:2px;background:linear-gradient(90deg,transparent,#e9c46a,transparent)}
@@ -442,11 +450,11 @@ html.app .dl{display:none!important}
 <div id="viewer" data-a="closeImg"><img alt=""></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
-<script src="engine.js?v=61"></script>
-<script src="i18n.js?v=61"></script>
-<script src="i18n-more.js?v=61"></script>
-<script src="music.js?v=61"></script>
-<script src="botchat.js?v=61"></script>
+<script src="engine.js?v=63"></script>
+<script src="i18n.js?v=63"></script>
+<script src="i18n-more.js?v=63"></script>
+<script src="music.js?v=63"></script>
+<script src="botchat.js?v=63"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
